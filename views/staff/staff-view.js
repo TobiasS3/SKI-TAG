@@ -25,7 +25,7 @@ import { confirmModal } from '../../js/components/modal.js';
 import { toast } from '../../js/components/toast.js';
 import { mountAlarmList } from './alarm-list.js';
 import { mountSituation } from './situation.js';
-import { createIncoming, minutesSince, isOpen } from './alarm-detail.js';
+import { createIncoming, minutesSince, isOpen, helpsWith } from './alarm-detail.js';
 import { mountTeam } from './team-panel.js';
 import { mountLiftControl } from './lift-control.js';
 import { mountChipList } from './chip-list.js';
@@ -204,7 +204,7 @@ export async function mountStaff(root, session) {
   /** Auf der Karte: nur ich selbst und Kollegen, die gerade zu einem Einsatz unterwegs oder vor Ort sind */
   function drawStaff() {
     for (const s of staffList) {
-      const busy = ctx.alarms.some((a) => a.staff === s.id && (a.status === 'accepted' || a.status === 'onsite'));
+      const busy = ctx.alarms.some((a) => helpsWith(a, s.id));
       if (s.id !== me.id && !busy) {
         staffMarkers.get(s.id)?.remove();
         staffMarkers.delete(s.id);

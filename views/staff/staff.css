@@ -1664,3 +1664,70 @@
   background: var(--sos);
   color: #fff;
 }
+
+/* ================================================================================
+   Einsatz: an den Chip senden (Hilfe kommt · Anpiepsen · Verstärkung)
+   Mitarbeiter haben keinen Chip – sie senden an den Chip des Gastes.
+   ================================================================================ */
+.ops-chip-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+}
+
+.ops-chip-tool {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 4px;
+  min-height: 92px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1.5px var(--line), 0 1px 2px rgba(14, 14, 16, 0.06);
+  text-align: left;
+  transition: transform var(--t-fast) var(--ease), background var(--t-fast);
+}
+
+.ops-chip-tool:active {
+  transform: scale(0.96);
+  background: var(--ice);
+}
+
+.ops-chip-tool svg {
+  width: 24px;
+  height: 24px;
+  margin-bottom: 2px;
+  color: var(--ink);
+}
+
+.ops-chip-tool strong {
+  font-size: var(--fs-s);
+  font-weight: 750;
+  line-height: 1.2;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
+.ops-chip-tool small {
+  font-size: var(--fs-xs);
+  line-height: 1.3;
+  color: var(--ink-2);
+}
+
+.ops-backup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--ice);
+  font-size: var(--fs-s);
+  font-weight: 650;
+}
+
+.ops-backup svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}

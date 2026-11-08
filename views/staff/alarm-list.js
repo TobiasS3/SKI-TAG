@@ -45,9 +45,18 @@ export function mountAlarmList(el, ctx) {
       ctx.selected = null;
       toast(t('ops.done.toast', { id: a.id }), { icon: 'check' });
     },
+    // An den Chip senden – alles landet im Verlauf
+    help: async (a) => {
+      await api.alarmAction(a.id, 'help');
+      toast(t('ops.help.toast'), { icon: 'vibrate' });
+    },
     signal: async (a) => {
-      await api.signalChips([a.chip]);
-      toast(t('ops.signal.toast', { chip: a.chip }), { icon: 'vibrate' });
+      await api.alarmAction(a.id, 'beep', { staff: ctx.me.id });
+      toast(t('ops.signal.toast', { chip: a.chip }), { icon: 'sound' });
+    },
+    backup: async (a) => {
+      const res = await api.alarmAction(a.id, 'backup');
+      toast(res?.backup ? t('ops.backup.toast', { name: ctx.staffName(res.backup) }) : t('ops.backup.none'), { icon: 'users' });
     },
     route: (a) => {
       ctx.selected = a.id;

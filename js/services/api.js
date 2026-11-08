@@ -303,7 +303,12 @@ export const api = {
     return () => source.close();
   },
 
-  /** Einsatz weiterbringen: action = 'accept' | 'pass' | 'onsite' | 'done' | 'note' */
+  /**
+   * Einsatz weiterbringen: action = 'accept' | 'pass' | 'onsite' | 'done' | 'note'
+   *   | 'help' (Chip vibriert „Hilfe kommt“ – passiert beim Annehmen auch automatisch)
+   *   | 'beep' (Chip piepst, um die Person in der Nähe zu finden) | 'backup' (Verstärkung: nächster freier Kollege)
+   * Alles landet im Verlauf des Einsatzes (Protokoll).
+   */
   async alarmAction(id, action, extra = {}) {
     if (config.fakeData) {
       const { updateAlarm } = await fakeOps();

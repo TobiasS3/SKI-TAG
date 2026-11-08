@@ -14,6 +14,9 @@ const RING = 2 * Math.PI * 46;
 export const OUTCOMES = { sos: ['transport', 'treated', 'false'], search: ['found', 'handedOver', 'false'] };
 
 export const isOpen = (a) => a.status !== 'done';
+
+/** Ist dieser Mitarbeiter gerade im Einsatz (als Helfer oder Verstärkung)? */
+export const helpsWith = (a, id) => (a.staff === id || a.backup === id) && (a.status === 'accepted' || a.status === 'onsite');
 export const minutesSince = (at) => Math.max(0, Math.floor((now().getTime() - at) / 60000));
 
 /** „gerade eben“ / „4 min“ / „1 h 05“ */
@@ -118,8 +121,16 @@ export function renderDetail(a, ctx, act) {
     actions.append(h('button', { class: 'btn btn-danger btn-block', onclick: () => act.takeOver(a) }, icon('check'), t('ops.takeOver')));
   }
 
+  // An den Chip senden (Mitarbeiter haben selbst keinen Chip – sie senden an den Chip des Gastes).
+  // Nur wer hilft, braucht das; alle sehen Leitstelle und Koordinaten.
+  const helping = (mine || a.backup === ctx.me.id) && (a.status === 'accepted' || a.status === 'onsite');
+  const chipTools = helping ? h('div', { class: 'ops-chip-tools' },
+    chipTool('vibrate', t('ops.help'), t('ops.help.hint'), () => act.help(a)),
+    chipTool('sound', t('ops.signal'), t('ops.signal.hint'), () => act.signal(a)),
+    mine && !a.backup ? chipTool('users', t('ops.backup'), t('ops.backup.hint'), () => act.backup(a)) : null,
+  ) : null;
+
   const extra = h('div', { class: 'ops-tools' },
-    h('button', { class: 'ops-tool', onclick: () => act.signal(a) }, icon('vibrate'), t('ops.signal')),
     h('a', { class: 'ops-tool is-red', href: 'tel:140' }, icon('phone'), t('ops.call140')),
     a.phone ? h('a', { class: 'ops-tool', href: `tel:${a.phone.replace(/\s/g, '')}` }, icon('phone'), a.by) : null,
     h('button', {
@@ -137,10 +148,16 @@ export function renderDetail(a, ctx, act) {
     stepper,
     h('p', { class: 'ops-person' }, icon(info?.kind === 'kid' || a.type === 'search' ? 'users' : 'vibrate'), personLine(a, ctx)),
     a.status !== 'done' ? actions : null,
+    a.backup && isOpen(a) ? h('p', { class: 'ops-backup' }, icon('users'), t('ops.backup.line', { name: ctx.staffName(a.backup) })) : null,
+    chipTools,
     facts,
     extra,
     h('details', { class: 'ops-log-wrap' }, h('summary', {}, t('ops.log.title')), log),
   );
+}
+
+function chipTool(name, label, hint, onclick) {
+  return h('button', { class: 'ops-chip-tool', onclick }, icon(name), h('strong', {}, label), h('small', {}, hint));
 }
 
 function fact(name, label, value, sub) {

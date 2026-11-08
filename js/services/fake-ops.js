@@ -94,7 +94,7 @@ addEventListener('storage', (e) => {
 });
 
 /** Hat dieser Mitarbeiter gerade einen Einsatz? */
-const busy = (id) => state.alarms.some((a) => a.staff === id && (a.status === 'accepted' || a.status === 'onsite'));
+const busy = (id) => state.alarms.some((a) => (a.staff === id || a.backup === id) && (a.status === 'accepted' || a.status === 'onsite'));
 
 /** Nächster freier Mitarbeiter (nicht in Pause, nicht im Einsatz, noch nicht gefragt). Pistenrettung zuerst. */
 function nearestFree(pos, skip = []) {
@@ -147,6 +147,9 @@ export async function updateAlarm(id, action, extra = {}) {
     a.status = 'accepted';
     a.acceptedAt = t;
     a.log.push(entry(t, 'accepted', { name: name(a.staff) }));
+    // Automatisch: Chip vibriert „Hilfe kommt“ – auch ein Gast ohne App weiß dann Bescheid
+    signal([a.chip]);
+    a.log.push(entry(t, 'helpSent'));
   } else if (action === 'pass' || action === 'timeout') {
     const from = a.staff;
     const next = nearestFree(a.pos, a.offered);
@@ -169,6 +172,17 @@ export async function updateAlarm(id, action, extra = {}) {
     a.outcome = extra.outcome;
     a.note = extra.note || null;
     a.log.push(entry(t, 'done', { outcome: extra.outcome }));
+  } else if (action === 'help') {
+    signal([a.chip]);
+    a.log.push(entry(t, 'helpSent'));
+  } else if (action === 'beep') {
+    signal([a.chip]);
+    a.log.push(entry(t, 'beep', { name: name(extra.staff) }));
+  } else if (action === 'backup') {
+    // Verstärkung: nächster freie Kollege (nicht der Helfer selbst) kommt dazu
+    const next = nearestFree(a.pos, [a.staff, a.backup].filter(Boolean));
+    if (next) a.backup = next.id;
+    a.log.push(entry(t, next ? 'backup' : 'backupNone', { name: next?.name ?? '' }));
   } else if (action === 'note') {
     a.log.push(entry(t, 'note', { text: extra.text }));
   }

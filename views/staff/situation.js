@@ -8,7 +8,7 @@ import { api } from '../../js/services/api.js';
 import { liftList, liftState } from '../../js/services/lift-status.js';
 import { clock, now as clockNow } from '../../js/utils/time.js';
 import { icon } from '../../js/components/icons.js';
-import { isOpen } from './alarm-detail.js';
+import { helpsWith } from './alarm-detail.js';
 
 const GUST_WARN = 50; // km/h – wie im Tab „Lifte“
 const LIFT_REFRESH_MS = 30000;
@@ -27,7 +27,7 @@ export function mountSituation(el, ctx, { setDuty, openTab }) {
 
   /** Mein Zustand: im Einsatz (geht vor), Pause oder Dienst */
   function myState() {
-    const a = ctx.alarms.find((x) => x.staff === ctx.me.id && isOpen(x) && x.status !== 'new');
+    const a = ctx.alarms.find((x) => helpsWith(x, ctx.me.id));
     if (a) return { key: 'busy', alarm: a };
     return { key: ctx.staffState[ctx.me.id] === 'break' ? 'break' : 'free' };
   }
@@ -72,7 +72,7 @@ export function mountSituation(el, ctx, { setDuty, openTab }) {
 
   function teamRow() {
     const others = ctx.staff.filter((s) => s.id !== ctx.me.id);
-    const busy = (s) => ctx.alarms.some((a) => a.staff === s.id && isOpen(a) && a.status !== 'new');
+    const busy = (s) => ctx.alarms.some((a) => helpsWith(a, s.id));
     const nBusy = others.filter(busy).length;
     const nBreak = others.filter((s) => !busy(s) && ctx.staffState[s.id] === 'break').length;
     const nFree = others.length - nBusy - nBreak;

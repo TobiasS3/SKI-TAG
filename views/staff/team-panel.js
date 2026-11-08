@@ -7,13 +7,13 @@ import { t } from '../../js/core/i18n.js';
 import { distance as geoDistance } from '../../js/map/geo.js';
 import { distance } from '../../js/utils/format.js';
 import { icon } from '../../js/components/icons.js';
-import { isOpen } from './alarm-detail.js';
+import { helpsWith } from './alarm-detail.js';
 
 export function mountTeam(el, ctx, { setDuty }) {
   let live = [];
 
   function stateOf(s) {
-    const a = ctx.alarms.find((x) => x.staff === s.id && isOpen(x) && x.status !== 'new');
+    const a = ctx.alarms.find((x) => helpsWith(x, s.id));
     if (a) return { key: 'busy', alarm: a };
     if (ctx.staffState[s.id] === 'break') return { key: 'break' };
     return { key: 'free' };
