@@ -15,10 +15,11 @@ Mitarbeiter haben **keinen Chip** – ihr Standort kommt vom Handy-GPS, in der P
 |---|---|
 | `staff-view.js` | Hauptseite: Kopfleiste, Tabs, Karte auf Knopfdruck (offene Einsätze + Helfer) |
 | `situation.js` | Oben im Tab „Lage“: Mein Status (Dienst / Pause / Einsatz, mit Zeit), Kollegen, Lifte |
-| `alarm-list.js` | Tab „Lage“ darunter: offene Einsätze, heute erledigt, Protokoll als CSV |
+| `alarm-list.js` | Tab „Lage“ darunter: offene Einsätze, unten eine Zeile zum Protokoll |
 | `alarm-detail.js` | Ein Einsatz (Ablauf, Ort, Aktionen, an den Chip senden) + Vollbild „Notruf für Sie“ mit Ton und Countdown |
 | `team-panel.js` | Tab „Team“: Dienst/Pause, Kollegen frei / im Einsatz / Pause |
 | `lift-control.js` | Tab „Lifte“: Lifte umschalten (läuft / Wind-Stopp / zu) – Gäste sehen es sofort |
+| `report.js` | Tab „Protokoll“: Meine Schicht (Beginn, Pausen), Einsatzberichte mit Zeiten + Notiz, PDF über Drucken |
 | `chip-list.js` | Tab „Suche“: Mietbeleg genau eingeben → nur Beleg-Angaben → Suchauftrag anlegen (ortet nur diesen Chip) |
 | `staff.css` | Aussehen (auch Listen-Bausteine, die die Skischule mitbenutzt) |
 
@@ -31,6 +32,10 @@ Mitarbeiter haben **keinen Chip** – ihr Standort kommt vom Handy-GPS, in der P
 - **Verstärkung** – der nächste freie Kollege kommt dazu (zählt dann auch als „im Einsatz“).
 
 Alles landet mit Uhrzeit im Verlauf des Einsatzes.
+
+**Protokoll** füllt sich von selbst: Reaktionszeit (Eingang → angenommen), Anfahrt (angenommen → vor Ort),
+Dauer, Helfer, Ergebnis per Tipp, Verlauf. Notizen nur für die Übergabe, keine Gesundheitsdaten.
+„Tagesprotokoll als PDF“ öffnet das Drucken (dort „Als PDF sichern“) – nur das Blatt `.print-sheet` wird gedruckt.
 
 **Zum Testen** (Code `BERG27`): Nach ~14 s kommt ein Notruf für dich. Im Menü: „Test: Alarm auslösen“.
 Gast-SOS in einem zweiten Tab (Code `K7M2X9`) landet ebenfalls hier.

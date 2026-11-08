@@ -194,7 +194,9 @@ export async function setStaffState(id, value) {
   await ready();
   if (value === 'free') delete state.staffState[id];
   else state.staffState[id] = value;
-  (state.staffSince ??= {})[id] = now().getTime();
+  const t = now().getTime();
+  (state.staffSince ??= {})[id] = t;
+  (state.staffLog ??= []).push({ at: t, id, value }); // Schicht-Protokoll: Dienst / Pause mit Uhrzeit
   persist();
 }
 
@@ -208,7 +210,9 @@ export function watchAlarms(cb, { me = null } = {}) {
   const send = () => {
     if (stopped || !state) return;
     const staffPos = Object.fromEntries(staffList.map((s) => [s.id, staffPosition(s.id)]));
-    cb({ alarms: state.alarms, staffState: state.staffState, staffSince: state.staffSince || {}, staffPos });
+    // Schicht-Protokoll: jeder sieht nur seine eigenen Pausen
+    const shift = me ? (state.staffLog || []).filter((e) => e.id === me) : [];
+    cb({ alarms: state.alarms, staffState: state.staffState, staffSince: state.staffSince || {}, shift, staffPos });
   };
   const off = on('ops:changed', send);
   let timer = 0;
@@ -216,7 +220,9 @@ export function watchAlarms(cb, { me = null } = {}) {
     if (stopped) return;
     // Dienstbeginn = erste Anmeldung des Tages
     if (me && !state.staffSince?.[me]) {
-      (state.staffSince ??= {})[me] = now().getTime();
+      const t = now().getTime();
+      (state.staffSince ??= {})[me] = t;
+      (state.staffLog ??= []).push({ at: t, id: me, value: 'start' });
       persist();
     }
     send();

@@ -1,15 +1,14 @@
-// Tab „Einsätze“: alle offenen SOS-Alarme und Suchaufträge, deiner zuerst.
-// Antippen klappt die Details auf (Ablauf, Ort, Aktionen). Unten: heute erledigt + Protokoll als Datei.
+// Tab „Lage“, unter dem eigenen Status: alle offenen SOS-Alarme und Suchaufträge, deiner zuerst.
+// Antippen klappt die Details auf (Ablauf, Ort, Aktionen). Erledigte stehen im Tab „Protokoll“.
 
 import { h, replace } from '../../js/utils/dom.js';
 import { t } from '../../js/core/i18n.js';
 import { api } from '../../js/services/api.js';
-import { clock, isoDay } from '../../js/utils/time.js';
-import { download } from '../../js/services/export.js';
 import { icon } from '../../js/components/icons.js';
 import { confirmModal } from '../../js/components/modal.js';
 import { toast } from '../../js/components/toast.js';
 import { renderDetail, statusLine, sinceText, progress, isOpen } from './alarm-detail.js';
+import { shiftOf, duration } from './report.js';
 
 const ORDER = { new: 0, accepted: 1, onsite: 2 };
 
@@ -74,7 +73,6 @@ export function mountAlarmList(el, ctx) {
     live = [];
     const open = ctx.alarms.filter(isOpen).sort((a, b) =>
       (b.staff === ctx.me.id) - (a.staff === ctx.me.id) || ORDER[a.status] - ORDER[b.status] || b.at - a.at);
-    const done = ctx.alarms.filter((a) => !isOpen(a)).sort((a, b) => b.doneAt - a.doneAt);
     const waiting = open.filter((a) => a.status === 'new').length;
 
     replace(el,
@@ -86,11 +84,22 @@ export function mountAlarmList(el, ctx) {
           h('span', { class: 'ops-calm-icon' }, icon('shield')),
           h('strong', {}, t('ops.calm.title')),
           h('small', {}, t('ops.calm.text'))),
-      done.length ? h('h3', { class: 'ops-h ops-h-count' }, t('ops.doneToday'), h('span', { class: 'num' }, String(done.length))) : null,
-      done.length ? h('div', { class: 'ops-done' }, done.map(doneRow)) : null,
-      h('button', { class: 'btn btn-quiet btn-block ops-export', onclick: exportCSV }, icon('download'), t('ops.export')),
-      h('p', { class: 'ops-foot' }, t('ops.export.hint')),
+      reportRow(),
     );
+  }
+
+  /** Unten: eine Zeile zum Protokoll – erledigte Einsätze und Pausen stehen dort */
+  function reportRow() {
+    const done = ctx.alarms.filter((a) => !isOpen(a)).length;
+    const s = shiftOf(ctx);
+    const parts = [t('rep.row.done', { n: done })];
+    if (s.pauses.length) parts.push(t('rep.row.breaks', { t: duration(s.breakMs) }));
+    return h('div', { class: 'sit-rows rep-row' },
+      h('button', { class: 'sit-row', onclick: () => ctx.openTab('report') },
+        h('span', { class: 'sit-row-icon' }, icon('clock')),
+        h('span', { class: 'sit-row-text' }, h('strong', {}, t('ops.tab.report')),
+          h('span', { class: 'sit-parts' }, parts.map((p) => h('span', { class: 'sit-part' }, p)))),
+        icon('chevron')));
   }
 
   function card(a) {
@@ -131,32 +140,6 @@ export function mountAlarmList(el, ctx) {
     h('span', { class: 'ops-card-since' }, since, icon('chevron'))),
     a.status === 'accepted' ? h('div', { class: 'ops-card-bar' }, bar) : null,
     selected ? renderDetail(a, ctx, { ...act, closing }) : null);
-  }
-
-  function doneRow(a) {
-    const react = a.onsiteAt ? Math.round((a.onsiteAt - a.at) / 60000) : null;
-    // Erledigt: keine Position mehr (Datenschutz) – nur noch Ort als Text
-    return h('div', { class: 'ops-done-row' },
-      h('span', { class: 'num ops-done-time' }, clock(new Date(a.at))),
-      h('span', { class: 'ops-done-text' },
-        h('strong', {}, `${a.type === 'search' ? t('ops.search') : 'SOS'} · ${ctx.placeOf(a)}`),
-        h('small', {}, `${ctx.staffName(a.staff)}${react != null ? ` · ${t('ops.react', { min: react })}` : ''}`)),
-      h('span', { class: `tag ops-outcome-tag is-${a.outcome}` }, t(`ops.outcome.${a.outcome}`)));
-  }
-
-  /** Protokoll des Tages als CSV (öffnet in Excel/Numbers) */
-  function exportCSV() {
-    const time = (ms) => (ms ? clock(new Date(ms)) : '');
-    const rows = [['ID', 'Typ', 'Quelle', 'Chip', 'Ort', 'Eingang', 'Angenommen', 'Vor Ort', 'Erledigt', 'Mitarbeiter', 'Ergebnis', 'Reaktion (min)']];
-    [...ctx.alarms].sort((a, b) => a.at - b.at).forEach((a) => rows.push([
-      a.id, a.type, a.source, a.chip, ctx.placeOf(a),
-      time(a.at), time(a.acceptedAt), time(a.onsiteAt), time(a.doneAt), ctx.staffName(a.staff),
-      a.outcome ? t(`ops.outcome.${a.outcome}`) : t(`ops.state.${a.status}`),
-      a.onsiteAt ? Math.round((a.onsiteAt - a.at) / 60000) : '',
-    ]));
-    const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n');
-    download(`skitag-einsaetze-${isoDay()}.csv`, `﻿${csv}`, 'text/csv');
-    toast(t('ops.exported'), { icon: 'download' });
   }
 
   const run = () => live.forEach((fn) => fn());

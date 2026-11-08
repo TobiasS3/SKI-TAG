@@ -2,7 +2,7 @@
 // Beobachten, die Bergbahner kennen das Gebiet. Die Karte kommt nur auf Knopfdruck („Karte“ oben,
 // „Route“ im Einsatz) und zeigt offene Einsätze (roter Punkt) mit den Helfern dazu.
 // DATENSCHUTZ: Gäste-Chips sind NICHT zu sehen – nur Chips mit offenem SOS oder Suchauftrag.
-// Tabs: Lage, Team, Lifte, Suche. Neuer Alarm für dich → Vollbild mit Annehmen / Weitergeben,
+// Tabs: Lage, Team, Lifte, Suche, Protokoll. Neuer Alarm für dich → Vollbild mit Annehmen / Weitergeben,
 // sonst geht er nach 60 s automatisch an den nächsten freien Mitarbeiter.
 
 import { h, reducedMotion, isWide } from '../../js/utils/dom.js';
@@ -25,6 +25,7 @@ import { confirmModal } from '../../js/components/modal.js';
 import { toast } from '../../js/components/toast.js';
 import { mountAlarmList } from './alarm-list.js';
 import { mountSituation } from './situation.js';
+import { mountReport } from './report.js';
 import { createIncoming, minutesSince, isOpen, helpsWith } from './alarm-detail.js';
 import { mountTeam } from './team-panel.js';
 import { mountLiftControl } from './lift-control.js';
@@ -49,6 +50,7 @@ export async function mountStaff(root, session) {
       { id: 'team', label: 'ops.tab.team', icon: 'users' },
       { id: 'lifts', label: 'ops.tab.lifts', icon: 'gondola' },
       { id: 'chips', label: 'ops.tab.chips', icon: 'search' },
+      { id: 'report', label: 'ops.tab.report', icon: 'clock' },
     ],
   });
 
@@ -103,6 +105,7 @@ export async function mountStaff(root, session) {
     alarms: [],
     staffState: {},
     staffSince: {},
+    shift: [],
     staffPos: {},
     selected: null,       // ausgewählter Einsatz
     muted: load('opsMuted', false),
@@ -133,6 +136,7 @@ export async function mountStaff(root, session) {
       map.flyToBounds(bounds, { ...mapPadding(), maxZoom, duration: reducedMotion() ? 0 : 0.9 });
     },
     selectAlarm: (id, opts) => selectAlarm(id, opts),
+    openTab: (id) => sheet.open(id),
   };
 
   function mapPadding() {
@@ -267,7 +271,8 @@ export async function mountStaff(root, session) {
   const team = mountTeam(sheet.body('team'), ctx, { setDuty });
   const liftControl = mountLiftControl(sheet.body('lifts'), ctx);
   const chipList = mountChipList(sheet.body('chips'), ctx);
-  cleanups.push(() => situation.destroy(), () => alarmList.destroy(), () => team.destroy(), () => liftControl.destroy(), () => chipList.destroy());
+  const report = mountReport(sheet.body('report'), ctx);
+  cleanups.push(() => situation.destroy(), () => alarmList.destroy(), () => team.destroy(), () => liftControl.destroy(), () => chipList.destroy(), () => report.destroy());
 
   // --- Neuer Alarm für mich: Vollbild -------------------------------------------------------
   const incoming = createIncoming(page, ctx, {
@@ -286,11 +291,12 @@ export async function mountStaff(root, session) {
   // --- Einsätze live ----------------------------------------------------------------------
   let lastSig = '';
   const arrived = new Set();
-  cleanups.push(api.watchAlarms(({ alarms, staffState, staffSince, staffPos }) => {
+  cleanups.push(api.watchAlarms(({ alarms, staffState, staffSince, shift, staffPos }) => {
     const before = new Map(ctx.alarms.map((a) => [a.id, a]));
     ctx.alarms = alarms;
     ctx.staffState = staffState;
     ctx.staffSince = staffSince;
+    ctx.shift = shift;
     ctx.staffPos = staffPos;
     notifyChanges(before);
     // Selbst angekommen → erinnern, „Bin vor Ort“ zu drücken
@@ -308,6 +314,8 @@ export async function mountStaff(root, session) {
     const sig = JSON.stringify(alarms.map((a) => [a.id, a.status, a.staff, a.log.length]).concat([staffState, staffSince]));
     situation.update(sig !== lastSig);
     alarmList.update(sig !== lastSig);
+    // Protokoll nur zeichnen, wenn es offen ist (spart Akku) – beim Öffnen wird es neu gebaut
+    if (sheet.current() === 'report') report.update(sig !== lastSig);
     team.update(sig !== lastSig);
     lastSig = sig;
     renderTop();
@@ -390,12 +398,16 @@ export async function mountStaff(root, session) {
     renderTop();
     setTimeout(() => map.invalidateSize(), 650);
   }));
-  cleanups.push(on('sheet:tab', (id) => id === 'alarms' && situation.refresh()));
+  cleanups.push(on('sheet:tab', (id) => {
+    if (id === 'alarms') situation.refresh();
+    if (id === 'report') report.update(true);
+  }));
   cleanups.push(on('lang', () => {
     translate(page);
     renderTop();
     situation.update(true);
     alarmList.update(true);
+    report.update(true);
     team.update(true);
     liftControl.update();
     chipList.update(true);

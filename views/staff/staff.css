@@ -181,20 +181,6 @@
   --c: #ff8a00;
 }
 
-.ops-card::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 5px;
-  background: var(--c);
-}
-
-.ops-card.is-onsite::before {
-  background: var(--ok);
-}
-
 .ops-card.is-selected {
   box-shadow: 0 0 0 2px var(--c), var(--shadow-2);
 }
@@ -214,7 +200,7 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 14px 14px 14px 18px;
+  padding: 14px;
   text-align: left;
 }
 
@@ -230,8 +216,9 @@
   box-shadow: 0 4px 12px color-mix(in srgb, var(--c) 40%, transparent);
 }
 
+/* Vor Ort: Hilfe ist da – grün statt Alarmfarbe (vorher ein Streifen am Rand) */
 .ops-card.is-onsite .ops-card-type {
-  background: var(--ink);
+  background: var(--ok);
   box-shadow: none;
 }
 
@@ -312,7 +299,7 @@
 
 .ops-card-bar {
   height: 4px;
-  margin: -4px 14px 10px 18px;
+  margin: -4px 14px 10px;
   border-radius: 2px;
   background: var(--ice);
   overflow: hidden;
@@ -632,51 +619,7 @@
   color: var(--ink);
 }
 
-/* Heute erledigt */
-.ops-done {
-  display: flex;
-  flex-direction: column;
-  border-radius: 20px;
-  background: var(--paper);
-  box-shadow: var(--shadow-1);
-  overflow: hidden;
-}
-
-.ops-done-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  text-align: left;
-}
-
-.ops-done-row + .ops-done-row {
-  border-top: 1px solid var(--line);
-}
-
-.ops-done-time {
-  flex: none;
-  font-weight: 750;
-}
-
-.ops-done-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.ops-done-text strong {
-  font-size: var(--fs-s);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ops-done-text small {
-  color: var(--ink-3);
-}
-
+/* Ergebnis-Schildchen (Protokoll) */
 .ops-outcome-tag.is-transport {
   background: #ffe9e9;
   color: var(--sos-deep);
@@ -1730,4 +1673,328 @@
   flex: none;
   width: 20px;
   height: 20px;
+}
+
+/* ================================================================================
+   Protokoll: Meine Schicht + Einsatzberichte (füllen sich von selbst)
+   ================================================================================ */
+.rep-row {
+  margin-top: var(--sp-5);
+}
+
+.rep-shift-wrap .ops-h {
+  margin-top: 0;
+}
+
+.rep-shift {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+  border-radius: 20px;
+  background: var(--paper);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
+}
+
+.rep-shift > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+}
+
+.rep-shift > div:nth-child(odd) {
+  border-right: 1px solid var(--line);
+}
+
+.rep-shift > div:nth-child(n + 3) {
+  border-top: 1px solid var(--line);
+}
+
+.rep-shift dt {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--ink-3);
+}
+
+.rep-shift dd {
+  margin: 0;
+  font-size: var(--fs-l);
+  font-weight: 800;
+}
+
+.rep-pauses {
+  display: grid;
+  gap: 2px;
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rep-pauses li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  font-size: var(--fs-s);
+  color: var(--ink-2);
+}
+
+.rep-pauses svg {
+  width: 16px;
+  height: 16px;
+}
+
+.rep-list {
+  display: grid;
+  gap: 8px;
+}
+
+.rep {
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow: var(--shadow-1);
+}
+
+.rep > summary {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 12px 10px 14px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.rep > summary::-webkit-details-marker {
+  display: none;
+}
+
+.rep > summary > svg {
+  width: 18px;
+  height: 18px;
+  color: var(--ink-3);
+  transform: rotate(90deg);
+  transition: transform var(--t-fast) var(--ease);
+}
+
+.rep[open] > summary > svg {
+  transform: rotate(-90deg);
+}
+
+.rep-time {
+  font-weight: 750;
+}
+
+.rep-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rep-title strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rep-title small {
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.rep-running {
+  background: #ffe9e9;
+  color: var(--sos-deep);
+}
+
+.rep.is-search .rep-running {
+  background: #fff1e0;
+  color: #c25e00;
+}
+
+.rep-body {
+  display: grid;
+  gap: var(--sp-3);
+  padding: 0 14px 14px;
+}
+
+.rep-times {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+
+.rep-times > div {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-s);
+}
+
+.rep-times dt {
+  color: var(--ink-3);
+  font-weight: 650;
+}
+
+.rep-times dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin: 0;
+  font-weight: 650;
+}
+
+.rep-times dd small {
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
+.rep-h {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.rep-note-btn {
+  justify-self: start;
+}
+
+.rep-note {
+  display: grid;
+  gap: 8px;
+}
+
+.rep-note-input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  font: inherit;
+  font-size: 16px; /* 16 px: iPhone zoomt beim Tippen sonst hinein */
+  resize: vertical;
+}
+
+.rep-note-input:focus {
+  outline: none;
+  border-color: var(--ink);
+}
+
+.rep-note .ops-foot {
+  margin: 0;
+}
+
+.rep-note-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.rep-pdf {
+  margin-top: var(--sp-5);
+}
+
+.rep-empty {
+  padding: var(--sp-3) 4px;
+}
+
+/* ================================================================================
+   PDF / Drucken: nur das Protokoll-Blatt, schlicht schwarz auf weiß
+   ================================================================================ */
+.print-sheet {
+  display: none;
+}
+
+@media print {
+  html.is-printing body > *:not(.print-sheet) {
+    display: none !important;
+  }
+
+  html.is-printing,
+  html.is-printing body {
+    position: static !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  .print-sheet {
+    display: block;
+    color: #000;
+    font: 10.5pt/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+
+  .print-sheet header {
+    margin-bottom: 14pt;
+    padding-bottom: 8pt;
+    border-bottom: 1.5pt solid #000;
+  }
+
+  .print-sheet h1 {
+    margin: 0;
+    font-size: 17pt;
+  }
+
+  .print-sheet header p {
+    margin: 3pt 0 0;
+  }
+
+  .print-sheet h2 {
+    margin: 16pt 0 6pt;
+    font-size: 12.5pt;
+  }
+
+  .print-sheet h3 {
+    margin: 0 0 4pt;
+    font-size: 11pt;
+  }
+
+  .print-sheet table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .print-sheet th,
+  .print-sheet td {
+    padding: 3pt 6pt 3pt 0;
+    border-bottom: 0.5pt solid #bbb;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .print-sheet th {
+    width: 9.5em;
+    font-weight: 600;
+  }
+
+  .print-alarm {
+    margin-bottom: 12pt;
+    break-inside: avoid;
+  }
+
+  .print-alarm ol {
+    margin: 5pt 0 0;
+    padding-left: 14pt;
+    font-size: 9.5pt;
+  }
+
+  .print-sheet footer {
+    margin-top: 18pt;
+    font-size: 8.5pt;
+    color: #444;
+  }
+
+  @page {
+    margin: 16mm 14mm;
+  }
 }
