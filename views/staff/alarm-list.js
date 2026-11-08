@@ -49,7 +49,10 @@ export function mountAlarmList(el, ctx) {
       await api.signalChips([a.chip]);
       toast(t('ops.signal.toast', { chip: a.chip }), { icon: 'vibrate' });
     },
-    route: (a) => ctx.fit(L.latLngBounds([ctx.myPos(), a.pos]), 16),
+    route: (a) => {
+      ctx.selected = a.id;
+      ctx.showMap();
+    },
     copied: () => toast(t('ops.copied'), { icon: 'copy' }),
     setClosing: (id) => {
       closing = id;
@@ -63,21 +66,18 @@ export function mountAlarmList(el, ctx) {
     const open = ctx.alarms.filter(isOpen).sort((a, b) =>
       (b.staff === ctx.me.id) - (a.staff === ctx.me.id) || ORDER[a.status] - ORDER[b.status] || b.at - a.at);
     const done = ctx.alarms.filter((a) => !isOpen(a)).sort((a, b) => b.doneAt - a.doneAt);
-    const count = (s) => open.filter((a) => a.status === s).length;
+    const waiting = open.filter((a) => a.status === 'new').length;
 
     replace(el,
-      h('div', { class: 'ops-stats' },
-        stat(count('new'), t('ops.stat.new'), count('new') ? 'is-hot' : ''),
-        stat(count('accepted'), t('ops.stat.enroute')),
-        stat(count('onsite'), t('ops.stat.onsite')),
-        stat(done.filter((a) => a.outcome !== 'cancelled').length, t('ops.stat.done'))),
+      h('h3', { class: 'ops-h ops-h-count' }, t('ops.sit.alarms'),
+        open.length ? h('span', { class: `num${waiting ? ' is-hot' : ''}` }, String(open.length)) : null),
       open.length
         ? h('div', { class: 'ops-list' }, open.map(card))
         : h('div', { class: 'ops-calm' },
           h('span', { class: 'ops-calm-icon' }, icon('shield')),
           h('strong', {}, t('ops.calm.title')),
           h('small', {}, t('ops.calm.text'))),
-      done.length ? h('h3', { class: 'ops-h' }, t('ops.doneToday')) : null,
+      done.length ? h('h3', { class: 'ops-h ops-h-count' }, t('ops.doneToday'), h('span', { class: 'num' }, String(done.length))) : null,
       done.length ? h('div', { class: 'ops-done' }, done.map(doneRow)) : null,
       h('button', { class: 'btn btn-quiet btn-block ops-export', onclick: exportCSV }, icon('download'), t('ops.export')),
       h('p', { class: 'ops-foot' }, t('ops.export.hint')),
@@ -163,8 +163,4 @@ export function mountAlarmList(el, ctx) {
     },
     destroy() {},
   };
-}
-
-function stat(n, label, cls = '') {
-  return h('div', { class: `ops-stat ${cls}` }, h('strong', { class: 'num' }, String(n)), h('small', {}, label));
 }

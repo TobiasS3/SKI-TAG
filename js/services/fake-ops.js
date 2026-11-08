@@ -180,6 +180,7 @@ export async function setStaffState(id, value) {
   await ready();
   if (value === 'free') delete state.staffState[id];
   else state.staffState[id] = value;
+  (state.staffSince ??= {})[id] = now().getTime();
   persist();
 }
 
@@ -193,12 +194,17 @@ export function watchAlarms(cb, { me = null } = {}) {
   const send = () => {
     if (stopped || !state) return;
     const staffPos = Object.fromEntries(staffList.map((s) => [s.id, staffPosition(s.id)]));
-    cb({ alarms: state.alarms, staffState: state.staffState, staffPos });
+    cb({ alarms: state.alarms, staffState: state.staffState, staffSince: state.staffSince || {}, staffPos });
   };
   const off = on('ops:changed', send);
   let timer = 0;
   ready().then(() => {
     if (stopped) return;
+    // Dienstbeginn = erste Anmeldung des Tages
+    if (me && !state.staffSince?.[me]) {
+      (state.staffSince ??= {})[me] = now().getTime();
+      persist();
+    }
     send();
     timer = setInterval(() => {
       // „Server“ läuft nur im Bergbahn-Tab – sonst nehmen Skischul- oder Gäste-Tabs Alarme an

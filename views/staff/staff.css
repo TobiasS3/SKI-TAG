@@ -26,15 +26,29 @@
   }
 }
 
-.pill-wind small {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--ink-3);
+/* Karte nur auf Knopfdruck (am Handy). Am großen Bildschirm steht die Karte ohnehin daneben. */
+.pill-map {
+  gap: 6px;
+  padding: 0 14px 0 10px;
+  font-weight: 750;
 }
 
-.pill-wind.is-warn {
-  background: var(--sun-soft);
-  color: var(--sun-deep);
+.pill-map svg {
+  width: 20px;
+  height: 20px;
+}
+
+@media (min-width: 900px) {
+  .pill-map {
+    display: none;
+  }
+}
+
+/* Lage offen = ganze Seite: Kartenknöpfe hätten nichts zu tun */
+@media (max-width: 899px) {
+  .staff.is-list .map-controls {
+    visibility: hidden;
+  }
 }
 
 .menu-duty {
@@ -1376,4 +1390,277 @@
     flex-direction: row;
     align-items: center;
   }
+}
+
+/* ================================================================================
+   Lage: eigener Status, Kollegen, Lifte – dann die Einsätze
+   ================================================================================ */
+.sit {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+/* Mein Status: der größte Block der Seite – er entscheidet, ob Alarme zu mir kommen */
+.sit-me {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 84px;
+  padding: 14px 14px 14px 16px;
+  border-radius: 22px;
+  background: var(--paper);
+  box-shadow: var(--shadow-1);
+  text-align: left;
+}
+
+.sit-me-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(22, 180, 107, 0.12);
+  color: var(--ok);
+}
+
+.sit-me-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.sit-me-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.sit-me-text strong {
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+
+.sit-me-sub {
+  font-size: var(--fs-s);
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+
+.sit-me-btn {
+  min-height: 52px;
+  padding: 0 18px;
+}
+
+/* Pause: nachtblau, damit man es nicht übersieht – „Pause beenden“ ist die Hauptaktion */
+.sit-me.is-break {
+  background: var(--night);
+  color: var(--night-text);
+  box-shadow: var(--shadow-2);
+}
+
+.sit-me.is-break .sit-me-icon {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--night-text);
+}
+
+.sit-me.is-break .sit-me-sub {
+  color: var(--night-muted);
+}
+
+.sit-me.is-break .sit-me-btn {
+  background: var(--sun);
+  color: #fff;
+}
+
+.sit-me.is-break .sit-me-btn:hover {
+  background: var(--sun-deep);
+}
+
+/* Im Einsatz: ganze Fläche antippbar, führt zum Einsatz */
+.sit-me.is-busy {
+  --c: var(--sos);
+  box-shadow: 0 0 0 2px var(--c), var(--shadow-1);
+}
+
+.sit-me.is-busy.is-search {
+  --c: #ff8a00;
+}
+
+.sit-me.is-busy .sit-me-icon {
+  background: var(--c);
+  color: #fff;
+}
+
+.sit-me.is-busy > svg {
+  width: 22px;
+  height: 22px;
+  color: var(--ink-3);
+}
+
+.sit-me.is-busy:active {
+  transform: scale(0.985);
+}
+
+/* Pause beenden: volle Breite darunter – die Hauptaktion, gut zu treffen */
+.sit-me.is-break {
+  grid-template-columns: auto 1fr;
+}
+
+.sit-me.is-break .sit-me-btn {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 380px) {
+  .sit-me:not(.is-busy) {
+    grid-template-columns: auto 1fr;
+  }
+
+  .sit-me:not(.is-busy) .sit-me-btn {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Kollegen + Lifte: eine Liste, je eine Zeile */
+.sit-rows {
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  background: var(--paper);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
+}
+
+.sit-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 12px 10px 14px;
+  text-align: left;
+  transition: background var(--t-fast);
+}
+
+.sit-row + .sit-row {
+  border-top: 1px solid var(--line);
+}
+
+.sit-row:active {
+  background: var(--ice);
+}
+
+.sit-row > svg {
+  width: 20px;
+  height: 20px;
+  color: var(--ink-3);
+}
+
+.sit-row-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--ice);
+  color: var(--ink-2);
+}
+
+.sit-row-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.sit-row.is-warn .sit-row-icon {
+  background: var(--sun-soft);
+  color: var(--sun-deep);
+}
+
+.sit-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sit-row-text strong {
+  font-size: var(--fs-s);
+  font-weight: 750;
+  color: var(--ink-2);
+}
+
+.sit-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: var(--fs-m);
+  font-weight: 650;
+}
+
+.sit-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sit-part svg {
+  width: 16px;
+  height: 16px;
+}
+
+.sit-part.is-warn {
+  color: var(--sun-deep);
+}
+
+.sit-count b {
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.sit-count::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+
+.sit-count.is-busy::before {
+  background: var(--sos);
+}
+
+.sit-count.is-break::before {
+  background: #c4c4cc;
+}
+
+.sit-count.is-zero {
+  color: var(--ink-3);
+}
+
+/* Überschrift mit Anzahl („Einsätze 2“) */
+.ops-h-count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ops-h-count .num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: var(--ice);
+  color: var(--ink-2);
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+.ops-h-count .num.is-hot {
+  background: var(--sos);
+  color: #fff;
 }

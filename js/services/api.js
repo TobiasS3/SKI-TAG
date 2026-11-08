@@ -288,7 +288,8 @@ export const api = {
   },
 
   /**
-   * Einsätze (SOS + Suchaufträge) live. cb({ alarms, staffState, staffPos })
+   * Einsätze (SOS + Suchaufträge) live. cb({ alarms, staffState, staffSince, staffPos })
+   * staffSince: { id: Zeitpunkt } – seit wann jemand im Dienst bzw. in Pause ist
    * alarm: { id, type: 'sos' | 'search', source, chip, pos, at, status: 'new' | 'accepted' | 'onsite' | 'done',
    *          place (Ort als Text), person: { kind, rental, point, since },
    *          staff, offered, offeredAt, acceptedAt, onsiteAt, doneAt, eta (s), outcome, log: [{ at, key, vars }] }
@@ -389,10 +390,11 @@ export const api = {
  * - abgeschlossene Einsätze: Position weg, nur der Ort als Text bleibt fürs Protokoll
  * - Mitarbeiter in Pause: kein Standort
  */
-function privacy({ alarms, staffState, staffPos }) {
+function privacy({ alarms, staffState, staffSince = {}, staffPos }) {
   return {
     alarms: alarms.map((a) => (a.status === 'done' && a.pos ? { ...a, pos: null } : a)),
     staffState,
+    staffSince,
     staffPos: Object.fromEntries(Object.entries(staffPos || {}).filter(([id]) => staffState[id] !== 'break')),
   };
 }

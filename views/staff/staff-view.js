@@ -1,6 +1,8 @@
-// Bergbahn-Ansicht (Leitstand): Karte mit offenen Einsätzen (roter Punkt) und den Helfern dazu.
+// Bergbahn-Ansicht (Leitstand). Am Handy startet sie mit der „Lage“ als ganzer Seite – Reagieren statt
+// Beobachten, die Bergbahner kennen das Gebiet. Die Karte kommt nur auf Knopfdruck („Karte“ oben,
+// „Route“ im Einsatz) und zeigt offene Einsätze (roter Punkt) mit den Helfern dazu.
 // DATENSCHUTZ: Gäste-Chips sind NICHT zu sehen – nur Chips mit offenem SOS oder Suchauftrag.
-// Tabs: Einsätze, Team, Lifte, Suche. Neuer Alarm für dich → Vollbild mit Annehmen / Weitergeben,
+// Tabs: Lage, Team, Lifte, Suche. Neuer Alarm für dich → Vollbild mit Annehmen / Weitergeben,
 // sonst geht er nach 60 s automatisch an den nächsten freien Mitarbeiter.
 
 import { h, reducedMotion, isWide } from '../../js/utils/dom.js';
@@ -22,6 +24,7 @@ import { createUserMenu } from '../../js/components/user-menu.js';
 import { confirmModal } from '../../js/components/modal.js';
 import { toast } from '../../js/components/toast.js';
 import { mountAlarmList } from './alarm-list.js';
+import { mountSituation } from './situation.js';
 import { createIncoming, minutesSince, isOpen } from './alarm-detail.js';
 import { mountTeam } from './team-panel.js';
 import { mountLiftControl } from './lift-control.js';
@@ -35,13 +38,12 @@ export async function mountStaff(root, session) {
   const clockLabel = h('span', { class: 'top-left-label', 'data-i18n': 'ops.live' });
   const clockValue = h('span', { class: 'num top-left-value' });
   const alarmBtn = h('button', { class: 'pill pill-alarms', onclick: () => sheet.open('alarms') });
-  const windBtn = h('button', { class: 'pill pill-wind', hidden: true, onclick: () => sheet.open('lifts') });
+  // Karte nur auf Knopfdruck: schiebt die Lage nach unten weg bzw. holt sie zurück (nur am Handy)
+  const mapBtn = h('button', { class: 'pill pill-map', onclick: () => (sheet.isExpanded() ? ctx.showMap() : sheet.open(sheet.current())) });
 
   const sheet = createSheet({
-    openHeight: () => {
-      const top = page.querySelector('.topbar')?.getBoundingClientRect().bottom || 80;
-      return Math.min(innerHeight - top - 12 - 46 - 14, 680);
-    },
+    // Offen = ganze Seite unter der Kopfleiste
+    openHeight: () => innerHeight - (page.querySelector('.topbar')?.getBoundingClientRect().bottom || 80) - 8,
     tabs: [
       { id: 'alarms', label: 'ops.tab.alarms', icon: 'siren', badge: true },
       { id: 'team', label: 'ops.tab.team', icon: 'users' },
@@ -79,7 +81,7 @@ export async function mountStaff(root, session) {
       h('div', { class: 'top-time is-open' }, clockLabel, clockValue),
       h('span', { class: 'spacer' }),
       alarmBtn,
-      windBtn,
+      mapBtn,
       menu.el,
     ),
     h('div', { class: 'map-controls' }, locateBtn),
@@ -100,6 +102,7 @@ export async function mountStaff(root, session) {
     staff: staffList,
     alarms: [],
     staffState: {},
+    staffSince: {},
     staffPos: {},
     selected: null,       // ausgewählter Einsatz
     muted: load('opsMuted', false),
@@ -108,6 +111,21 @@ export async function mountStaff(root, session) {
     where: (pos) => placeLabel(pos) || t('ops.offPiste'),
     /** Ort eines Einsatzes – nach dem Abschluss gibt es keine Position mehr, nur noch den Text */
     placeOf: (a) => (a.pos ? ctx.where(a.pos) : a.place || t('ops.offPiste')),
+    /** Lage nach unten wegschieben, Karte zeigen */
+    showMap() {
+      const wide = isWide(); // großer Bildschirm: Karte steht schon daneben, nur hinzoomen
+      if (!wide) sheet.collapse();
+      // Erst nach dem Einklappen zeigen – sonst rechnet die Karte mit der ganzen Lage als Rand.
+      // Ausgewählter Einsatz → dorthin, sonst alle offenen Einsätze mit mir, sonst das ganze Gebiet.
+      setTimeout(() => {
+        map.invalidateSize();
+        const sel = ctx.alarms.find((a) => a.id === ctx.selected && a.pos);
+        const open = ctx.alarms.filter((a) => isOpen(a) && a.pos);
+        if (sel) ctx.fit(L.latLngBounds([sel.pos, ctx.myPos()]), 16);
+        else if (open.length) ctx.fit(L.latLngBounds([...open.map((a) => a.pos), ctx.myPos()]), 15);
+        else ctx.fit(area.main, 14);
+      }, wide || reducedMotion() ? 0 : 380);
+    },
     focus(pos, zoom = 16) {
       ctx.fit(L.latLngBounds([pos, pos]), zoom);
     },
@@ -241,11 +259,15 @@ export async function mountStaff(root, session) {
   }
 
   // --- Tabs -----------------------------------------------------------------------------
-  const alarmList = mountAlarmList(sheet.body('alarms'), ctx);
+  const situationEl = h('div', { class: 'sit' });
+  const alarmsEl = h('div');
+  sheet.body('alarms').append(situationEl, alarmsEl);
+  const situation = mountSituation(situationEl, ctx, { setDuty, openTab: (id) => sheet.open(id) });
+  const alarmList = mountAlarmList(alarmsEl, ctx);
   const team = mountTeam(sheet.body('team'), ctx, { setDuty });
   const liftControl = mountLiftControl(sheet.body('lifts'), ctx);
   const chipList = mountChipList(sheet.body('chips'), ctx);
-  cleanups.push(() => alarmList.destroy(), () => team.destroy(), () => liftControl.destroy(), () => chipList.destroy());
+  cleanups.push(() => situation.destroy(), () => alarmList.destroy(), () => team.destroy(), () => liftControl.destroy(), () => chipList.destroy());
 
   // --- Neuer Alarm für mich: Vollbild -------------------------------------------------------
   const incoming = createIncoming(page, ctx, {
@@ -264,10 +286,11 @@ export async function mountStaff(root, session) {
   // --- Einsätze live ----------------------------------------------------------------------
   let lastSig = '';
   const arrived = new Set();
-  cleanups.push(api.watchAlarms(({ alarms, staffState, staffPos }) => {
+  cleanups.push(api.watchAlarms(({ alarms, staffState, staffSince, staffPos }) => {
     const before = new Map(ctx.alarms.map((a) => [a.id, a]));
     ctx.alarms = alarms;
     ctx.staffState = staffState;
+    ctx.staffSince = staffSince;
     ctx.staffPos = staffPos;
     notifyChanges(before);
     // Selbst angekommen → erinnern, „Bin vor Ort“ zu drücken
@@ -282,7 +305,8 @@ export async function mountStaff(root, session) {
     drawStaff();
     drawMyRoute();
     // Listen nur neu bauen, wenn sich etwas geändert hat – sonst nur Zeiten nachziehen
-    const sig = JSON.stringify(alarms.map((a) => [a.id, a.status, a.staff, a.log.length]).concat([staffState]));
+    const sig = JSON.stringify(alarms.map((a) => [a.id, a.status, a.staff, a.log.length]).concat([staffState, staffSince]));
+    situation.update(sig !== lastSig);
     alarmList.update(sig !== lastSig);
     team.update(sig !== lastSig);
     lastSig = sig;
@@ -315,6 +339,7 @@ export async function mountStaff(root, session) {
     ctx.wind = wind;
     renderTop();
     liftControl.update();
+    situation.update(true);
   }).catch(() => {});
 
   function renderTop() {
@@ -326,13 +351,9 @@ export async function mountStaff(root, session) {
     alarmBtn.classList.toggle('is-active', open.length > 0);
     alarmBtn.setAttribute('aria-label', t('ops.aria.alarms', { n: open.length }));
     sheet.badge('alarms', waiting > 0);
-    if (wind) {
-      windBtn.hidden = false;
-      windBtn.classList.toggle('is-warn', wind.gusts >= 50);
-      windBtn.replaceChildren(icon('wind'), h('span', { class: 'num' }, String(wind.gusts)), h('small', {}, 'km/h'));
-      windBtn.setAttribute('aria-label', t('ops.aria.wind', { speed: wind.speed, gusts: wind.gusts, dir: wind.dir }));
-      windBtn.title = t('ops.aria.wind', { speed: wind.speed, gusts: wind.gusts, dir: wind.dir });
-    }
+    // Wind steht jetzt in der Lage (Zeile „Lifte“) – oben ist Platz für den Karten-Knopf
+    const list = sheet.isExpanded();
+    mapBtn.replaceChildren(icon(list ? 'map' : 'menu'), h('span', {}, t(list ? 'ops.map.show' : 'ops.map.hide')));
   }
   renderTop();
 
@@ -364,10 +385,16 @@ export async function mountStaff(root, session) {
     go('login');
   }
 
-  cleanups.push(on('sheet:expanded', () => setTimeout(() => map.invalidateSize(), 650)));
+  cleanups.push(on('sheet:expanded', (open) => {
+    page.classList.toggle('is-list', open);
+    renderTop();
+    setTimeout(() => map.invalidateSize(), 650);
+  }));
+  cleanups.push(on('sheet:tab', (id) => id === 'alarms' && situation.refresh()));
   cleanups.push(on('lang', () => {
     translate(page);
     renderTop();
+    situation.update(true);
     alarmList.update(true);
     team.update(true);
     liftControl.update();
@@ -376,6 +403,8 @@ export async function mountStaff(root, session) {
   translate(page);
 
   setTimeout(() => ctx.fit(area.main, 14), reducedMotion() ? 0 : 150);
+  // Am Handy startet die Ansicht mit der Lage als ganzer Seite, nicht mit der Karte
+  if (!isWide()) requestAnimationFrame(() => sheet.open('alarms'));
 
   return () => {
     cleanups.forEach((fn) => fn());
