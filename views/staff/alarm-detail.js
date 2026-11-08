@@ -56,7 +56,7 @@ export function statusLine(a, ctx) {
 /** Wer trägt den Chip? Miet-Chips haben keinen Namen (DSGVO) – nur Kind/Erwachsen und Mietstelle. */
 export function personLine(a, ctx) {
   if (a.type === 'search') return t('ops.person.search', { name: a.name, by: a.by });
-  const info = ctx.chipInfo.get(a.chip);
+  const info = a.person;
   if (!info) return a.source === 'app' ? t('ops.person.app') : t('ops.person.unknown');
   return t(`ops.person.${info.kind}`, { rental: info.rental, point: info.point, since: info.since });
 }
@@ -69,7 +69,7 @@ export function renderDetail(a, ctx, act) {
   const mine = a.staff === ctx.me.id;
   const place = placeAt(a.pos);
   const me = fromMe(a, ctx);
-  const info = ctx.chipInfo.get(a.chip);
+  const info = a.person;
 
   // Ablauf: Eingang → Angenommen → Vor Ort → Erledigt
   const steps = [
@@ -84,7 +84,7 @@ export function renderDetail(a, ctx, act) {
     }, h('i'), h('span', {}, t(`ops.step.${k}`)), h('small', { class: 'num' }, at ? clock(new Date(at)) : '–'))));
 
   const facts = h('dl', { class: 'ops-facts' },
-    fact('locate', t('ops.fact.where'), ctx.where(a.pos)),
+    fact('locate', t('ops.fact.where'), ctx.placeOf(a)),
     fact('mountain', t('ops.fact.ele'), place ? `${number(place.ele)} m` : '–'),
     fact('route', t('ops.fact.fromMe'), me.dist < 50 ? t('ops.here') : `${distance(me.dist)} ${me.dir} · ~${me.eta} min`),
     fact('battery', t('ops.fact.battery'), a.battery != null ? `${a.battery} %` : '–'),
@@ -198,7 +198,7 @@ export function createIncoming(page, ctx, { onAccept, onPass }) {
             },
           }, icon(ctx.muted ? 'mute' : 'sound'))),
         h('p', { class: 'inc-id num' }, `${a.id} · ${clock(new Date(a.at))}`),
-        h('h2', { class: 'inc-title', id: 'inc-title' }, ctx.where(a.pos)),
+        h('h2', { class: 'inc-title', id: 'inc-title' }, ctx.placeOf(a)),
         h('p', { class: 'inc-person' }, personLine(a, ctx)),
         h('div', { class: 'inc-facts' },
           incFact(distance(me.dist), t('ops.inc.away', { dir: me.dir })),

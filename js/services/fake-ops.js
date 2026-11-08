@@ -9,7 +9,7 @@ import { load, save } from '../core/storage.js';
 import { emit, on } from '../core/events.js';
 import { now, isoDay } from '../utils/time.js';
 import { distance } from '../map/geo.js';
-import { nearestNode } from './slopes.js';
+import { nearestNode, placeLabel } from './slopes.js';
 import { simulateChip } from './fake-chip.js';
 
 const OFFER_S = 60;          // so lange hat ein Mitarbeiter Zeit zum Annehmen, dann der Nächste
@@ -24,11 +24,13 @@ const getJSON = (path) => fetch(path).then((r) => r.json());
 // --- Einsätze -------------------------------------------------------------------------
 
 let staffList = null;
+let chipList = null;       // alle Miet-Chips heute (nur Stammdaten, keine Positionen)
 let state = null;          // { alarms: [], staffState: { id: 'break' }, incomingDone }
 const tickStart = Date.now();
 
 async function ready() {
   if (!staffList) staffList = await getJSON('data/fake/staff.json');
+  if (!chipList) chipList = await getJSON('data/fake/chips.json');
   if (!state) state = load(key(), null);
   if (!state) {
     const seed = await getJSON('data/fake/alarms.json');
@@ -39,6 +41,7 @@ async function ready() {
         const staff = staffById(a.staff);
         const alarm = {
           id: a.id, type: a.type, source: a.source, chip: a.chip, pos: a.pos, battery: a.battery,
+          place: placeText(a.pos), person: personOf(a.chip),
           at: ago(a.ago), status: a.status, staff: a.staff, offered: [a.staff], offeredAt: ago(a.ago),
           acceptedAt: ago(a.acceptedAgo), onsiteAt: ago(a.onsiteAgo), doneAt: ago(a.doneAgo), outcome: a.outcome || null,
           log: [],
@@ -60,6 +63,21 @@ async function ready() {
 }
 
 const staffById = (id) => staffList.find((s) => s.id === id);
+
+/** Wer trägt den Chip? Nur Stammdaten vom Mietbeleg – kein Name (DSGVO). */
+function personOf(chip) {
+  const c = chipList.find((x) => x.id === chip);
+  return c ? { kind: c.kind, rental: c.rental, point: c.point, since: c.since } : null;
+}
+
+/** Ort als Text („21 Streif“) – bleibt im Protokoll, wenn die Position nach dem Einsatz gelöscht wird */
+function placeText(pos) {
+  try {
+    return placeLabel(pos);
+  } catch {
+    return null; // Pistennetz noch nicht geladen
+  }
+}
 const entry = (at, k, vars = {}) => ({ at, key: k, vars });
 const eta = (staff, pos) => RESCUE_START + distance([staff.lat, staff.lng], pos) / RESCUE_SPEED;
 
@@ -98,12 +116,14 @@ export function staffPosition(id) {
 /** Neuer Einsatz (SOS vom Chip/aus der App, Suche von der Skischule). Geht an den nächsten freien Mitarbeiter. */
 export async function createAlarm(data) {
   await ready();
+  // Suchauftrag von der Bergbahn: Nur der Server kennt die Position des Chips
+  if (!data.pos) data = { ...data, ...locate(data.chip) };
   const t = now().getTime();
   const staff = nearestFree(data.pos);
   const alarm = {
     id: `${data.type === 'search' ? 'SUCHE' : 'SOS'}-${Math.random().toString(16).slice(2, 6).toUpperCase()}`,
     status: 'new', at: t, offeredAt: t, offered: staff ? [staff.id] : [], staff: staff?.id ?? null,
-    outcome: null, log: [entry(t, 'created')], ...data,
+    outcome: null, log: [entry(t, 'created')], place: placeText(data.pos), person: personOf(data.chip), ...data,
   };
   alarm.eta = staff ? eta(staff, alarm.pos) : null;
   if (staff) alarm.log.push(entry(t, 'offered', { name: staff.name }));
@@ -224,18 +244,28 @@ function simulate(me) {
   }
 }
 
-// --- Alle Miet-Chips am Berg ----------------------------------------------------------
+// --- Chip nachschlagen (Suchauftrag) ---------------------------------------------------
 
-/** Alle Miet-Chips fahren herum. cb([{ chip, lat, lng, alt, speed, kind, ref, battery, time }]) jede Sekunde. */
-export function watchFleet(chips, cb) {
-  const latest = new Map();
-  const sims = chips.map((c) => simulateChip({ seed: hash(c.id) }, (p) => latest.set(c.id, { chip: c.id, ...p })));
-  const timer = setInterval(() => cb([...latest.values()]), 1000);
-  setTimeout(() => cb([...latest.values()]), 50);
-  return () => {
-    clearInterval(timer);
-    sims.forEach((s) => s.stop());
-  };
+/**
+ * Chip per Chip-Nummer oder Mietbeleg finden – nur bei genauer Eingabe, damit niemand durch alle Chips blättert.
+ * Gibt nur Stammdaten zurück, KEINE Position.
+ */
+export async function findChip(query) {
+  await ready();
+  const q = query.trim().toUpperCase().replace(/^CHIP-?/, '');
+  if (!q) return null;
+  const c = chipList.find((x) => x.rental.toUpperCase() === q || x.id.toUpperCase() === `CHIP-${q.padStart(4, '0')}`);
+  return c ? { id: c.id, rental: c.rental, kind: c.kind, point: c.point, since: c.since } : null;
+}
+
+/** „Der Server“ ortet einen Chip – nur für einen Suchauftrag. Fake: Start-Position des Simulators. */
+function locate(chip) {
+  let found = null;
+  const sim = simulateChip({ seed: hash(chip) }, (p) => {
+    found ??= p;
+  });
+  sim.stop();
+  return { pos: [found.lat, found.lng], battery: found.battery };
 }
 
 // --- Skikurs ----------------------------------------------------------------------------

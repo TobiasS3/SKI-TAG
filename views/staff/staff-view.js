@@ -1,5 +1,6 @@
-// Bergbahn-Ansicht (Leitstand): Karte mit allen Chips, Mitarbeitern und Einsätzen (roter Punkt).
-// Tabs: Einsätze, Team, Lifte, Chips. Neuer Alarm für dich → Vollbild mit Annehmen / Weitergeben,
+// Bergbahn-Ansicht (Leitstand): Karte mit offenen Einsätzen (roter Punkt) und den Helfern dazu.
+// DATENSCHUTZ: Gäste-Chips sind NICHT zu sehen – nur Chips mit offenem SOS oder Suchauftrag.
+// Tabs: Einsätze, Team, Lifte, Suche. Neuer Alarm für dich → Vollbild mit Annehmen / Weitergeben,
 // sonst geht er nach 60 s automatisch an den nächsten freien Mitarbeiter.
 
 import { h, reducedMotion, isWide } from '../../js/utils/dom.js';
@@ -26,8 +27,6 @@ import { mountTeam } from './team-panel.js';
 import { mountLiftControl } from './lift-control.js';
 import { mountChipList } from './chip-list.js';
 
-const LOW_BATTERY = 20;
-
 export async function mountStaff(root, session) {
   const cleanups = [];
 
@@ -51,7 +50,6 @@ export async function mountStaff(root, session) {
     ],
   });
 
-  const fleetBtn = h('button', { class: 'icon-btn style-btn', onclick: () => toggleFleet() }, icon('eye'), h('span', { class: 'style-name' }));
   const locateBtn = h('button', { class: 'icon-btn locate-btn', 'data-i18n-label': 'ops.locateMe', onclick: () => ctx.focus(ctx.myPos(), 15) }, icon('locate'));
 
   const menu = createUserMenu({
@@ -84,7 +82,7 @@ export async function mountStaff(root, session) {
       windBtn,
       menu.el,
     ),
-    h('div', { class: 'map-controls' }, fleetBtn, locateBtn),
+    h('div', { class: 'map-controls' }, locateBtn),
     sheet.el,
   );
   root.append(page);
@@ -92,7 +90,7 @@ export async function mountStaff(root, session) {
 
   // --- Karte --------------------------------------------------------------------
   const map = createMap(mapEl);
-  const [skimap, staffList, chips] = await Promise.all([loadSkimap(), api.getStaff(), api.getChips()]);
+  const [skimap, staffList] = await Promise.all([loadSkimap(), api.getStaff()]);
   const area = limitToArea(map, skimap);
   const me = staffList.find((s) => s.id === session.staff) || staffList[0];
 
@@ -100,18 +98,16 @@ export async function mountStaff(root, session) {
     session, page, map, sheet, skimap,
     me,
     staff: staffList,
-    chips,
-    chipInfo: new Map(chips.map((c) => [c.id, c])),
     alarms: [],
     staffState: {},
     staffPos: {},
-    fleet: new Map(),     // chip → letzte Position
-    trails: new Map(),    // chip → letzte Positionen (für „Spur“)
     selected: null,       // ausgewählter Einsatz
     muted: load('opsMuted', false),
     myPos: () => ctx.staffPos[me.id]?.pos || [me.lat, me.lng],
     staffName: (id) => staffList.find((s) => s.id === id)?.name ?? '–',
     where: (pos) => placeLabel(pos) || t('ops.offPiste'),
+    /** Ort eines Einsatzes – nach dem Abschluss gibt es keine Position mehr, nur noch den Text */
+    placeOf: (a) => (a.pos ? ctx.where(a.pos) : a.place || t('ops.offPiste')),
     focus(pos, zoom = 16) {
       ctx.fit(L.latLngBounds([pos, pos]), zoom);
     },
@@ -119,10 +115,6 @@ export async function mountStaff(root, session) {
       map.flyToBounds(bounds, { ...mapPadding(), maxZoom, duration: reducedMotion() ? 0 : 0.9 });
     },
     selectAlarm: (id, opts) => selectAlarm(id, opts),
-    selectChip: (id) => {
-      sheet.open('chips');
-      chipList.select(id);
-    },
   };
 
   function mapPadding() {
@@ -134,58 +126,6 @@ export async function mountStaff(root, session) {
 
   const skiLayers = drawSkimap(map, skimap, {});
   cleanups.push(() => skiLayers.destroy());
-
-  // --- Alle Chips als kleine Punkte -----------------------------------------------------
-  map.createPane('fleet').style.zIndex = 440;
-  const fleetCanvas = L.canvas({ pane: 'fleet', padding: 0.3, tolerance: 8 });
-  const fleetLayer = L.layerGroup().addTo(map);
-  const dots = new Map();
-  let showFleet = load('opsFleet', true);
-  if (!showFleet) fleetLayer.remove();
-
-  function toggleFleet() {
-    showFleet = !showFleet;
-    save('opsFleet', showFleet);
-    if (showFleet) fleetLayer.addTo(map);
-    else fleetLayer.remove();
-    renderButtons();
-  }
-
-  function renderButtons() {
-    fleetBtn.querySelector('.style-name').textContent = t(showFleet ? 'ops.fleet.hide' : 'ops.fleet.show');
-    fleetBtn.classList.toggle('is-on', !showFleet);
-  }
-  renderButtons();
-
-  cleanups.push(api.watchFleet(chips, (list) => {
-    const inAlarm = new Set(ctx.alarms.filter(isOpen).map((a) => a.chip));
-    for (const p of list) {
-      const pos = [p.lat, p.lng];
-      ctx.fleet.set(p.chip, p);
-      const trail = ctx.trails.get(p.chip) || [];
-      trail.push(pos);
-      if (trail.length > 150) trail.shift();
-      ctx.trails.set(p.chip, trail);
-
-      let dot = dots.get(p.chip);
-      const kid = ctx.chipInfo.get(p.chip)?.kind === 'kid';
-      const low = p.battery < LOW_BATTERY;
-      if (!dot) {
-        dot = L.circleMarker(pos, {
-          renderer: fleetCanvas, radius: kid ? 4.5 : 5, weight: 2, color: '#fff', fillOpacity: 1,
-        }).on('click', () => ctx.selectChip(p.chip)).addTo(fleetLayer);
-        dot.bindTooltip(p.chip, { className: 'map-tip', direction: 'top', offset: [0, -6] });
-        dots.set(p.chip, dot);
-      }
-      dot.setLatLng(pos);
-      dot.setStyle({
-        fillColor: low ? '#ff8a00' : kid ? '#8a5cf6' : '#2f6dff',
-        opacity: inAlarm.has(p.chip) ? 0 : 1,
-        fillOpacity: inAlarm.has(p.chip) ? 0 : 1,
-      });
-    }
-    chipList.update();
-  }));
 
   // --- Einsätze + Mitarbeiter auf der Karte ----------------------------------------------
   const alarmLayer = L.layerGroup().addTo(map);
@@ -243,8 +183,15 @@ export async function mountStaff(root, session) {
     return t('ops.mk.enroute', { name: ctx.staffName(a.staff) });
   }
 
+  /** Auf der Karte: nur ich selbst und Kollegen, die gerade zu einem Einsatz unterwegs oder vor Ort sind */
   function drawStaff() {
     for (const s of staffList) {
+      const busy = ctx.alarms.some((a) => a.staff === s.id && (a.status === 'accepted' || a.status === 'onsite'));
+      if (s.id !== me.id && !busy) {
+        staffMarkers.get(s.id)?.remove();
+        staffMarkers.delete(s.id);
+        continue;
+      }
       const pos = ctx.staffPos[s.id]?.pos || [s.lat, s.lng];
       let m = staffMarkers.get(s.id);
       if (!m) {
@@ -259,7 +206,6 @@ export async function mountStaff(root, session) {
       m.setLatLng(pos);
       const el = m.getElement();
       if (!el) continue;
-      const busy = ctx.alarms.some((a) => a.staff === s.id && (a.status === 'accepted' || a.status === 'onsite'));
       el.classList.toggle('is-busy', busy);
       el.classList.toggle('is-break', !busy && ctx.staffState[s.id] === 'break');
     }
@@ -401,7 +347,7 @@ export async function mountStaff(root, session) {
     // Irgendwo auf einer Piste im großen Gebiet
     const edges = skimap.edges.filter((e) => e.kind === 'piste' && skimap.nodeArea[e.a] === 0 && e.len > 300);
     const e = edges[Math.floor(Math.random() * edges.length)];
-    const chip = chips[Math.floor(Math.random() * chips.length)].id;
+    const chip = `CHIP-01${String(1 + Math.floor(Math.random() * 32)).padStart(2, '0')}`;
     await api.sendSOS(chip, e.coords[Math.floor(e.coords.length / 2)]);
   }
 
@@ -422,7 +368,6 @@ export async function mountStaff(root, session) {
   cleanups.push(on('lang', () => {
     translate(page);
     renderTop();
-    renderButtons();
     alarmList.update(true);
     team.update(true);
     liftControl.update();

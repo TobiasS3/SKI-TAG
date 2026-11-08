@@ -274,27 +274,31 @@ export const api = {
 
   // --- Bergbahn & Skischule ------------------------------------------------------------
 
-  /** Alle vermieteten Chips heute: [{ id, rental, kind: 'adult' | 'kid', point, since }] */
-  getChips: () =>
-    config.fakeData ? getJSON('data/fake/chips.json') : getJSON(`${config.serverUrl}/chips`),
+  // DATENSCHUTZ: Die Bergbahn sieht KEINE Gäste-Chips am Berg. Positionen gibt es nur für Chips mit offenem
+  // Einsatz (SOS oder Suchauftrag). Darum gibt es hier absichtlich keine Liste aller Chips mit Position.
 
-  /** Alle Chips am Berg live. cb([{ chip, lat, lng, alt, speed, kind, ref, battery, time }]) */
-  watchFleet(chips, cb) {
-    if (config.fakeData) return stopLater(fakeOps().then(({ watchFleet }) => watchFleet(chips, cb)));
-    const source = new EventSource(`${config.serverUrl}/chips/stream`);
-    source.onmessage = (msg) => cb(JSON.parse(msg.data));
-    return () => source.close();
+  /**
+   * Chip per Chip-Nummer oder Mietbeleg nachschlagen (z. B. Eltern an der Kassa) – nur bei genauer Eingabe.
+   * → { id, rental, kind: 'adult' | 'kid', point, since } oder null. Ohne Position!
+   */
+  async findChip(query) {
+    if (config.fakeData) return (await fakeOps()).findChip(query);
+    const res = await fetch(`${config.serverUrl}/chips/lookup?q=${encodeURIComponent(query.trim())}`);
+    return res.ok ? res.json() : null;
   },
 
   /**
    * Einsätze (SOS + Suchaufträge) live. cb({ alarms, staffState, staffPos })
    * alarm: { id, type: 'sos' | 'search', source, chip, pos, at, status: 'new' | 'accepted' | 'onsite' | 'done',
+   *          place (Ort als Text), person: { kind, rental, point, since },
    *          staff, offered, offeredAt, acceptedAt, onsiteAt, doneAt, eta (s), outcome, log: [{ at, key, vars }] }
+   * Abgeschlossene Einsätze haben KEINE Position mehr (pos = null), nur noch den Ort als Text.
    */
   watchAlarms(cb, options = {}) {
-    if (config.fakeData) return stopLater(fakeOps().then(({ watchAlarms }) => watchAlarms(cb, options)));
+    const send = (data) => cb(privacy(data));
+    if (config.fakeData) return stopLater(fakeOps().then(({ watchAlarms }) => watchAlarms(send, options)));
     const source = new EventSource(`${config.serverUrl}/alarms/stream`);
-    source.onmessage = (msg) => cb(JSON.parse(msg.data));
+    source.onmessage = (msg) => send(JSON.parse(msg.data));
     return () => source.close();
   },
 
@@ -314,8 +318,9 @@ export const api = {
   },
 
   /**
-   * Skischule bittet die Bergbahn, ein Kind zu suchen. Kein Notruf – ein Suchauftrag (orange).
-   * data: { chip, name, pos, by, phone, group }
+   * Suchauftrag (orange, kein Notruf) – nur dieser eine Chip wird geortet, bis er gefunden ist.
+   * Skischule: data: { chip, name, pos, by, phone, group } – sie kennt die Position ihrer Kinder.
+   * Bergbahn: data: { chip, name, by } ohne pos – der Server ortet den Chip.
    */
   async requestSearch(data) {
     if (config.fakeData) {
@@ -378,6 +383,19 @@ export const api = {
     return { ok: res.ok };
   },
 };
+
+/**
+ * Datenschutz-Sperre für alles, was aus der Einsatz-Leitung kommt – egal ob Fake oder echter Server:
+ * - abgeschlossene Einsätze: Position weg, nur der Ort als Text bleibt fürs Protokoll
+ * - Mitarbeiter in Pause: kein Standort
+ */
+function privacy({ alarms, staffState, staffPos }) {
+  return {
+    alarms: alarms.map((a) => (a.status === 'done' && a.pos ? { ...a, pos: null } : a)),
+    staffState,
+    staffPos: Object.fromEntries(Object.entries(staffPos || {}).filter(([id]) => staffState[id] !== 'break')),
+  };
+}
 
 /** Für Fake-Module, die erst geladen werden: Stopp-Funktion sofort zurückgeben, Stopp später ausführen. */
 function stopLater(promise) {

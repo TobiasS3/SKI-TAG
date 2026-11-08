@@ -117,7 +117,7 @@ export function mountAlarmList(el, ctx) {
         h('b', {}, a.type === 'search' ? t('ops.search') : 'SOS'),
         h('span', { class: 'num' }, a.id),
         mine ? h('span', { class: 'ops-mine' }, t('ops.mine')) : null),
-      h('strong', {}, a.type === 'search' ? `${a.name} · ${ctx.where(a.pos)}` : ctx.where(a.pos)),
+      h('strong', {}, a.type === 'search' ? `${a.name} · ${ctx.placeOf(a)}` : ctx.placeOf(a)),
       status),
     h('span', { class: 'ops-card-since' }, since, icon('chevron'))),
     a.status === 'accepted' ? h('div', { class: 'ops-card-bar' }, bar) : null,
@@ -126,10 +126,11 @@ export function mountAlarmList(el, ctx) {
 
   function doneRow(a) {
     const react = a.onsiteAt ? Math.round((a.onsiteAt - a.at) / 60000) : null;
-    return h('button', { class: 'ops-done-row', onclick: () => ctx.focus(a.pos, 15.5) },
+    // Erledigt: keine Position mehr (Datenschutz) – nur noch Ort als Text
+    return h('div', { class: 'ops-done-row' },
       h('span', { class: 'num ops-done-time' }, clock(new Date(a.at))),
       h('span', { class: 'ops-done-text' },
-        h('strong', {}, `${a.type === 'search' ? t('ops.search') : 'SOS'} · ${ctx.where(a.pos)}`),
+        h('strong', {}, `${a.type === 'search' ? t('ops.search') : 'SOS'} · ${ctx.placeOf(a)}`),
         h('small', {}, `${ctx.staffName(a.staff)}${react != null ? ` · ${t('ops.react', { min: react })}` : ''}`)),
       h('span', { class: `tag ops-outcome-tag is-${a.outcome}` }, t(`ops.outcome.${a.outcome}`)));
   }
@@ -137,9 +138,9 @@ export function mountAlarmList(el, ctx) {
   /** Protokoll des Tages als CSV (öffnet in Excel/Numbers) */
   function exportCSV() {
     const time = (ms) => (ms ? clock(new Date(ms)) : '');
-    const rows = [['ID', 'Typ', 'Quelle', 'Chip', 'Ort', 'Lat', 'Lng', 'Eingang', 'Angenommen', 'Vor Ort', 'Erledigt', 'Mitarbeiter', 'Ergebnis', 'Reaktion (min)']];
+    const rows = [['ID', 'Typ', 'Quelle', 'Chip', 'Ort', 'Eingang', 'Angenommen', 'Vor Ort', 'Erledigt', 'Mitarbeiter', 'Ergebnis', 'Reaktion (min)']];
     [...ctx.alarms].sort((a, b) => a.at - b.at).forEach((a) => rows.push([
-      a.id, a.type, a.source, a.chip, ctx.where(a.pos), a.pos[0].toFixed(5), a.pos[1].toFixed(5),
+      a.id, a.type, a.source, a.chip, ctx.placeOf(a),
       time(a.at), time(a.acceptedAt), time(a.onsiteAt), time(a.doneAt), ctx.staffName(a.staff),
       a.outcome ? t(`ops.outcome.${a.outcome}`) : t(`ops.state.${a.status}`),
       a.onsiteAt ? Math.round((a.onsiteAt - a.at) / 60000) : '',

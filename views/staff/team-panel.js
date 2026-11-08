@@ -1,5 +1,6 @@
 // Tab „Team“: du selbst (Dienst / Pause) und alle Kollegen – frei, im Einsatz oder in Pause.
 // Alarme gehen immer an den nächsten FREIEN Mitarbeiter; in Pause bekommst du keine.
+// Kollegen stehen nur in der Liste (Status + Entfernung), nicht auf der Karte – außer im Einsatz.
 
 import { h, replace } from '../../js/utils/dom.js';
 import { t } from '../../js/core/i18n.js';
@@ -61,9 +62,9 @@ export function mountTeam(el, ctx, { setDuty }) {
         : `${s.role} · ${s.station} · ${d}`;
     });
     return h('div', { class: `team-row is-${st.key}` },
-      h('button', {
+      h(st.key === 'busy' ? 'button' : 'div', {
         class: 'team-main',
-        onclick: () => (st.key === 'busy' ? ctx.selectAlarm(st.alarm.id) : ctx.focus(ctx.staffPos[s.id]?.pos || [s.lat, s.lng], 15.5)),
+        onclick: st.key === 'busy' ? () => ctx.selectAlarm(st.alarm.id) : null,
       },
       h('span', { class: `team-avatar is-${st.key}` }, s.name[0]),
       h('span', { class: 'team-text' }, h('strong', {}, s.name), where),

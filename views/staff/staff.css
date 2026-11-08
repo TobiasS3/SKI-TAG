@@ -640,10 +640,6 @@
   border-top: 1px solid var(--line);
 }
 
-.ops-done-row:hover {
-  background: var(--ice);
-}
-
 .ops-done-time {
   flex: none;
   font-weight: 750;
@@ -1265,8 +1261,12 @@
 }
 
 /* ================================================================================
-   Chips
+   Suche (Mietbeleg nachschlagen → Suchauftrag). Keine Chip-Liste, keine Positionen.
    ================================================================================ */
+.chip-intro {
+  margin: 0 0 var(--sp-3);
+}
+
 .chip-search {
   position: relative;
 }
@@ -1284,6 +1284,15 @@
 .chip-search .ops-filter-input {
   margin-top: 0;
   padding-left: 44px;
+  text-transform: uppercase;
+}
+
+.chip-search .ops-filter-input::placeholder {
+  text-transform: none;
+}
+
+.chip-lookup-btn {
+  margin-top: var(--sp-2);
 }
 
 .chip-detail {
@@ -1304,74 +1313,13 @@
   gap: 12px;
 }
 
-.chip-close {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--ice);
+/* Suchauftrag = orange, kein Notruf (Rot bleibt dem SOS vorbehalten) */
+.chip-search-btn {
+  background: #c25e00;
 }
 
-.chip-close svg {
-  width: 16px;
-  height: 16px;
-}
-
-.chip-where {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.chip-where svg {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  color: var(--sky);
-}
-
-.chip-facts {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-}
-
-.chip-facts .ops-stat {
-  background: var(--ice);
-  box-shadow: none;
-  padding: 8px 10px;
-}
-
-.chip-facts .ops-stat strong {
-  font-size: 1.05rem;
-}
-
-.chip-list {
-  display: flex;
-  flex-direction: column;
-  margin-top: var(--sp-3);
-  border-radius: 20px;
-  background: var(--paper);
-  box-shadow: var(--shadow-1);
-  overflow: hidden;
-}
-
-.chip-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 11px 14px;
-  text-align: left;
-}
-
-.chip-row + .chip-row {
-  border-top: 1px solid var(--line);
-}
-
-.chip-row:hover,
-.chip-row.is-selected {
-  background: var(--ice);
+.chip-search-btn:hover {
+  background: #a84f00;
 }
 
 .chip-dot {
@@ -1408,34 +1356,16 @@
 
 .chip-text small {
   color: var(--ink-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.chip-bat {
-  flex: none;
-  font-size: var(--fs-s);
-  font-weight: 700;
-  color: var(--ink-2);
-}
-
-.chip-bat.is-low {
-  color: var(--sun-deep);
 }
 
 .chip-none {
-  padding: var(--sp-4);
+  padding: var(--sp-4) 0;
 }
 
 /* Breiter Bildschirm: Einsätze-Bereich etwas breiter wäre schön – bleibt aber gleich wie beim Gast,
    damit Kopfleiste und Bereich bündig sind. */
 @media (max-width: 370px) {
   .inc-facts {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .chip-facts {
     grid-template-columns: 1fr 1fr;
   }
 }
