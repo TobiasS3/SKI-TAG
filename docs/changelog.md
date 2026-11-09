@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-11-09 (Nachmittag) – Bergbahn im Gast-Design, Übersicht statt Karte
+
+- **Aussehen wie die Gast-Ansicht:** nachtblaue Kopfleiste und Tabs, Orange als Aktion, gemalte Winterkarte
+- **Schichtbeginn** nach dem Login: Name, Aufgabe und Station („welcher Lift heute“) per Antippen; „Station wechseln“
+  in der Lage und im Menü
+- **Keine Karte im Hintergrund** – Seiten mit Tab-Leiste; Karte nur auf Knopfdruck im Vollbild (ohne Hütten)
+- **Lage:** Status-Karte mit Station, Einsätze, **Was passiert** (Ticker: Einsätze, Lifte, Kollegen, Meldungen,
+  mit Filter), **Meldung an alle** (Piste gesperrt, Lift steht, Sprengung … + Ort + Satz), **Wetter & Lawinen**
+- Lift umschalten schreibt in den Ticker der Kollegen; am großen Bildschirm ist die Lage zweispaltig
+
 ## 2026-11-09 – Bergbahn-Ansicht fertig (Zweig `bergbahn-ansicht`)
 
 **Reagieren statt Beobachten**

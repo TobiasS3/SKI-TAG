@@ -109,7 +109,7 @@ export function mountLiftControl(el, ctx) {
   async function set(name, mode, reason) {
     asking = null;
     const entry = mode === 'open' ? null : { status: mode, reason: reason || 'wind' };
-    await api.setLiftStatus(name, entry);
+    await api.setLiftStatus(name, entry, ctx.me.name); // Name steht im Ticker der Kollegen
     status = await api.getLiftStatus();
     render();
     toast(t(`ops.lifts.toast.${mode}`, { name }), { icon: mode === 'open' ? 'check' : mode === 'hold' ? 'wind' : 'close' });

@@ -163,12 +163,13 @@ export function drawSkimap(map, skimap, handlers = {}) {
 
   // Hütten
   const huts = L.layerGroup().addTo(map);
-  for (const hut of skimap.huts) {
+  // noHuts: Bergbahn braucht keine Hütten und Parkplätze
+  for (const hut of handlers.noHuts ? [] : skimap.huts) {
     hutMarker(hut).on('click', () => handlers.onHut?.(hut)).addTo(huts);
   }
 
   // Parkplätze an den Talstationen
-  for (const p of skimap.parking || []) {
+  for (const p of handlers.noHuts ? [] : skimap.parking || []) {
     parkingMarker(p).on('click', () => handlers.onParking?.(p)).addTo(huts);
   }
 

@@ -56,6 +56,12 @@ async function ready() {
       staffState: {},
       incoming: seed.incoming,
       incomingDone: false,
+      // Ticker „Was passiert“: Meldungen der Mitarbeiter und Lift-Änderungen (Beispiele vom Vormittag)
+      feed: (seed.feed || []).map((f) => ({ ...f, at: ago(f.ago), ago: undefined })),
+      shiftInfo: {},
+      // Kollegen sind schon seit dem Morgen im Dienst
+      staffSince: Object.fromEntries((seed.team || []).map((x) => [x.id, ago(x.ago)])),
+      staffLog: (seed.team || []).map((x) => ({ at: ago(x.ago), id: x.id, value: 'start', station: staffById(x.id)?.station })),
     };
     persist();
   }
@@ -63,6 +69,13 @@ async function ready() {
 }
 
 const staffById = (id) => staffList.find((s) => s.id === id);
+
+/** Ausgangspunkt eines Mitarbeiters: die Station, die er beim Schichtbeginn gewählt hat (sonst aus staff.json) */
+function base(id) {
+  const info = state?.shiftInfo?.[id];
+  const s = staffById(id);
+  return info?.pos || [s.lat, s.lng];
+}
 
 /** Wer trägt den Chip? Nur Stammdaten vom Mietbeleg – kein Name (DSGVO). */
 function personOf(chip) {
@@ -79,7 +92,7 @@ function placeText(pos) {
   }
 }
 const entry = (at, k, vars = {}) => ({ at, key: k, vars });
-const eta = (staff, pos) => RESCUE_START + distance([staff.lat, staff.lng], pos) / RESCUE_SPEED;
+const eta = (staff, pos) => RESCUE_START + distance(base(staff.id), pos) / RESCUE_SPEED;
 
 function persist() {
   save(key(), state);
@@ -99,18 +112,19 @@ const busy = (id) => state.alarms.some((a) => (a.staff === id || a.backup === id
 /** Nächster freier Mitarbeiter (nicht in Pause, nicht im Einsatz, noch nicht gefragt). Pistenrettung zuerst. */
 function nearestFree(pos, skip = []) {
   const free = staffList.filter((s) => !skip.includes(s.id) && !busy(s.id) && state.staffState[s.id] !== 'break');
-  const rank = (s) => distance(pos, [s.lat, s.lng]) * (s.role === 'Pistenrettung' ? 1 : 1.6);
+  const role = (s) => state.shiftInfo?.[s.id]?.role || s.role;
+  const rank = (s) => distance(pos, base(s.id)) * (['Pistenrettung', 'rescue'].includes(role(s)) ? 1 : 1.6);
   return free.sort((a, b) => rank(a) - rank(b))[0] || null;
 }
 
 /** Wo ist ein Mitarbeiter gerade? Unterwegs zum Einsatz → dazwischen, vor Ort → beim Einsatz. */
 export function staffPosition(id) {
-  const s = staffById(id);
+  const [lat, lng] = base(id);
   const a = state?.alarms.find((x) => x.staff === id && (x.status === 'accepted' || x.status === 'onsite'));
-  if (!a) return { pos: [s.lat, s.lng], f: 0 };
+  if (!a) return { pos: [lat, lng], f: 0 };
   if (a.status === 'onsite') return { pos: a.pos, f: 1, alarm: a.id };
   const f = Math.min(1, (((now().getTime() - a.acceptedAt) / 1000) * config.simSpeed) / a.eta);
-  return { pos: [s.lat + (a.pos[0] - s.lat) * f, s.lng + (a.pos[1] - s.lng) * f], f, alarm: a.id };
+  return { pos: [lat + (a.pos[0] - lat) * f, lng + (a.pos[1] - lng) * f], f, alarm: a.id };
 }
 
 /** Neuer Einsatz (SOS vom Chip/aus der App, Suche von der Skischule). Geht an den nächsten freien Mitarbeiter. */
@@ -190,6 +204,25 @@ export async function updateAlarm(id, action, extra = {}) {
   return a;
 }
 
+/** Schichtbeginn: Aufgabe und Station für heute (Station = Ausgangspunkt für „nächster freier Mitarbeiter“) */
+export async function startShift(id, { role, station, pos }) {
+  await ready();
+  const t = now().getTime();
+  const first = !state.staffSince?.[id];
+  (state.shiftInfo ??= {})[id] = { role, station, pos };
+  delete state.staffState[id];
+  (state.staffSince ??= {})[id] = t;
+  (state.staffLog ??= []).push({ at: t, id, value: first ? 'start' : 'station', station });
+  persist();
+}
+
+/** Ticker: Meldung an alle (Schnellauswahl + Text) oder Lift-Änderung. entry: { kind, tag?, text?, place?, by, lift?, status?, reason? } */
+export async function postFeed(entry) {
+  await ready();
+  (state.feed ??= []).push({ ...entry, at: now().getTime() });
+  persist();
+}
+
 export async function setStaffState(id, value) {
   await ready();
   if (value === 'free') delete state.staffState[id];
@@ -212,19 +245,16 @@ export function watchAlarms(cb, { me = null } = {}) {
     const staffPos = Object.fromEntries(staffList.map((s) => [s.id, staffPosition(s.id)]));
     // Schicht-Protokoll: jeder sieht nur seine eigenen Pausen
     const shift = me ? (state.staffLog || []).filter((e) => e.id === me) : [];
-    cb({ alarms: state.alarms, staffState: state.staffState, staffSince: state.staffSince || {}, shift, staffPos });
+    cb({
+      alarms: state.alarms, staffState: state.staffState, staffSince: state.staffSince || {}, shift, staffPos,
+      shiftInfo: state.shiftInfo || {}, teamLog: state.staffLog || [], feed: state.feed || [],
+    });
   };
   const off = on('ops:changed', send);
   let timer = 0;
   ready().then(() => {
     if (stopped) return;
-    // Dienstbeginn = erste Anmeldung des Tages
-    if (me && !state.staffSince?.[me]) {
-      const t = now().getTime();
-      (state.staffSince ??= {})[me] = t;
-      (state.staffLog ??= []).push({ at: t, id: me, value: 'start' });
-      persist();
-    }
+    // Dienstbeginn macht der Mitarbeiter selbst (Station wählen) – siehe startShift
     send();
     timer = setInterval(() => {
       // „Server“ läuft nur im Bergbahn-Tab – sonst nehmen Skischul- oder Gäste-Tabs Alarme an

@@ -201,7 +201,7 @@ export function createIncoming(page, ctx, { onAccept, onPass }) {
       html: `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" class="ring-bg"/><circle cx="50" cy="50" r="46" class="ring-bar" stroke-dasharray="${RING}" stroke-dashoffset="0"/></svg>`,
     });
     countEl = h('span', { class: 'inc-count num' }, String(OFFER_S));
-    const accept = h('button', { class: 'btn btn-big inc-accept', onclick: () => answer(onAccept) }, icon('check'), t('ops.accept'));
+    const accept = h('button', { class: 'btn btn-big btn-danger inc-accept', onclick: () => answer(onAccept) }, icon('check'), t('ops.accept'));
     el.classList.toggle('is-search', search);
     el.replaceChildren(
       h('div', { class: 'inc-card' },
@@ -225,7 +225,7 @@ export function createIncoming(page, ctx, { onAccept, onPass }) {
           incFact(a.battery != null ? `${a.battery}%` : '–', t('ops.fact.battery'))),
         h('div', { class: 'inc-timer' }, h('div', { class: 'inc-ring-wrap' }, ring, countEl), h('p', {}, t('ops.inc.timer'))),
         accept,
-        h('button', { class: 'btn btn-big inc-pass', onclick: () => answer(onPass) }, icon('forward'), t('ops.pass')),
+        h('button', { class: 'btn btn-big btn-quiet inc-pass', onclick: () => answer(onPass) }, icon('forward'), t('ops.pass')),
       ),
     );
     el.hidden = false;

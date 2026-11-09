@@ -58,7 +58,7 @@ export function mountChipList(el, ctx) {
       open
         ? h('button', { class: 'btn btn-quiet btn-block', onclick: () => ctx.selectAlarm(open.id) },
           icon(open.type === 'search' ? 'search' : 'siren'), t('ops.chips.hasAlarm', { id: open.id }))
-        : h('button', { class: 'btn btn-block chip-search-btn', onclick: () => startSearch(found) },
+        : h('button', { class: 'btn btn-block btn-sun chip-search-btn', onclick: () => startSearch(found) },
           icon('search'), t('ops.chips.search'))));
   }
 

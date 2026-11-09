@@ -1,9 +1,15 @@
 # views/staff/ – Bergbahn-Ansicht (Leitstand)
 
-Für Bergbahn-Mitarbeiter. **Reagieren statt Beobachten:** Am Handy startet die Ansicht mit der **Lage** als
-ganzer Seite (eigener Status, Kollegen, Lifte, Einsätze) – die Bergbahner kennen das Gebiet. Die Karte kommt nur
-auf Knopfdruck („Karte“ oben, „Route“ im Einsatz). Ein Alarm geht an den **nächsten freien Mitarbeiter**
-und kommt bildschirmfüllend; wer nicht innerhalb von 60 s annimmt, wird übersprungen.
+Für Bergbahn-Mitarbeiter. **Reagieren statt Beobachten**, Aussehen wie die Gast-Ansicht (Nachtblau, Orange als
+Aktion, Rot nur für Notrufe, gemalte Winterkarte – die Seite trägt dafür auch die Klasse `guest`).
+
+1. **Schichtbeginn** nach dem Login: Name, Aufgabe (Pistenrettung, Liftpersonal …) und Station per Antippen.
+   Die Station zählt für „Alarm an den nächsten freien Mitarbeiter“. Später über „Station wechseln“ änderbar.
+2. **Seiten statt Karte:** Lage · Team · Lifte · Suche · Protokoll. Tab-Leiste unten am Handy, oben am großen Bildschirm.
+3. **Lage:** Status (Dienst/Pause, Station), Einsätze (im Einsatz: „Ihr Einsatz“ ganz oben), **Was passiert**
+   (Ticker mit Einsätzen, Liften, Kollegen und Meldungen), **Wetter & Lawinen**, Kollegen / Lifte / Protokoll.
+   Am großen Bildschirm zweispaltig.
+4. **Karte nur auf Knopfdruck** – im Vollbild, ohne Hütten, mit Einsatz-Leiste unten.
 
 **Datenschutz:** Die Bergbahn sieht **keine Gäste-Chips** – nur Chips mit offenem SOS oder Suchauftrag.
 Kollegen stehen nur in der Liste (Team), auf der Karte nur, wenn sie zu einem Einsatz unterwegs sind.
@@ -13,8 +19,12 @@ Mitarbeiter haben **keinen Chip** – ihr Standort kommt vom Handy-GPS, in der P
 
 | Datei | Inhalt |
 |---|---|
-| `staff-view.js` | Hauptseite: Kopfleiste, Tabs, Karte auf Knopfdruck (offene Einsätze + Helfer) |
-| `situation.js` | Tab „Lage“: oben mein Status (Dienst / Pause, mit Zeit), unten Kollegen, Lifte, Protokoll |
+| `staff-view.js` | Hauptseite: Kopfleiste (Einsätze, Böen, Karte), Seiten, Karte im Vollbild, Einsatz-Leiste |
+| `pages.js` | Tab-Leiste + Seiten (ersetzt hier den Ausziehbereich der Gast-Ansicht) |
+| `shift-start.js` | Schichtbeginn / Station wechseln: Aufgabe und Station per Antippen, jeder Lift über die Suche |
+| `ticker.js` | Lage → „Was passiert“ + „Meldung an alle“ (Art antippen, Ort, kurzer Satz) |
+| `weather-card.js` | Lage → Wetter & Lawinen (Temperatur, Wind/Böen mit Warnung, Neuschnee, Sicht, Lawinenstufe) |
+| `situation.js` | Tab „Lage“: nachtblaue Status-Karte (Dienst / Pause, Station), unten Kollegen, Lifte, Protokoll |
 | `alarm-list.js` | Tab „Lage“ dazwischen: „Ihr Einsatz“ (aufgeklappt, ganz oben – der Status-Block fällt dann weg), weitere Einsätze |
 | `alarm-detail.js` | Ein Einsatz (Ablauf, Ort, Aktionen, an den Chip senden) + Vollbild „Notruf für Sie“ mit Ton und Countdown |
 | `team-panel.js` | Tab „Team“: Dienst/Pause, Kollegen frei / im Einsatz / Pause |

@@ -211,12 +211,14 @@ export const api = {
   /**
    * Bergbahn schaltet einen Lift um: { status: 'hold' | 'closed', reason } oder null = läuft normal.
    */
-  async setLiftStatus(name, entry) {
+  async setLiftStatus(name, entry, who = null) {
     if (config.fakeData) {
       const changed = load('lift-override', {});
       // null = läuft wieder normal nach Uhrzeit
       changed[name] = entry ? { ...entry, by: 'staff' } : { status: null, reason: null, by: 'staff' };
       save('lift-override', changed);
+      // Steht im Ticker „Was passiert“ der Kollegen
+      await (await fakeOps()).postFeed({ kind: 'lift', lift: name, status: entry?.status || 'open', reason: entry?.reason || null, by: who });
       return { ok: true };
     }
     const res = await fetch(`${config.serverUrl}/lifts/${encodeURIComponent(name)}`, {
@@ -342,6 +344,18 @@ export const api = {
     return res.ok ? res.json() : null;
   },
 
+  /** Schichtbeginn / Station wechseln: { role, station, pos } – pos = Ausgangspunkt für die Alarm-Verteilung */
+  async startShift(id, info) {
+    if (config.fakeData) return (await fakeOps()).startShift(id, info);
+    return fetch(`${config.serverUrl}/staff/${id}/shift`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(info) });
+  },
+
+  /** Meldung an alle Mitarbeiter (Ticker): { tag, text, place, by } */
+  async postMessage(entry) {
+    if (config.fakeData) return (await fakeOps()).postFeed({ kind: 'msg', ...entry });
+    return fetch(`${config.serverUrl}/feed`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry) });
+  },
+
   /** Mitarbeiter im Dienst oder in Pause ('free' | 'break') – in Pause bekommt man keine Alarme */
   async setStaffState(id, value) {
     if (config.fakeData) return (await fakeOps()).setStaffState(id, value);
@@ -396,9 +410,12 @@ export const api = {
  * - abgeschlossene Einsätze: Position weg, nur der Ort als Text bleibt fürs Protokoll
  * - Mitarbeiter in Pause: kein Standort
  */
-function privacy({ alarms, staffState, staffSince = {}, shift = [], staffPos }) {
+function privacy({ alarms, staffState, staffSince = {}, shift = [], staffPos, shiftInfo = {}, teamLog = [], feed = [] }) {
   return {
     shift,
+    shiftInfo,
+    teamLog,
+    feed,
     alarms: alarms.map((a) => (a.status === 'done' && a.pos ? { ...a, pos: null } : a)),
     staffState,
     staffSince,

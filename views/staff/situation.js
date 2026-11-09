@@ -17,7 +17,7 @@ import { shiftOf, duration } from './report.js';
 const GUST_WARN = 50; // km/h – wie im Tab „Lifte“
 const LIFT_REFRESH_MS = 30000;
 
-export function mountSituation(el, rowsEl, ctx, { setDuty, openTab }) {
+export function mountSituation(el, rowsEl, ctx, { setDuty, openTab, changeStation }) {
   const lifts = liftList(ctx.skimap);
   let liftStatus = null;
   let live = [];
@@ -58,11 +58,16 @@ export function mountSituation(el, rowsEl, ctx, { setDuty, openTab }) {
       const dur = onBreak && mins != null ? ` · ${t('ops.sit.minutes', { min: mins })}` : '';
       sub.textContent = `${time}${dur} · ${t(onBreak ? 'ops.sit.hintBreak' : 'ops.sit.hintFree')}`;
     });
-    return h('section', { class: `sit-me is-${st.key}` },
-      h('span', { class: 'sit-me-icon' }, icon(onBreak ? 'pause' : 'shield')),
-      h('span', { class: 'sit-me-text' }, h('strong', {}, t(onBreak ? 'ops.duty.break' : 'ops.duty.free')), sub),
+    // Nachtblaue Status-Karte wie „Bereit für den Berg?“ beim Gast: Zustand groß, Station, zwei Knöpfe
+    const station = ctx.shiftInfo?.[ctx.me.id]?.station || ctx.me.station;
+    return h('section', { class: `sit-me sit-hero is-${st.key}` },
+      h('div', { class: 'sit-hero-top' },
+        h('span', { class: 'sit-me-icon' }, icon(onBreak ? 'pause' : 'shield')),
+        h('span', { class: 'sit-me-text' }, h('strong', {}, t(onBreak ? 'ops.duty.break' : 'ops.duty.free')), sub)),
+      h('button', { class: 'sit-station', onclick: () => changeStation?.() },
+        icon('locate'), h('span', {}, h('small', {}, t('ops.shift.stationNow')), h('b', {}, station)), h('em', {}, t('ops.shift.change'))),
       h('button', {
-        class: `btn sit-me-btn${onBreak ? '' : ' btn-quiet'}`,
+        class: `btn btn-big btn-block sit-me-btn${onBreak ? ' btn-sun' : ' btn-glass'}`,
         onclick: () => setDuty(onBreak ? 'free' : 'break'),
       }, icon(onBreak ? 'shield' : 'pause'), t(onBreak ? 'ops.sit.toFree' : 'ops.sit.toBreak')));
   }

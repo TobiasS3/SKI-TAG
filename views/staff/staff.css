@@ -26,31 +26,6 @@
   }
 }
 
-/* Karte nur auf Knopfdruck (am Handy). Am großen Bildschirm steht die Karte ohnehin daneben. */
-.pill-map {
-  gap: 6px;
-  padding: 0 14px 0 10px;
-  font-weight: 750;
-}
-
-.pill-map svg {
-  width: 20px;
-  height: 20px;
-}
-
-@media (min-width: 900px) {
-  .pill-map {
-    display: none;
-  }
-}
-
-/* Lage offen = ganze Seite: Kartenknöpfe hätten nichts zu tun */
-@media (max-width: 899px) {
-  .staff.is-list .map-controls {
-    visibility: hidden;
-  }
-}
-
 .menu-duty {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1335,13 +1310,6 @@
   }
 }
 
-/* Handy hochkant: Kartenknöpfe nebeneinander – so passen sie über den offenen Bereich */
-@media (max-width: 899px) and (orientation: portrait), (max-width: 639px) {
-  .ops .map-controls {
-    flex-direction: row;
-    align-items: center;
-  }
-}
 
 /* ================================================================================
    Lage: eigener Status, Kollegen, Lifte – dann die Einsätze
@@ -2116,8 +2084,1049 @@
   white-space: nowrap;
 }
 
-/* Kartenknöpfe weichen der Leiste aus */
-.staff.has-mission .map-controls {
-  opacity: 0;
+
+/* ================================================================================
+   AUFBAU (Stand 9.11.): Seiten statt Karte. Aussehen wie die Gast-Ansicht (Klasse .guest).
+   Handy: Kopfleiste oben, Inhalt scrollt, Tab-Leiste unten.  Groß: alles mittig, Lage zweispaltig.
+   Karte nur auf Knopfdruck → .is-map: Vollbild, Seiten weg.
+   ================================================================================ */
+:root:has(main.staff) {
+  --st-top: calc(var(--safe-top) + var(--sp-3) + 72px); /* Unterkante der Kopfleiste */
+  --st-nav-h: 76px;
+}
+
+.staff {
+  background: var(--snow);
+  overflow: hidden;
+}
+
+/* Karte versteckt, bis man sie holt */
+.staff .map {
+  visibility: hidden;
+}
+
+.staff.is-map .map {
+  visibility: visible;
+}
+
+.st-body {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(1200px 380px at 50% -120px, rgba(24, 38, 80, 0.12), transparent 70%),
+    var(--snow);
+}
+
+.staff.is-map .st-body {
+  visibility: hidden;
   pointer-events: none;
+}
+
+.st-content {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(var(--st-top) + var(--sp-4)) var(--sp-4) calc(var(--st-nav-h) + var(--safe-bottom, 0px) + var(--sp-6));
+  scroll-padding-top: calc(var(--st-top) + var(--sp-3));
+}
+
+.st-pane {
+  animation: pane-in var(--t-med) var(--ease) both;
+}
+
+/* Tab-Leiste: unten am Handy (Daumen, Handschuhe) */
+.st-nav {
+  position: absolute;
+  left: var(--sp-3);
+  right: var(--sp-3);
+  bottom: calc(var(--safe-bottom, 0px) + var(--sp-3));
+  z-index: 20;
+  margin: 0;
+  touch-action: manipulation;
+}
+
+.st-nav .sheet-tab {
+  min-height: 56px;
+}
+
+/* Kartenknöpfe nur im Kartenmodus */
+.st-map-controls {
+  display: none;
+  bottom: calc(var(--safe-bottom, 0px) + var(--sp-4));
+}
+
+.staff.is-map .st-map-controls {
+  display: flex;
+}
+
+.staff.is-map.has-mission .st-map-controls {
+  bottom: calc(var(--safe-bottom, 0px) + var(--sp-4) + 96px);
+}
+
+.map-back {
+  order: -1;
+}
+
+.mission-bar {
+  bottom: calc(var(--safe-bottom, 0px) + var(--sp-4)) !important;
+}
+
+/* Großer Bildschirm: Kopfleiste und Inhalt mittig, Tabs oben, Lage in zwei Spalten */
+@media (min-width: 900px) {
+  :root:has(main.staff) {
+    --st-w: min(1180px, calc(100vw - 48px));
+  }
+
+  .staff .topbar {
+    left: calc((100vw - var(--st-w)) / 2);
+    right: calc((100vw - var(--st-w)) / 2);
+    width: auto;
+  }
+
+  .st-nav {
+    position: relative;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    width: var(--st-w);
+    margin: calc(var(--st-top) + var(--sp-3)) auto 0;
+  }
+
+  .st-content {
+    padding: var(--sp-5) calc((100vw - var(--st-w)) / 2) var(--sp-7);
+  }
+
+  .st-pane-alarms:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--sp-5);
+  }
+
+  .st-pane:not(.st-pane-alarms) {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  .mission-bar {
+    left: 50%;
+    right: auto;
+    width: min(560px, calc(100vw - 32px));
+    transform: translateX(-50%);
+  }
+}
+
+/* --- Kopfleiste: Einsätze · Böen · Karte ------------------------------------------- */
+.staff .top-time {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.staff .topbar .spacer {
+  display: none;
+}
+
+.staff .topbar .pill,
+.staff .topbar .menu-wrap {
+  flex: none;
+}
+
+/* Inhalt läuft unter der Kopfleiste weg – dort ein ruhiger Verlauf statt halber Karten */
+.st-body::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 15;
+  height: calc(var(--st-top) + 10px);
+  background: linear-gradient(180deg, var(--snow) 72%, rgba(237, 242, 250, 0));
+  pointer-events: none;
+}
+
+.staff .top-left-label {
+  min-width: 0;
+}
+
+.staff .top-left-label span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.staff .topbar .pill-alarms.is-active .num {
+  color: #ff8f8f;
+}
+
+.staff .topbar .pill-alarms.is-hot {
+  background: var(--sos);
+  color: #fff;
+}
+
+.staff .topbar .pill-alarms.is-hot .pill-label {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.staff .topbar .pill-weather.is-warn {
+  background: rgba(229, 69, 13, 0.32);
+}
+
+.staff .topbar .pill-map {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px 0 11px;
+  font-weight: 750;
+}
+
+.staff .topbar .pill-map.is-on {
+  background: var(--sun);
+}
+
+.staff .pill-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 1.05rem;
+  font-weight: 750;
+}
+
+.staff .pill-row svg,
+.staff .pill-map svg {
+  width: 18px;
+  height: 18px;
+}
+
+@media (max-width: 420px) {
+  .staff .topbar .pill-weather {
+    display: none;
+  }
+
+  .staff .topbar .pill {
+    padding: 0 10px 0 9px;
+  }
+}
+
+/* --- Lage ------------------------------------------------------------------------- */
+.lage-main,
+.lage-side {
+  display: grid;
+  gap: var(--sp-4);
+  align-content: start;
+  min-width: 0;
+}
+
+.lage-side {
+  margin-top: var(--sp-5);
+}
+
+@media (min-width: 900px) {
+  .lage-side {
+    margin-top: 0;
+  }
+}
+
+.lage-side .ops-h,
+.lage-main .ops-h {
+  margin-top: var(--sp-2);
+}
+
+.sit-below {
+  margin-top: 0;
+}
+
+/* Status-Karte: nachtblau wie „Bereit für den Berg?“ */
+.sit-hero.sit-me {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  min-height: 0;
+  padding: 20px;
+  border-radius: 26px;
+  background:
+    url("../../assets/images/piste-lines.svg") right -40px top -20px / 260px no-repeat,
+    linear-gradient(135deg, #0b1226 0%, #182650 100%);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(11, 18, 38, 0.25), 0 18px 40px rgba(11, 18, 38, 0.3);
+}
+
+.sit-hero-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.sit-hero .sit-me-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: rgba(22, 180, 107, 0.2);
+  color: #4ee39b;
+}
+
+.sit-hero.is-break .sit-me-icon {
+  background: rgba(229, 69, 13, 0.22);
+  color: #ff9a6b;
+}
+
+.sit-hero .sit-me-text strong {
+  font-family: var(--font-head);
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+
+.sit-hero .sit-me-sub,
+.sit-hero.is-break .sit-me-sub {
+  color: #c5d0ea;
+}
+
+.sit-station {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  color: #fff;
+  text-align: left;
+  transition: background var(--t-fast);
+}
+
+.sit-station:active {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.sit-station svg {
+  width: 20px;
+  height: 20px;
+  color: #ff9a6b;
+}
+
+.sit-station span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sit-station small {
+  font-size: 11.5px;
+  font-weight: 650;
+  color: #c5d0ea;
+}
+
+.sit-station b {
+  font-size: var(--fs-m, 1rem);
+  font-weight: 750;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sit-station em {
+  font-style: normal;
+  font-size: var(--fs-xs);
+  font-weight: 750;
+  color: #ff9a6b;
+}
+
+.sit-hero .sit-me-btn {
+  width: 100%;
+}
+
+.btn.btn-glass,
+.guest .btn.btn-glass:not(.btn-quiet):not(.btn-sun):not(.btn-danger) {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.btn.btn-glass:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* Karten-Look aus der Gast-Ansicht für die Listen */
+.staff .ops-card,
+.staff .sit-rows,
+.staff .team-list,
+.staff .rep,
+.staff .lc-row {
+  box-shadow: var(--shadow-1);
+}
+
+.staff .ops-card {
+  border-radius: 22px;
+}
+
+/* ================================================================================
+   Wetter & Lawinen
+   ================================================================================ */
+.wxc {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 22px;
+  background: var(--paper);
+  box-shadow: var(--shadow-1);
+}
+
+.wxc.is-loading {
+  grid-template-columns: repeat(3, 1fr);
+  min-height: 120px;
+}
+
+.wxc.is-loading span {
+  border-radius: 14px;
+  background: linear-gradient(90deg, var(--ice), #f4f7fc, var(--ice));
+  background-size: 200% 100%;
+  animation: wx-shimmer 1.4s linear infinite;
+}
+
+@keyframes wx-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.wxc-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.wxc-cond {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #0b1226, #182650);
+  color: #ffd27a;
+}
+
+.wxc-cond svg {
+  width: 28px;
+  height: 28px;
+}
+
+.wxc-temps {
+  display: flex;
+  gap: 22px;
+}
+
+.wxc-temps div {
+  display: flex;
+  flex-direction: column;
+}
+
+.wxc-temps strong {
+  font-family: var(--font-head);
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.wxc-temps small {
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+.wxc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.wxc-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--ice);
+}
+
+.wxc-tile small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.wxc-tile small svg {
+  width: 14px;
+  height: 14px;
+}
+
+.wxc-tile strong {
+  font-family: var(--font-head);
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.wxc-tile strong em {
+  font-family: var(--font-body, inherit);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 650;
+  color: var(--ink-3);
+}
+
+.wxc-tile span {
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--ink-3);
+}
+
+.wxc-tile.is-warn {
+  background: var(--sun-soft);
+}
+
+.wxc-tile.is-warn strong,
+.wxc-tile.is-warn small {
+  color: var(--sun-deep);
+}
+
+.wxc-warn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--sun-soft);
+  color: var(--sun-deep);
+  font-size: var(--fs-s);
+  font-weight: 700;
+}
+
+.wxc-warn svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+/* Lawinenstufe: Farben der europäischen Gefahrenskala */
+.wxc-aval {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--ice);
+}
+
+.wxc-aval-badge {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #c8d2e4;
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.wxc-aval.lvl-1 .wxc-aval-badge { background: #ccff66; }
+.wxc-aval.lvl-2 .wxc-aval-badge { background: #ffff00; }
+.wxc-aval.lvl-3 .wxc-aval-badge { background: #ff9900; }
+.wxc-aval.lvl-4 .wxc-aval-badge { background: #ff0000; color: #fff; }
+.wxc-aval.lvl-5 .wxc-aval-badge { background: repeating-conic-gradient(#ff0000 0 25%, #000 0 50%) 0 0 / 14px 14px; color: #fff; }
+
+.wxc-aval-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wxc-aval-text strong {
+  font-size: var(--fs-s);
+  font-weight: 750;
+}
+
+.wxc-aval-text small {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+/* ================================================================================
+   Was passiert (Ticker) + Meldung an alle
+   ================================================================================ */
+.tk {
+  display: grid;
+  gap: 10px;
+}
+
+.tk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tk-head .ops-h {
+  margin: 0 4px;
+}
+
+.tk-new {
+  min-height: 44px;
+  padding: 0 16px 0 12px;
+}
+
+.tk-compose {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 22px;
+  background: var(--paper);
+  box-shadow: var(--shadow-2);
+  animation: pane-in var(--t-med) var(--ease) both;
+}
+
+.tk-compose[hidden] {
+  display: none;
+}
+
+.tk-step {
+  font-weight: 750;
+}
+
+.tk-tags {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (min-width: 520px) {
+  .tk-tags {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.tk-tag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: var(--ice);
+  font-size: var(--fs-s);
+  font-weight: 700;
+  text-align: left;
+  line-height: 1.2;
+  transition: transform var(--t-fast) var(--ease), background var(--t-fast), color var(--t-fast);
+}
+
+.tk-tag svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.tk-tag:active {
+  transform: scale(0.96);
+}
+
+.tk-tag[aria-pressed="true"] {
+  background: linear-gradient(135deg, #0b1226, #182650);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(11, 18, 38, 0.3);
+}
+
+.tk-tag[aria-pressed="true"] svg {
+  color: #ff9a6b;
+}
+
+.tk-fields {
+  display: grid;
+  gap: 8px;
+}
+
+.tk-input {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--ice);
+  font: inherit;
+  color: var(--ink);
+}
+
+.tk-input:focus {
+  outline: 2px solid var(--sun);
+  outline-offset: 0;
+  background: #fff;
+}
+
+.tk-send {
+  min-height: 54px;
+}
+
+.tk-filters {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -4px;
+  padding: 2px 4px;
+}
+
+.tk-filters::-webkit-scrollbar {
+  display: none;
+}
+
+.tk-filter {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  background: var(--paper);
+  box-shadow: 0 1px 2px rgba(22, 44, 96, 0.08);
+  font-size: var(--fs-s);
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.tk-filter[aria-pressed="true"] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.tk-list {
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+  background: var(--paper);
+  box-shadow: var(--shadow-1);
+  list-style: none;
+  overflow: hidden;
+}
+
+.tk-item + .tk-item {
+  border-top: 1px solid var(--line);
+}
+
+.tk-row {
+  display: grid;
+  grid-template-columns: 44px 34px 1fr;
+  align-items: start;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 14px;
+  text-align: left;
+}
+
+button.tk-row:active {
+  background: var(--ice);
+}
+
+.tk-time {
+  padding-top: 7px;
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--ink-2);
+}
+
+.tk-ico {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: var(--ice);
+  color: var(--ink-2);
+}
+
+.tk-ico svg {
+  width: 18px;
+  height: 18px;
+}
+
+.tk-ico.is-alarm.is-sos {
+  background: #ffe9e9;
+  color: var(--sos-deep);
+}
+
+.tk-ico.is-alarm.is-search,
+.tk-ico.is-lift-hold,
+.tk-ico.is-lift-closed,
+.tk-ico.is-msg-closed,
+.tk-ico.is-msg-danger,
+.tk-ico.is-msg-blast {
+  background: var(--sun-soft);
+  color: var(--sun-deep);
+}
+
+.tk-ico.is-lift-open,
+.tk-ico.is-msg-open {
+  background: rgba(22, 180, 107, 0.14);
+  color: #0d7a48;
+}
+
+.tk-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-top: 6px;
+  font-size: var(--fs-s);
+  line-height: 1.35;
+}
+
+.tk-text strong {
+  font-weight: 750;
+}
+
+.tk-text small {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.tk-empty {
+  padding: 16px;
+  color: var(--ink-3);
+}
+
+.tk-more {
+  justify-self: center;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: var(--fs-s);
+  font-weight: 750;
+  color: var(--sun-deep);
+}
+
+.tk-more[hidden] {
+  display: none;
+}
+
+/* ================================================================================
+   Schichtbeginn / Station wechseln (Vollbild, nachtblau wie der Login)
+   ================================================================================ */
+.ss {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  background:
+    url("../../assets/images/piste-lines.svg") right -80px top 40px / 420px no-repeat,
+    linear-gradient(160deg, #0b1226 0%, #14204a 60%, #1b2c62 100%);
+  color: #fff;
+  animation: ss-in 260ms var(--ease-out, ease-out) both;
+}
+
+.ss.is-closing {
+  animation: ss-out 200ms ease-in both;
+}
+
+@keyframes ss-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes ss-out {
+  to {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.ss-card {
+  flex: 1;
+  overflow-y: auto;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: calc(var(--safe-top) + 20px) 20px 24px;
+}
+
+.ss-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 26px;
+}
+
+.ss-logout {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.1);
+  color: #c5d0ea;
+  font-size: var(--fs-s);
+  font-weight: 650;
+}
+
+.ss-close {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.ss-close svg {
+  width: 20px;
+  height: 20px;
+}
+
+.ss-title {
+  font-family: var(--font-head);
+  font-size: clamp(2rem, 8vw, 2.8rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+}
+
+.ss-lead {
+  max-width: 46ch;
+  margin-top: 10px;
+  color: #c5d0ea;
+  line-height: 1.45;
+}
+
+.ss-h {
+  margin: 28px 0 10px;
+  font-size: 13px;
+  font-weight: 750;
+  color: #c5d0ea;
+}
+
+.ss-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ss-chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 52px;
+  padding: 8px 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-weight: 700;
+  text-align: left;
+  transition: transform var(--t-fast) var(--ease), background var(--t-fast);
+}
+
+.ss-chip:active {
+  transform: scale(0.96);
+}
+
+.ss-chip small {
+  font-size: 11.5px;
+  font-weight: 650;
+  color: #c5d0ea;
+}
+
+.ss-chip[aria-pressed="true"] {
+  background: var(--sun);
+  box-shadow: 0 8px 20px rgba(229, 69, 13, 0.4);
+}
+
+.ss-chip[aria-pressed="true"] small {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.ss-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 0 14px;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ink-3);
+}
+
+.ss-search svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.ss-search-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  outline: none;
+}
+
+.ss-results {
+  margin-top: 10px;
+}
+
+.ss-none {
+  color: #c5d0ea;
+  font-size: var(--fs-s);
+}
+
+.ss-foot {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 12px 20px calc(var(--safe-bottom, 0px) + 20px);
+}
+
+.ss-go {
+  width: 100%;
+}
+
+.ss .btn-big.ss-go {
+  background: linear-gradient(180deg, #f4581f, #e5450d);
+  color: #fff;
+  box-shadow: 0 1px 1px rgba(120, 30, 0, 0.35), 0 10px 26px rgba(229, 69, 13, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+/* Notruf-Vollbild und Suchauftrag behalten ihre Signalfarben – das Nachtblau der Gast-Knöpfe gilt hier nicht */
+.guest.staff .btn.inc-accept {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 88%, #fff), var(--c));
+  color: #fff;
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--c) 45%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.guest.staff .btn.inc-pass {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+.guest.staff .btn.chip-search-btn {
+  background: linear-gradient(180deg, #d96b00, #c25e00);
+  box-shadow: 0 8px 20px rgba(194, 94, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.guest.staff .ops-incoming .inc-card {
+  background: linear-gradient(160deg, #0b1226, #182650);
 }
