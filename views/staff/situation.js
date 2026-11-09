@@ -1,6 +1,9 @@
-// Oben im Tab „Lage“: eigener Status (Dienst / Pause / Einsatz) mit Zeit, darunter je eine Zeile Team und Lifte.
+// Tab „Lage“, zwei Teile rund um die Einsätze (alarm-list.js):
+//   oben (el):      eigener Status – Dienst / Pause mit Zeit. Im Einsatz fällt er weg, dann steht der
+//                   eigene Einsatz ganz oben (Reagieren zuerst).
+//   unten (rowsEl): je eine Zeile Kollegen, Lifte, Protokoll.
 // Die Bergbahner kennen das Gebiet – sie brauchen hier keine Karte, sondern auf einen Blick:
-// Bin ich dran? Wer ist frei? Läuft der Betrieb? Die Einsätze selbst stehen darunter (alarm-list.js).
+// Bin ich dran? Wer ist frei? Läuft der Betrieb?
 
 import { h, replace } from '../../js/utils/dom.js';
 import { t } from '../../js/core/i18n.js';
@@ -8,12 +11,13 @@ import { api } from '../../js/services/api.js';
 import { liftList, liftState } from '../../js/services/lift-status.js';
 import { clock, now as clockNow } from '../../js/utils/time.js';
 import { icon } from '../../js/components/icons.js';
-import { helpsWith } from './alarm-detail.js';
+import { helpsWith, isOpen } from './alarm-detail.js';
+import { shiftOf, duration } from './report.js';
 
 const GUST_WARN = 50; // km/h – wie im Tab „Lifte“
 const LIFT_REFRESH_MS = 30000;
 
-export function mountSituation(el, ctx, { setDuty, openTab }) {
+export function mountSituation(el, rowsEl, ctx, { setDuty, openTab }) {
   const lifts = liftList(ctx.skimap);
   let liftStatus = null;
   let live = [];
@@ -34,7 +38,8 @@ export function mountSituation(el, ctx, { setDuty, openTab }) {
 
   function build() {
     live = [];
-    replace(el, meBlock(), h('div', { class: 'sit-rows' }, teamRow(), liftRow()));
+    replace(el, meBlock());
+    replace(rowsEl, h('div', { class: 'sit-rows' }, teamRow(), liftRow(), reportRow()));
   }
 
   function meBlock() {
@@ -42,16 +47,8 @@ export function mountSituation(el, ctx, { setDuty, openTab }) {
     const since = ctx.staffSince?.[ctx.me.id];
     const sub = h('small', { class: 'sit-me-sub' });
 
-    if (st.key === 'busy') {
-      const a = st.alarm;
-      live.push(() => {
-        sub.textContent = `${a.id} · ${t(a.status === 'onsite' ? 'ops.state.onsite' : 'ops.state.accepted')} · ${ctx.placeOf(a)}`;
-      });
-      return h('button', { class: `sit-me is-busy is-${a.type}`, onclick: () => ctx.selectAlarm(a.id, { fly: false }) },
-        h('span', { class: 'sit-me-icon' }, icon(a.type === 'search' ? 'search' : 'siren')),
-        h('span', { class: 'sit-me-text' }, h('strong', {}, t('ops.sit.busy')), sub),
-        icon('chevron'));
-    }
+    // Im Einsatz: kein Status-Block – der eigene Einsatz steht aufgeklappt ganz oben
+    if (st.key === 'busy') return null;
 
     const onBreak = st.key === 'break';
     live.push(() => {
@@ -103,6 +100,15 @@ export function mountSituation(el, ctx, { setDuty, openTab }) {
       parts.push(h('span', { class: `sit-part${gusty ? ' is-warn' : ''}` }, icon('wind'), t('ops.sit.gusts', { n: w.gusts })));
     }
     return row('gondola', t('ops.tab.lifts'), parts, warn ? 'is-warn' : '', () => openTab('lifts'));
+  }
+
+  /** Protokoll: erledigte Einsätze und Pausen */
+  function reportRow() {
+    const done = ctx.alarms.filter((a) => !isOpen(a)).length;
+    const s = shiftOf(ctx);
+    const parts = [h('span', { class: 'sit-part' }, t('rep.row.done', { n: done }))];
+    if (s.pauses.length) parts.push(h('span', { class: 'sit-part' }, t('rep.row.breaks', { t: duration(s.breakMs) })));
+    return row('clock', t('ops.tab.report'), parts, '', () => openTab('report'));
   }
 
   const run = () => live.forEach((fn) => fn());

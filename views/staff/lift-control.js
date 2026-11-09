@@ -83,7 +83,8 @@ export function mountLiftControl(el, ctx) {
       : s.state === 'closed' ? `${t('lifts.state.closed')}${s.reason ? ` · ${t(`lifts.reason.${s.reason}`)}` : ''}`
         : `${t(isRunning(s) ? 'lifts.state.open' : s.state === 'later' ? 'ops.lifts.notYet' : 'lifts.state.done')} · ${s.open}–${s.close}`;
     return h('div', { class: `lc-row is-${mode}` },
-      h('span', { class: 'lc-icon' }, icon(liftIcon(x.lift.type))),
+      h('span', { class: 'lc-icon', title: x.lift.typeName || null },
+        x.lift.code ? h('b', { class: 'lc-code' }, x.lift.code) : icon(liftIcon(x.lift.type))),
       h('span', { class: 'lc-text' },
         h('strong', {}, name),
         h('small', {}, line, changed ? h('em', {}, ` · ${t('ops.lifts.byYou')}`) : null)),

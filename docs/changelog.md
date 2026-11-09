@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-11-09 – Bergbahn-Ansicht fertig (Zweig `bergbahn-ansicht`)
+
+**Reagieren statt Beobachten**
+- Lage: eigener Status → Einsätze → Kollegen / Lifte / Protokoll (eine Gruppe). Im Einsatz steht **„Ihr Einsatz“
+  aufgeklappt ganz oben**, mit „Bin vor Ort“ sofort griffbereit
+- **Einsatz-Leiste auf der Karte** (Handy): Ort, „noch ~3 min · 443 m NW“, Knopf „Bin vor Ort“ bzw. „Abschließen“ –
+  ohne zurück zur Lage
+- Eigener Einsatz sagt „Sie sind unterwegs / vor Ort“ statt des eigenen Namens, auch auf der Karte
+
+**Lesbar mit Handschuhen**
+- Chip-Signale (Hilfe kommt, Anpiepsen, Verstärkung) als volle Zeilen statt drei schmaler Kacheln
+- Lifte: Lift-Code wie am Schild (A1, D9 …), Name ungekürzt, Schalter Läuft / Stopp / Zu 44 px hoch über die ganze Breite
+- Team: Entfernung steht vorne (wurde abgeschnitten), Zahlen nur Kollegen – wie in der Lage
+- Protokoll: Titel ungekürzt, Ergebnis darunter, Ø Reaktion und Ø Anfahrt über den Berichten und im PDF
+
+**Fehler**
+- Suchauftrag der Bergbahn stand als „Skischule“ im Bericht → „Suchauftrag der Bergbahn“
+
 ## 2026-11-08 – Gast-Ansicht fertig (verkaufsbereit)
 
 **Route**

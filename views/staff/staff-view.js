@@ -26,7 +26,8 @@ import { toast } from '../../js/components/toast.js';
 import { mountAlarmList } from './alarm-list.js';
 import { mountSituation } from './situation.js';
 import { mountReport } from './report.js';
-import { createIncoming, minutesSince, isOpen, helpsWith } from './alarm-detail.js';
+import { createIncoming, minutesSince, isOpen, helpsWith, statusLine, fromMe } from './alarm-detail.js';
+import { distance } from '../../js/utils/format.js';
 import { mountTeam } from './team-panel.js';
 import { mountLiftControl } from './lift-control.js';
 import { mountChipList } from './chip-list.js';
@@ -89,6 +90,9 @@ export async function mountStaff(root, session) {
     h('div', { class: 'map-controls' }, locateBtn),
     sheet.el,
   );
+  // Eigener Einsatz, während die Karte offen ist (Handy): Ort, Status, nächster Schritt – ohne zurück zur Lage
+  const missionBar = h('div', { class: 'mission-bar', hidden: true });
+  page.append(missionBar);
   root.append(page);
   cleanups.push(() => menu.destroy(), () => sheet.destroy());
 
@@ -201,8 +205,9 @@ export async function mountStaff(root, session) {
   function markerLabel(a) {
     const kind = a.type === 'search' ? t('ops.search') : 'SOS';
     if (a.status === 'new') return `${kind} · ${minutesSince(a.at)} min`;
-    if (a.status === 'onsite') return t('ops.mk.onsite', { name: ctx.staffName(a.staff) });
-    return t('ops.mk.enroute', { name: ctx.staffName(a.staff) });
+    const me = a.staff === ctx.me.id ? 'Me' : '';
+    if (a.status === 'onsite') return t(`ops.mk.onsite${me}`, { name: ctx.staffName(a.staff) });
+    return t(`ops.mk.enroute${me}`, { name: ctx.staffName(a.staff) });
   }
 
   /** Auf der Karte: nur ich selbst und Kollegen, die gerade zu einem Einsatz unterwegs oder vor Ort sind */
@@ -263,10 +268,12 @@ export async function mountStaff(root, session) {
   }
 
   // --- Tabs -----------------------------------------------------------------------------
+  // Lage: eigener Status → Einsätze → Kollegen / Lifte / Protokoll
   const situationEl = h('div', { class: 'sit' });
   const alarmsEl = h('div');
-  sheet.body('alarms').append(situationEl, alarmsEl);
-  const situation = mountSituation(situationEl, ctx, { setDuty, openTab: (id) => sheet.open(id) });
+  const rowsEl = h('div', { class: 'sit sit-below' });
+  sheet.body('alarms').append(situationEl, alarmsEl, rowsEl);
+  const situation = mountSituation(situationEl, rowsEl, ctx, { setDuty, openTab: (id) => sheet.open(id) });
   const alarmList = mountAlarmList(alarmsEl, ctx);
   const team = mountTeam(sheet.body('team'), ctx, { setDuty });
   const liftControl = mountLiftControl(sheet.body('lifts'), ctx);
@@ -291,6 +298,7 @@ export async function mountStaff(root, session) {
   // --- Einsätze live ----------------------------------------------------------------------
   let lastSig = '';
   const arrived = new Set();
+  const autoOpened = new Set();
   cleanups.push(api.watchAlarms(({ alarms, staffState, staffSince, shift, staffPos }) => {
     const before = new Map(ctx.alarms.map((a) => [a.id, a]));
     ctx.alarms = alarms;
@@ -299,6 +307,12 @@ export async function mountStaff(root, session) {
     ctx.shift = shift;
     ctx.staffPos = staffPos;
     notifyChanges(before);
+    // Eigener Einsatz (auch als Verstärkung): einmal von selbst aufklappen – Aktionen sofort griffbereit
+    const active = alarms.find((a) => helpsWith(a, me.id));
+    if (active && !autoOpened.has(active.id)) {
+      autoOpened.add(active.id);
+      ctx.selected = active.id;
+    }
     // Selbst angekommen → erinnern, „Bin vor Ort“ zu drücken
     const mine = alarms.find((a) => a.staff === me.id && a.status === 'accepted');
     if (mine && staffPos[me.id]?.f >= 1 && !arrived.has(mine.id)) {
@@ -319,7 +333,57 @@ export async function mountStaff(root, session) {
     team.update(sig !== lastSig);
     lastSig = sig;
     renderTop();
+    renderMission();
   }, { me: me.id }));
+
+  // --- Einsatz-Leiste auf der Karte -------------------------------------------------------
+  let missionKey = '';
+  let missionSub = null;
+  function renderMission() {
+    const a = ctx.alarms.find((x) => helpsWith(x, me.id));
+    const show = !!a && !sheet.isExpanded() && !isWide();
+    missionBar.hidden = !show;
+    page.classList.toggle('has-mission', show);
+    if (!show) {
+      missionKey = '';
+      return;
+    }
+    missionBar.style.bottom = `${sheet.visibleHeight() + 12}px`;
+    const key = `${a.id}:${a.status}:${a.staff}`;
+    if (key !== missionKey) {
+      missionKey = key;
+      const lead = a.staff === me.id;
+      missionSub = h('small', {});
+      const open = () => {
+        ctx.selected = a.id;
+        sheet.open('alarms');
+      };
+      let action;
+      if (lead && a.status === 'accepted') {
+        action = h('button', {
+          class: 'btn btn-danger mission-btn',
+          onclick: async () => {
+            await api.alarmAction(a.id, 'onsite');
+            toast(t('ops.onsite.toast'), { icon: 'flag' });
+          },
+        }, icon('flag'), t('ops.onsite'));
+      } else if (lead && a.status === 'onsite') {
+        action = h('button', { class: 'btn mission-btn', onclick: () => { open(); alarmList.finish(a.id); } }, icon('check'), t('ops.bar.finish'));
+      } else {
+        action = h('button', { class: 'btn btn-quiet mission-btn', onclick: open }, t('ops.bar.open'));
+      }
+      missionBar.className = `mission-bar is-${a.type}`;
+      missionBar.replaceChildren(
+        h('button', { class: 'mission-main', onclick: open, 'aria-label': t('ops.bar.open') },
+          h('span', { class: 'mission-icon' }, icon(a.type === 'search' ? 'search' : 'siren')),
+          h('span', { class: 'mission-text' }, h('strong', {}, ctx.placeOf(a)), missionSub)),
+        action);
+    }
+    const d = fromMe(a, ctx);
+    missionSub.textContent = a.status === 'accepted' && d.dist >= 50
+      ? `${statusLine(a, ctx)} · ${distance(d.dist)} ${d.dir}`
+      : statusLine(a, ctx);
+  }
 
   /** Kurze Meldungen, wenn sich bei fremden Einsätzen etwas tut */
   function notifyChanges(before) {
@@ -396,6 +460,7 @@ export async function mountStaff(root, session) {
   cleanups.push(on('sheet:expanded', (open) => {
     page.classList.toggle('is-list', open);
     renderTop();
+    renderMission();
     setTimeout(() => map.invalidateSize(), 650);
   }));
   cleanups.push(on('sheet:tab', (id) => {

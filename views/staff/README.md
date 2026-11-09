@@ -14,14 +14,17 @@ Mitarbeiter haben **keinen Chip** – ihr Standort kommt vom Handy-GPS, in der P
 | Datei | Inhalt |
 |---|---|
 | `staff-view.js` | Hauptseite: Kopfleiste, Tabs, Karte auf Knopfdruck (offene Einsätze + Helfer) |
-| `situation.js` | Oben im Tab „Lage“: Mein Status (Dienst / Pause / Einsatz, mit Zeit), Kollegen, Lifte |
-| `alarm-list.js` | Tab „Lage“ darunter: offene Einsätze, unten eine Zeile zum Protokoll |
+| `situation.js` | Tab „Lage“: oben mein Status (Dienst / Pause, mit Zeit), unten Kollegen, Lifte, Protokoll |
+| `alarm-list.js` | Tab „Lage“ dazwischen: „Ihr Einsatz“ (aufgeklappt, ganz oben – der Status-Block fällt dann weg), weitere Einsätze |
 | `alarm-detail.js` | Ein Einsatz (Ablauf, Ort, Aktionen, an den Chip senden) + Vollbild „Notruf für Sie“ mit Ton und Countdown |
 | `team-panel.js` | Tab „Team“: Dienst/Pause, Kollegen frei / im Einsatz / Pause |
 | `lift-control.js` | Tab „Lifte“: Lifte umschalten (läuft / Wind-Stopp / zu) – Gäste sehen es sofort |
 | `report.js` | Tab „Protokoll“: Meine Schicht (Beginn, Pausen), Einsatzberichte mit Zeiten + Notiz, PDF über Drucken |
 | `chip-list.js` | Tab „Suche“: Mietbeleg genau eingeben → nur Beleg-Angaben → Suchauftrag anlegen (ortet nur diesen Chip) |
 | `staff.css` | Aussehen (auch Listen-Bausteine, die die Skischule mitbenutzt) |
+
+**Karte mit eigenem Einsatz (Handy):** unten eine Leiste mit Ort, Restzeit, Entfernung und dem nächsten Schritt
+(„Bin vor Ort“ / „Abschließen“) – man muss nicht zurück zur Lage.
 
 **Ablauf eines Einsatzes:** Eingang → Angenommen → Vor Ort → Abgeschlossen
 (Abtransport / vor Ort versorgt / kein Notfall). Suchaufträge sind **orange**, kein Notruf.

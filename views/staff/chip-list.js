@@ -66,7 +66,7 @@ export function mountChipList(el, ctx) {
   async function startSearch(c) {
     const ok = await confirmModal({ title: t('ops.chips.search.title'), text: t('ops.chips.search.text'), ok: t('ops.chips.search'), cancel: t('cancel') });
     if (!ok) return;
-    const alarm = await api.requestSearch({ chip: c.id, name: t(`ops.kind.${c.kind}`), by: ctx.me.name });
+    const alarm = await api.requestSearch({ chip: c.id, name: t(`ops.kind.${c.kind}`), by: ctx.me.name, source: 'desk' });
     toast(t('ops.chips.search.toast'), { icon: 'search' });
     input.value = '';
     searched = false;

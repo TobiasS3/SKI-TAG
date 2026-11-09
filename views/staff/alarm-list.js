@@ -1,4 +1,5 @@
-// Tab „Lage“, unter dem eigenen Status: alle offenen SOS-Alarme und Suchaufträge, deiner zuerst.
+// Tab „Lage“, unter dem eigenen Status: alle offenen SOS-Alarme und Suchaufträge.
+// Bin ich im Einsatz, steht er als „Ihr Einsatz“ ganz oben, darunter „Weitere Einsätze“.
 // Antippen klappt die Details auf (Ablauf, Ort, Aktionen). Erledigte stehen im Tab „Protokoll“.
 
 import { h, replace } from '../../js/utils/dom.js';
@@ -7,8 +8,7 @@ import { api } from '../../js/services/api.js';
 import { icon } from '../../js/components/icons.js';
 import { confirmModal } from '../../js/components/modal.js';
 import { toast } from '../../js/components/toast.js';
-import { renderDetail, statusLine, sinceText, progress, isOpen } from './alarm-detail.js';
-import { shiftOf, duration } from './report.js';
+import { renderDetail, statusLine, sinceText, progress, isOpen, helpsWith } from './alarm-detail.js';
 
 const ORDER = { new: 0, accepted: 1, onsite: 2 };
 
@@ -73,33 +73,23 @@ export function mountAlarmList(el, ctx) {
     live = [];
     const open = ctx.alarms.filter(isOpen).sort((a, b) =>
       (b.staff === ctx.me.id) - (a.staff === ctx.me.id) || ORDER[a.status] - ORDER[b.status] || b.at - a.at);
-    const waiting = open.filter((a) => a.status === 'new').length;
+    const mine = open.filter((a) => helpsWith(a, ctx.me.id));
+    const others = open.filter((a) => !mine.includes(a));
+    const waiting = others.filter((a) => a.status === 'new').length;
 
     replace(el,
-      h('h3', { class: 'ops-h ops-h-count' }, t('ops.sit.alarms'),
-        open.length ? h('span', { class: `num${waiting ? ' is-hot' : ''}` }, String(open.length)) : null),
-      open.length
-        ? h('div', { class: 'ops-list' }, open.map(card))
+      mine.length ? h('h3', { class: 'ops-h ops-h-mine' }, t('ops.sit.mine')) : null,
+      mine.length ? h('div', { class: 'ops-list' }, mine.map(card)) : null,
+      // Im Einsatz und sonst nichts los: keine leere „Weitere Einsätze“-Überschrift
+      mine.length && !others.length ? null : h('h3', { class: 'ops-h ops-h-count' }, t(mine.length ? 'ops.sit.others' : 'ops.sit.alarms'),
+        others.length ? h('span', { class: `num${waiting ? ' is-hot' : ''}` }, String(others.length)) : null),
+      mine.length && !others.length ? null : others.length
+        ? h('div', { class: 'ops-list' }, others.map(card))
         : h('div', { class: 'ops-calm' },
           h('span', { class: 'ops-calm-icon' }, icon('shield')),
           h('strong', {}, t('ops.calm.title')),
           h('small', {}, t('ops.calm.text'))),
-      reportRow(),
     );
-  }
-
-  /** Unten: eine Zeile zum Protokoll – erledigte Einsätze und Pausen stehen dort */
-  function reportRow() {
-    const done = ctx.alarms.filter((a) => !isOpen(a)).length;
-    const s = shiftOf(ctx);
-    const parts = [t('rep.row.done', { n: done })];
-    if (s.pauses.length) parts.push(t('rep.row.breaks', { t: duration(s.breakMs) }));
-    return h('div', { class: 'sit-rows rep-row' },
-      h('button', { class: 'sit-row', onclick: () => ctx.openTab('report') },
-        h('span', { class: 'sit-row-icon' }, icon('clock')),
-        h('span', { class: 'sit-row-text' }, h('strong', {}, t('ops.tab.report')),
-          h('span', { class: 'sit-parts' }, parts.map((p) => h('span', { class: 'sit-part' }, p)))),
-        icon('chevron')));
   }
 
   function card(a) {
@@ -152,6 +142,10 @@ export function mountAlarmList(el, ctx) {
     update(rebuild) {
       if (rebuild) build();
       run();
+    },
+    /** Gleich „Wie ist es ausgegangen?“ zeigen (Knopf „Einsatz abschließen“ auf der Karte) */
+    finish(id) {
+      act.setClosing(id);
     },
     destroy() {},
   };

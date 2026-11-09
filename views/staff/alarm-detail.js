@@ -43,15 +43,16 @@ export function fromMe(a, ctx) {
 export function statusLine(a, ctx) {
   const name = ctx.staffName(a.staff);
   if (a.status === 'new') return a.staff ? t('ops.status.waiting', { name }) : t('ops.status.nobody');
+  const me = a.staff === ctx.me.id ? 'Me' : ''; // eigener Einsatz: „Sie“ statt des eigenen Namens
   if (a.status === 'accepted') {
     const { f, left } = progress(a, ctx);
-    if (f >= 1 && a.staff === ctx.me.id) return t('ops.status.arrivedMe');
-    return t('ops.status.enroute', { name, min: left });
+    if (f >= 1 && me) return t('ops.status.arrivedMe');
+    return t(`ops.status.enroute${me}`, { name, min: left });
   }
   if (a.status === 'onsite') {
     return now().getTime() - a.onsiteAt < 60000
-      ? t('ops.status.onsiteNow', { name })
-      : t('ops.status.onsite', { name, since: sinceText(a.onsiteAt) });
+      ? t(`ops.status.onsiteNow${me}`, { name })
+      : t(`ops.status.onsite${me}`, { name, since: sinceText(a.onsiteAt) });
   }
   return t(`ops.outcome.${a.outcome}`);
 }

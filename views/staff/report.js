@@ -25,6 +25,7 @@ export function mountReport(el, ctx) {
     replace(el,
       shiftBlock(),
       h('h3', { class: 'ops-h ops-h-count' }, t('rep.alarms'), reports.length ? h('span', { class: 'num' }, String(reports.length)) : null),
+      reports.length ? h('p', { class: 'ops-foot rep-sum' }, summaryText(reports).split(' · ').slice(1).join(' · ')) : null,
       reports.length
         ? h('div', { class: 'rep-list' }, reports.map(report))
         : h('p', { class: 'muted rep-empty' }, t('rep.none')),
@@ -67,10 +68,10 @@ export function mountReport(el, ctx) {
         h('span', { class: 'rep-time num' }, clock(new Date(a.at))),
         h('span', { class: 'rep-title' },
           h('strong', {}, `${a.type === 'search' ? t('ops.search') : 'SOS'} · ${ctx.placeOf(a)}`),
-          h('small', {}, summaryLine(a, ctx))),
-        open
-          ? h('span', { class: 'tag rep-running' }, t('rep.running'))
-          : h('span', { class: `tag ops-outcome-tag is-${a.outcome}` }, t(`ops.outcome.${a.outcome}`)),
+          h('small', {}, summaryLine(a, ctx)),
+          open
+            ? h('span', { class: 'tag rep-running' }, t('rep.running'))
+            : h('span', { class: `tag ops-outcome-tag is-${a.outcome}` }, t(`ops.outcome.${a.outcome}`))),
         icon('chevron')),
       reportBody(a));
     d.addEventListener('toggle', () => (d.open ? expanded.add(a.id) : expanded.delete(a.id)));
@@ -170,6 +171,14 @@ export function duration(ms) {
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
 }
 
+/** „5 Einsätze · Ø Reaktion 1 min · Ø Anfahrt 7 min“ – für den Kopf des Protokolls */
+export function summaryText(alarms) {
+  const avg = (list) => (list.length ? duration(list.reduce((s, x) => s + x, 0) / list.length) : '–');
+  const react = alarms.filter((a) => a.acceptedAt).map((a) => a.acceptedAt - a.at);
+  const drive = alarms.filter((a) => a.acceptedAt && a.onsiteAt).map((a) => a.onsiteAt - a.acceptedAt);
+  return `${t('rep.sum.count')}: ${alarms.length} · ${t('rep.sum.react')} ${avg(react)} · ${t('rep.sum.drive')} ${avg(drive)}`;
+}
+
 function summaryLine(a, ctx) {
   const parts = [[a.staff, a.backup].filter(Boolean).map(ctx.staffName).join(' + ') || '–'];
   if (a.acceptedAt) parts.push(t('rep.react', { t: duration(a.acceptedAt - a.at) }));
@@ -207,6 +216,7 @@ export function printReport(ctx) {
         : '–')),
       h('tr', {}, h('th', {}, t('rep.shift.mine')), td(String(s.mine.length))))),
     h('h2', {}, t('rep.alarms')),
+    alarms.length ? h('p', { class: 'print-sum' }, summaryText(alarms)) : null,
     alarms.length ? alarms.map((a) => h('section', { class: 'print-alarm' },
       h('h3', {}, `${clock(new Date(a.at))} · ${a.type === 'search' ? t('ops.search') : 'SOS'} · ${ctx.placeOf(a)} · ${a.id}`),
       h('table', {}, h('tbody', {},

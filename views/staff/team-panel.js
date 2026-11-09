@@ -22,7 +22,7 @@ export function mountTeam(el, ctx, { setDuty }) {
   function build() {
     live = [];
     const others = ctx.staff.filter((s) => s.id !== ctx.me.id);
-    const states = ctx.staff.map(stateOf);
+    const states = others.map(stateOf); // Zahlen nur Kollegen – wie in der Lage
     const n = (k) => states.filter((s) => s.key === k).length;
     const mine = stateOf(ctx.me);
     const duty = ctx.staffState[ctx.me.id] === 'break' ? 'break' : 'free';
@@ -58,8 +58,8 @@ export function mountTeam(el, ctx, { setDuty }) {
       const pos = ctx.staffPos[s.id]?.pos || [s.lat, s.lng];
       const d = distance(geoDistance(ctx.myPos(), pos));
       where.textContent = st.key === 'busy'
-        ? `${st.alarm.id} · ${t(st.alarm.status === 'onsite' ? 'ops.state.onsite' : 'ops.state.accepted')} · ${d}`
-        : `${s.role} · ${s.station} · ${d}`;
+        ? `${d} · ${st.alarm.id} · ${t(st.alarm.status === 'onsite' ? 'ops.state.onsite' : 'ops.state.accepted')}`
+        : `${d} · ${s.role} · ${s.station}`;
     });
     return h('div', { class: `team-row is-${st.key}` },
       h(st.key === 'busy' ? 'button' : 'div', {

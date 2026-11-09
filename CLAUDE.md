@@ -63,8 +63,9 @@ Kartendaten aktuell: Skigebiet KitzSki (`data/skimap/kitzski.json`).
 - Lehre aus der Gast-Ansicht: keine Effekte, die dauernd laufen oder bei jedem Bild neu zeichnen (Akku/Lag am iPhone);
   Änderungen immer mit iPhone-Simulation + Touch testen, nicht nur mit Mausklicks
 - Fake-Server für Einsätze/Chips/Skikurs: `js/services/fake-ops.js` (Einsätze im localStorage → Tabs teilen sie)
-- **Bergbahn-Ansicht im Umbau** (Zweig `bergbahn-ansicht`): Reagieren statt Beobachten – Startseite „Lage“ statt Karte,
-  Karte nur auf Knopfdruck, Datenschutz-Sperre in `api.js` (nur Chips mit SOS/Suchauftrag), Chip-Signale
+- **Bergbahn-Ansicht fertig** (Zweig `bergbahn-ansicht`, Stand 9.11.2026, wartet auf Abnahme, noch nicht in main):
+  Reagieren statt Beobachten – Startseite „Lage“ (im Einsatz: „Ihr Einsatz“ ganz oben), Karte nur auf Knopfdruck mit
+  Einsatz-Leiste, Datenschutz-Sperre in `api.js` (nur Chips mit SOS/Suchauftrag), Chip-Signale
   (Hilfe kommt, Anpiepsen, Verstärkung), automatisches Protokoll mit Pausen und PDF
 
 ## Arbeitsweise
