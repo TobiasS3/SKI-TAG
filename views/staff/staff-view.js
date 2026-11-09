@@ -532,7 +532,7 @@ export async function mountStaff(root, session) {
   }
 
   function resetDay() {
-    remove(`ops-${isoDay()}`);
+    remove(`ops-v2-${isoDay()}`); // wie opsKey() in fake-ops.js
     remove('lift-override');
     location.reload();
   }
