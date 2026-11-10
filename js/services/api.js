@@ -116,22 +116,31 @@ export const api = {
     if (config.fakeData) {
       let sim = null;
       let stopped = false;
-      Promise.all([fakeChip(), getJSON('data/fake/groups.json')]).then(([{ simulateChip, simulateFollower }, groups]) => {
-        if (stopped) return;
-        const emit = (p) => {
-          fakeLast.set(chipId, p);
-          cb(p);
-        };
-        // In groups.json z. B. "fake": { "follows": "CHIP-0042" } → fährt dieser Person hinterher
-        const follows = Object.values(groups).flatMap((g) => g.members).find((m) => m.chip === chipId)?.fake?.follows;
-        sim = follows
-          ? simulateFollower({ seed: hash(chipId), lead: () => fakeLast.get(follows) }, emit)
-          : simulateChip({ seed: hash(chipId), ...options }, emit);
-        fakeSims.set(chipId, sim);
-      });
+      let lead = null; // Skikurs: Lehrer, dem der Teilnehmer hinterherfährt
+      Promise.all([fakeChip(), getJSON('data/fake/groups.json'), getJSON('data/fake/school.json'), import('./slopes.js')])
+        .then(([{ simulateChip, simulateFollower }, groups, schools, { nearestNode }]) => {
+          if (stopped) return;
+          const emit = (p) => {
+            fakeLast.set(chipId, p);
+            cb(p);
+          };
+          // In groups.json z. B. "fake": { "follows": "CHIP-0042" } → fährt dieser Person hinterher
+          let follows = Object.values(groups).flatMap((g) => g.members).find((m) => m.chip === chipId)?.fake?.follows;
+          // Skikurs-Teilnehmer fährt mit seiner Gruppe: gleicher Lehrer-Simulator wie in fake-ops.watchCourse
+          const course = Object.values(schools).flatMap((sc) => Object.values(sc.groups)).find((g) => g.kids?.some((k) => k.chip === chipId));
+          if (!follows && course) {
+            lead = simulateChip({ seed: hash(course.teacherChip), start: nearestNode(course.start), mode: course.mode }, (p) => fakeLast.set(course.teacherChip, p));
+            follows = course.teacherChip;
+          }
+          sim = follows
+            ? simulateFollower({ seed: hash(chipId), lead: () => fakeLast.get(follows) }, emit)
+            : simulateChip({ seed: hash(chipId), ...options }, emit);
+          fakeSims.set(chipId, sim);
+        });
       return () => {
         stopped = true;
         sim?.stop();
+        lead?.stop();
         if (fakeSims.get(chipId) === sim) fakeSims.delete(chipId);
       };
     }

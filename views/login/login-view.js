@@ -285,8 +285,7 @@ function demoCodes(input, onPick) {
   const codes = [
     ['K7M2X9', 'role.guest'],
     ['BERG27', 'role.staff'],
-    ['SKUL38', 'role.teacherKids'],
-    ['SKUL52', 'role.teacherAdults'],
+    ['SKUL52', 'role.teacher'],
     ['KURS41', 'role.student'],
   ];
   return h('details', { class: 'login-demo' },

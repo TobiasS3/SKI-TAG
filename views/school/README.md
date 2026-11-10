@@ -22,6 +22,6 @@ Aussehen: Familie der Gast-App – Navy statt Schwarz, Orange für Überschrifte
 Der Kurstag (Anwesenheit, Übergabe, Lernstufen, Nachrichten) liegt beim Server (`api.watchCourseInfo` /
 `api.courseAction`); im Test im localStorage – so sehen Lehrer- und Schüler-Tab dasselbe.
 
-**Zum Testen:**
-- `SKUL38` – Anna, Kinderkurs „Bambini Blau“. Nach ~35 s fällt Felix zurück – Banner oben, „Anpiepsen“ holt ihn zurück.
-- `SKUL52` – Max, „Carving Erwachsene“. Im zweiten Tab mit `KURS41` (Julia) einloggen und „Komme später“ drücken.
+**Zum Testen** (Login-Seite zeigt nur Skilehrer + Skischüler):
+- `SKUL52` – Skilehrer Max, „Carving Erwachsene“. Im zweiten Tab mit `KURS41` (Skischülerin Julia) einloggen und „Komme später“ drücken.
+- `SKUL38` – Anna, Kinderkurs „Bambini Blau“ (nicht mehr in der Liste, Code geht noch). Nach ~35 s fällt Felix zurück.

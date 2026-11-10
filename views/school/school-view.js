@@ -90,7 +90,7 @@ export async function mountSchool(root, session) {
   cleanups.push(() => menu.destroy(), () => sheet.destroy());
 
   // --- Daten + Karte --------------------------------------------------------------
-  const map = createMap(mapEl);
+  const map = createMap(mapEl, { painted: true }); // gemalte Winterkarte wie beim Gast
   const [skimap, school] = await Promise.all([loadSkimap(), api.getSchool(session.school)]);
   const area = limitToArea(map, skimap);
   const group = { ...school.groups[session.group], id: session.group };
@@ -142,7 +142,7 @@ export async function mountSchool(root, session) {
     return { paddingTopLeft: [(desktop ? 452 : 0) + 40, top + 30], paddingBottomRight: [40, bottom + 30] };
   }
 
-  const skiLayers = drawSkimap(map, skimap, {});
+  const skiLayers = drawSkimap(map, skimap, { refined: true, noHuts: true }); // ruhig wie bei der Bergbahn, Hütten lenken nur ab
   cleanups.push(() => skiLayers.destroy());
 
 
@@ -226,6 +226,7 @@ export async function mountSchool(root, session) {
 
   // --- Live-Daten ------------------------------------------------------------------------
   let lastAwayKey = '';
+  let framed = false;
   let lastNearKey = null;
   cleanups.push(api.watchCourse(school, session.group, ({ teacher, kids, others }) => {
     ctx.teacher = teacher;
@@ -265,6 +266,11 @@ export async function mountSchool(root, session) {
     renderTop();
     kidsPanel.update(false);
     schoolPanel.update();
+    // Beim ersten Mal ganz nah an die Gruppe – sonst ist sie im Überblick nur ein Punkt
+    if (!framed) {
+      framed = true;
+      map.fitBounds(L.latLngBounds([tp, ...kids.map((p) => [p.lat, p.lng])]), { ...mapPadding(), maxZoom: 16.5, animate: false });
+    }
     // Mitfahren: nur nachführen, wenn jemand aus dem Bild zu fahren droht
     if (following) {
       const pts = L.latLngBounds([tp, ...kids.map((p) => [p.lat, p.lng])]);

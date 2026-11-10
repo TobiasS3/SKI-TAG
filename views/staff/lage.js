@@ -6,6 +6,11 @@
 //   5. Heute am Berg   Betriebszeit, Lawinen, Böen, Lifte, Pisten – je eine Zeile (→ Tab „Berg“)
 //   6. Neueste Meldung die letzten Meldungen der Kollegen (→ Tab „Team“)
 // Jede Angabe steht nur einmal; Details gibt es auf dem jeweiligen Tab.
+//
+// ZUM AUSSUCHEN (10.11., Nutzer: „zu viele Infos, hässliche Boxen“) – drei Varianten, oben umschaltbar (nur im Test):
+//   A „Ruhig“  nur Status + Notruf; laufende Einsätze als eine Zeile
+//   B „Liste“  Status als Zeile, darunter flach die offenen Notrufe – ohne Kästen
+//   C „Tafel“  dunkle Anzeigetafel wie an der Talstation: wenige große Zeilen (Notrufe, Lifte, Böen, Lawinen)
 
 import { h, replace } from '../../js/utils/dom.js';
 import { t } from '../../js/core/i18n.js';
@@ -17,6 +22,10 @@ import { helpsWith, isOpen, statusLine, sinceText } from './alarm-detail.js';
 import { GUST_WARN } from './weather-card.js';
 import { shiftOf } from './report.js';
 import { renderSweep } from './sweep.js';
+import { load, save } from '../../js/core/storage.js';
+import { config } from '../../js/config.js';
+
+const VARIANTS = ['a', 'b', 'c'];
 
 const REFRESH_MS = 30000;
 
@@ -37,16 +46,109 @@ export function mountLage(el, ctx, { setDuty, openTab }) {
   }
   const timer = setInterval(loadStatus, REFRESH_MS);
 
+  let variant = VARIANTS.includes(load('opsLageVariant', 'a')) ? load('opsLageVariant', 'a') : 'a';
+
   function build() {
     live = [];
     const hours = operatingHours();
-    replace(el,
-      statusCard(),
-      mission(),
-      renderSweep(ctx, { closeAt: hours?.close }),
-      alarms(),
-      today(hours),
-      news());
+    el.dataset.variant = variant;
+    const sweep = renderSweep(ctx, { closeAt: hours?.close });
+    const body = {
+      a: () => [quietStatus(), mission(), sweep, othersLine()],
+      b: () => [statusRow(), mission(), sweep, alarms()],
+      c: () => [boardStatus(), mission(), sweep, board()],
+    }[variant]();
+    replace(el, config.fakeData ? switcher() : null, ...body);
+  }
+
+  /** Nur im Test: Varianten A · B · C umschalten */
+  function switcher() {
+    return h('div', { class: 'lg-switch', role: 'group', 'aria-label': 'Variante' },
+      h('span', {}, 'Variante'),
+      VARIANTS.map((v) => h('button', {
+        'aria-pressed': String(v === variant),
+        onclick: () => {
+          variant = v;
+          save('opsLageVariant', v);
+          build();
+          run();
+        },
+      }, `${v.toUpperCase()} · ${{ a: 'Ruhig', b: 'Liste', c: 'Tafel' }[v]}`)));
+  }
+
+  const myState = () => (ctx.alarms.some((a) => helpsWith(a, ctx.me.id)) ? 'busy' : ctx.staffState[ctx.me.id] === 'break' ? 'break' : 'free');
+
+  function pauseBtn(cls) {
+    const st = myState();
+    if (st === 'busy') return null;
+    return h('button', { class: `${cls}${st === 'break' ? ' is-go' : ''}`, onclick: () => setDuty(st === 'break' ? 'free' : 'break') },
+      icon(st === 'break' ? 'shield' : 'pause'), t(st === 'break' ? 'ops.sit.toFree' : 'ops.sit.toBreak'));
+  }
+
+  // --- A „Ruhig“ ----------------------------------------------------------------------------------
+  function quietStatus() {
+    const st = myState();
+    return h('section', { class: `va-status is-${st}` },
+      h('span', { class: 'va-dot', 'aria-hidden': 'true' }),
+      h('strong', {}, t(`lg.state.${st}`)),
+      h('small', {}, t(`lg.state.${st}.sub`)),
+      pauseBtn('va-pause'));
+  }
+
+  function othersLine() {
+    const open = ctx.alarms.filter((a) => isOpen(a) && !helpsWith(a, ctx.me.id));
+    if (!open.length) return h('p', { class: 'va-calm' }, t('lg.quiet'));
+    const waiting = open.filter((a) => a.status === 'new').length;
+    return h('button', { class: `va-line${waiting ? ' is-hot' : ''}`, onclick: () => openTab('alarms') },
+      h('span', {}, waiting ? t('lg.waiting', { n: waiting }) : t('lg.running', { n: open.length })),
+      icon('chevron'));
+  }
+
+  // --- B „Liste“ ------------------------------------------------------------------------------------
+  function statusRow() {
+    const st = myState();
+    return h('section', { class: `vb-status is-${st}` },
+      h('span', { class: 'va-dot', 'aria-hidden': 'true' }),
+      h('span', { class: 'vb-text' }, h('strong', {}, t(`lg.state.${st}`)), h('small', {}, t(`lg.state.${st}.sub`))),
+      pauseBtn('vb-pause'));
+  }
+
+  // --- C „Tafel“ ------------------------------------------------------------------------------------
+  function boardStatus() {
+    const st = myState();
+    return h('section', { class: `vc-status is-${st}` },
+      h('span', { class: 'vc-led', 'aria-hidden': 'true' }),
+      h('strong', {}, t(`lg.state.${st}`)),
+      pauseBtn('vc-pause'));
+  }
+
+  function board() {
+    const open = ctx.alarms.filter((a) => isOpen(a) && !helpsWith(a, ctx.me.id));
+    const waiting = open.filter((a) => a.status === 'new').length;
+    const rows = [
+      ['alarms', null, t('ops.ro.alarms'), String(open.length), waiting ? t('ops.ro.waiting', { n: waiting }) : open.length ? t('ops.ro.handled') : t('ops.ro.calm'), waiting ? 'is-sos' : ''],
+    ];
+    if (liftStatus) {
+      const states = lifts.map((x) => liftState(liftStatus, x.lift.name, clockNow()));
+      const run = states.filter((x) => x.state === 'open' || x.state === 'closing').length;
+      const hold = states.filter((x) => x.state === 'hold').length;
+      rows.push(['berg', 'lifts', t('status.lifts'), `${run}/${states.length}`, hold ? t('ops.sit.liftsHold', { n: hold }) : t('ops.sit.liftsOk'), hold ? 'is-warn' : '']);
+    }
+    const winds = [...(ctx.liftWind?.values() || [])];
+    if (winds.length) {
+      const max = winds.reduce((a, b) => (b.gusts > a.gusts ? b : a));
+      rows.push(['berg', 'weather', t('lg.gusts'), String(max.gusts), 'km/h', max.gusts >= GUST_WARN ? 'is-warn' : '']);
+    }
+    const av = ctx.weather?.avalanche;
+    if (av?.level) {
+      const lvl = Math.max(av.level, av.levelAbove || 0);
+      rows.push(['berg', 'weather', t('lg.aval'), String(lvl), t(`aval.level.${lvl}`), lvl >= 3 ? 'is-warn' : '']);
+    }
+    return h('ul', { class: 'vc-board' }, rows.map(([tab, sub, label, value, small, cls]) => h('li', {},
+      h('button', { class: `vc-row ${cls}`, onclick: () => openTab(tab, sub) },
+        h('span', { class: 'vc-label' }, label),
+        h('b', { class: 'vc-value num' }, value),
+        h('small', {}, small)))));
   }
 
   // --- 1. Mein Status -----------------------------------------------------------------------------
