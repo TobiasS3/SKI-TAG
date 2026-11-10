@@ -43,6 +43,8 @@ Der Login zeigt seit November 2026 einen selbst gezeichneten Film (`views/login/
 ## Schrift
 
 Bricolage Grotesque (SIL Open Font License), selbst gehostet in `assets/fonts/`.
+Barlow und Barlow Semi Condensed von Jeremy Tribby (SIL Open Font License) – Schrift der Bergbahn-Ansicht,
+selbst gehostet in `assets/fonts/` (Dateien von Fontsource).
 
 ## Video – im Repo
 

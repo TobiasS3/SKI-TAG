@@ -97,12 +97,18 @@ export function mountAlarmList(el, ctx) {
     const mine = a.staff === ctx.me.id;
     const since = h('span', { class: 'num' });
     const status = h('span', { class: 'ops-card-status' });
-    const bar = h('i');
+    const fill = h('i', { class: 'tl-step-fill' });
     live.push(() => {
       since.textContent = sinceText(a.at);
       status.textContent = statusLine(a, ctx);
-      bar.style.width = `${Math.round(progress(a, ctx).f * 100)}%`;
+      fill.style.transform = `scaleX(${a.status === 'accepted' ? progress(a, ctx).f : a.status === 'onsite' ? 1 : 0})`;
     });
+    // Alarmplan-Schritte: 1 Angenommen · 2 Vor Ort · 3 Erledigt – der Weg dazwischen füllt sich
+    const reached = { new: 0, accepted: 1, onsite: 2 }[a.status] ?? 3;
+    const steps = h('ol', { class: 'tl-steps', 'aria-label': t('ops.steps.aria') },
+      ['accepted', 'onsite', 'done'].map((k, i) => h('li', {
+        class: i < reached ? 'is-done' : i === reached ? 'is-now' : '',
+      }, h('b', { class: 'num' }, String(i + 1)), h('span', {}, t(`ops.step.${k}`)), i === 1 ? fill : null)));
     return h('article', {
       class: `ops-card is-${a.type} is-${a.status}${mine ? ' is-mine' : ''}${selected ? ' is-selected' : ''}`,
     },
@@ -119,7 +125,6 @@ export function mountAlarmList(el, ctx) {
         }
       },
     },
-    h('span', { class: 'ops-card-type' }, icon(a.type === 'search' ? 'search' : 'siren')),
     h('span', { class: 'ops-card-text' },
       h('span', { class: 'ops-card-top' },
         h('b', {}, a.type === 'search' ? t('ops.search') : 'SOS'),
@@ -127,8 +132,8 @@ export function mountAlarmList(el, ctx) {
         mine ? h('span', { class: 'ops-mine' }, t('ops.mine')) : null),
       h('strong', {}, a.type === 'search' ? `${a.name} · ${ctx.placeOf(a)}` : ctx.placeOf(a)),
       status),
-    h('span', { class: 'ops-card-since' }, since, icon('chevron'))),
-    a.status === 'accepted' ? h('div', { class: 'ops-card-bar' }, bar) : null,
+    h('span', { class: 'ops-card-since' }, since, icon('chevron')),
+    steps),
     selected ? renderDetail(a, ctx, { ...act, closing }) : null);
   }
 

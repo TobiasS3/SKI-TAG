@@ -257,8 +257,34 @@ export const api = {
    * Pisten ohne Eintrag: offen und präpariert. status "closed" = zu (reason: race | snow | season | wind)
    * note: moguls (Buckelpiste) | route (Skiroute, nicht präpariert) | icy (eisig)
    */
-  getPisteStatus: () =>
-    config.fakeData ? getJSON('data/fake/piste-status.json') : getJSON(`${config.serverUrl}/pistes`),
+  async getPisteStatus() {
+    if (!config.fakeData) return getJSON(`${config.serverUrl}/pistes`);
+    // Von der Bergbahn gesperrte / geöffnete Pisten (im Browser gespeichert) gehen vor
+    const status = await getJSON('data/fake/piste-status.json');
+    const pistes = { ...status.pistes };
+    for (const [name, entry] of Object.entries(load('piste-override', {}))) pistes[name] = { ...pistes[name], ...entry };
+    return { ...status, pistes };
+  },
+
+  /**
+   * Bergbahn sperrt eine Piste: { status: 'closed', reason } oder null = wieder offen.
+   * Gäste sehen das sofort, ihre Routen meiden gesperrte Pisten.
+   */
+  async setPisteStatus(name, entry, who = null) {
+    if (config.fakeData) {
+      const changed = load('piste-override', {});
+      changed[name] = entry ? { ...entry, by: 'staff' } : { status: null, reason: null, by: 'staff' };
+      save('piste-override', changed);
+      await (await fakeOps()).postFeed({ kind: 'piste', piste: name, status: entry?.status || 'open', reason: entry?.reason || null, by: who });
+      return { ok: true };
+    }
+    const res = await fetch(`${config.serverUrl}/pistes/${encodeURIComponent(name)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(entry),
+    });
+    return { ok: res.ok };
+  },
 
   /** Bilder/Logos zu Hütten und Bahnen (siehe tools/fetch-place-media.py) */
   getMedia: () => getJSON('data/skimap/media.json').catch(() => ({})),

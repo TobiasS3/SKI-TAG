@@ -75,18 +75,6 @@ export function renderDetail(a, ctx, act) {
   const me = fromMe(a, ctx);
   const info = a.person;
 
-  // Ablauf: Eingang → Angenommen → Vor Ort → Erledigt
-  const steps = [
-    ['created', a.at],
-    ['accepted', a.acceptedAt],
-    ['onsite', a.onsiteAt],
-    ['done', a.doneAt],
-  ];
-  const stepper = h('ol', { class: 'ops-steps' },
-    steps.map(([k, at], i) => h('li', {
-      class: at ? 'is-done' : steps.findIndex(([, x]) => !x) === i ? 'is-now' : '',
-    }, h('i'), h('span', {}, t(`ops.step.${k}`)), h('small', { class: 'num' }, at ? clock(new Date(at)) : '–'))));
-
   const facts = h('dl', { class: 'ops-facts' },
     fact('locate', t('ops.fact.where'), ctx.placeOf(a)),
     fact('mountain', t('ops.fact.ele'), place ? `${number(place.ele)} m` : '–'),
@@ -146,7 +134,6 @@ export function renderDetail(a, ctx, act) {
       h('span', {}, t(`ops.log.${e.key}`, { ...e.vars, outcome: e.vars.outcome ? t(`ops.outcome.${e.vars.outcome}`) : '' })))));
 
   return h('div', { class: 'ops-detail' },
-    stepper,
     h('p', { class: 'ops-person' }, icon(info?.kind === 'kid' || a.type === 'search' ? 'users' : 'vibrate'), personLine(a, ctx)),
     a.status !== 'done' ? actions : null,
     a.backup && isOpen(a) ? h('p', { class: 'ops-backup' }, icon('users'), t('ops.backup.line', { name: ctx.staffName(a.backup) })) : null,

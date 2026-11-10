@@ -1,6 +1,8 @@
-// Lage → „Was passiert“: alles, was heute am Berg los ist, neueste oben – wie ein Funkprotokoll zum Lesen.
-//   Einsätze (eingegangen, angenommen, vor Ort, abgeschlossen), Lifte (Wind-Stopp, zu, läuft wieder),
-//   Kollegen (Dienstbeginn mit Station, Pause), Meldungen der Kollegen („Piste gesperrt“ …).
+// Tab „Infos“: was heute am Berg passiert – wie ein Funkprotokoll zum Lesen.
+//   Einsätze (eingegangen, angenommen, vor Ort, abgeschlossen), Lifte (gestoppt, zu, läuft wieder),
+//   Kollegen (Pause, wieder im Dienst, Arbeitsplatz gewechselt), Meldungen der Kollegen („Piste gesperrt“ …).
+//   Dienstbeginn und Inbetriebnahme der Lifte stehen auf „Start“ – hier nicht nochmal.
+// Werkzeuge: Art (Filter), Sortierung (neueste, älteste, nach Ort, nach Person), Suche im Text.
 // Darüber „Meldung an alle“: Art antippen, Ort wählen, optional ein Satz – fertig.
 
 import { h, replace } from '../../js/utils/dom.js';
@@ -14,12 +16,15 @@ import { toast } from '../../js/components/toast.js';
 export const TAGS = ['closed', 'open', 'lift', 'blast', 'groomer', 'danger', 'fog', 'info'];
 const TAG_ICON = { closed: 'alert', open: 'check', lift: 'gondola', blast: 'avalanche', groomer: 'piste', danger: 'alert', fog: 'fog', info: 'message' };
 const FILTERS = ['all', 'alarm', 'lift', 'msg', 'team'];
-const SHORT = 6;   // so viele Einträge, bis man „Alle anzeigen“ drückt
-const LONG = 40;
+const SORTS = ['new', 'old', 'place', 'person'];
+const SHORT = 12;  // so viele Einträge, bis man „Alle anzeigen“ drückt
+const LONG = 80;
 const ALARM_KEYS = ['created', 'accepted', 'onsite', 'done', 'backup'];
 
 export function mountTicker(el, ctx) {
   let filter = 'all';
+  let sort = 'new';
+  let query = '';
   let showAll = false;
   let composing = false;
   let tag = null;
@@ -36,9 +41,19 @@ export function mountTicker(el, ctx) {
   const head = h('div', { class: 'tk-head' });
   const composer = h('div', { class: 'tk-compose', hidden: true });
   const filters = h('div', { class: 'tk-filters', role: 'group' });
+  const sortSel = h('select', {
+    class: 'tk-sort', 'aria-label': t('ops.tk.sort'),
+    onchange: (e) => { sort = e.target.value; renderList(); },
+  });
+  const searchIn = h('input', {
+    class: 'tk-input tk-search', type: 'search', autocomplete: 'off', enterkeyhint: 'search',
+    placeholder: t('ops.tk.search'), 'aria-label': t('ops.tk.search'),
+    oninput: (e) => { query = e.target.value.trim().toLowerCase(); renderList(); },
+  });
+  const tools = h('div', { class: 'tk-tools' }, h('label', { class: 'tk-search-wrap' }, icon('search'), searchIn), sortSel);
   const list = h('ol', { class: 'tk-list' });
   const more = h('button', { class: 'tk-more', onclick: () => { showAll = !showAll; renderList(); } });
-  replace(el, head, composer, filters, list, more, datalist);
+  replace(el, head, composer, tools, filters, list, more, datalist);
 
   // --- Kopf + Meldung schreiben -----------------------------------------------------------
   function renderHead() {
@@ -91,7 +106,7 @@ export function mountTicker(el, ctx) {
       for (const e of a.log) {
         if (!ALARM_KEYS.includes(e.key)) continue;
         out.push({
-          at: e.at, group: 'alarm', kind: a.type, alarm: a.id,
+          at: e.at, group: 'alarm', kind: a.type, alarm: a.id, place: ctx.placeOf(a), person: e.vars?.name || '',
           text: t(`ops.tk.alarm.${e.key}`, {
             ...e.vars, id: a.id, place: ctx.placeOf(a),
             kind: a.type === 'search' ? t('ops.search') : 'SOS',
@@ -102,42 +117,71 @@ export function mountTicker(el, ctx) {
     }
     for (const e of ctx.teamLog || []) {
       const name = e.id === ctx.me.id ? t('ops.tk.you') : ctx.staffName(e.id);
-      const key = { start: 'start', station: 'station', break: 'break', free: 'free' }[e.value];
-      if (key) out.push({ at: e.at, group: 'team', kind: e.value, text: t(`ops.tk.team.${key}`, { name, station: e.station || '' }) });
+      const key = { station: 'station', break: 'break', free: 'free' }[e.value]; // Dienstbeginn steht auf „Start“
+      if (key) out.push({ at: e.at, group: 'team', kind: e.value, place: e.station || '', person: ctx.staffName(e.id), text: t(`ops.tk.team.${key}`, { name, station: e.station || '' }) });
     }
     for (const f of ctx.feed || []) {
       if (f.kind === 'lift') {
+        if (f.status === 'start') continue; // Inbetriebnahme steht auf „Start“
         out.push({
-          at: f.at, group: 'lift', kind: `lift-${f.status}`, by: f.by,
+          at: f.at, group: 'lift', kind: `lift-${f.status}`, by: f.by, place: f.lift, person: f.by,
           text: t(`ops.tk.lift.${f.status}`, { lift: f.lift, reason: f.reason ? t(`lifts.reason.${f.reason}`) : '' }),
+        });
+      } else if (f.kind === 'piste') {
+        out.push({
+          at: f.at, group: 'lift', kind: `piste-${f.status}`, by: f.by, place: f.piste, person: f.by,
+          text: t(`ops.tk.piste.${f.status}`, { piste: f.piste, reason: f.reason ? t(`pistes.reason.${f.reason}`) : '' }),
         });
       } else {
         out.push({
-          at: f.at, group: 'msg', kind: `msg-${f.tag}`, tag: f.tag, by: f.by,
+          at: f.at, group: 'msg', kind: `msg-${f.tag}`, tag: f.tag, by: f.by, place: f.place || '', person: f.by,
           title: [t(`ops.tk.tag.${f.tag}`), f.place].filter(Boolean).join(' · '),
           text: f.text,
         });
       }
     }
-    return out.sort((a, b) => b.at - a.at);
+    return out;
+  }
+
+  /** Sortieren; bei Ort / Person mit Zwischenüberschriften */
+  function sorted(list) {
+    const byText = (k) => (a, b) => (a[k] || '~').localeCompare(b[k] || '~', 'de') || b.at - a.at;
+    if (sort === 'old') return list.sort((a, b) => a.at - b.at);
+    if (sort === 'place') return list.sort(byText('place'));
+    if (sort === 'person') return list.sort(byText('person'));
+    return list.sort((a, b) => b.at - a.at);
   }
 
   function renderList() {
     const all = events();
-    const shown = all.filter((e) => filter === 'all' || e.group === filter);
-    replace(filters, FILTERS.map((f) => h('button', {
-      class: 'tk-filter', 'aria-pressed': String(filter === f),
-      onclick: () => { filter = f; renderList(); },
-    }, t(`ops.tk.f.${f}`))));
+    const match = (e) => !query || [e.text, e.title, e.place, e.person].some((x) => x && x.toLowerCase().includes(query));
+    const shown = sorted(all.filter((e) => (filter === 'all' || e.group === filter) && match(e)));
+    replace(filters, FILTERS.map((f) => {
+      const n = all.filter((e) => f === 'all' || e.group === f).length;
+      return h('button', {
+        class: 'tk-filter', 'aria-pressed': String(filter === f),
+        onclick: () => { filter = f; renderList(); },
+      }, t(`ops.tk.f.${f}`), h('span', { class: 'num' }, String(n)));
+    }));
+    replace(sortSel, SORTS.map((k) => h('option', { value: k, selected: sort === k }, t(`ops.tk.sort.${k}`))));
     const cut = shown.slice(0, showAll ? LONG : SHORT);
-    replace(list, cut.length ? cut.map(item) : h('li', { class: 'tk-empty' }, t('ops.tk.empty')));
+    const groupKey = sort === 'place' ? 'place' : sort === 'person' ? 'person' : null;
+    const rows = [];
+    let last = null;
+    for (const e of cut) {
+      const g = groupKey ? e[groupKey] || t('ops.tk.noGroup') : null;
+      if (groupKey && g !== last) rows.push(h('li', { class: 'tk-group' }, g));
+      last = g;
+      rows.push(item(e));
+    }
+    replace(list, rows.length ? rows : h('li', { class: 'tk-empty' }, t(query ? 'search.empty' : 'ops.tk.empty')));
     more.hidden = shown.length <= SHORT;
     more.textContent = showAll ? t('ops.tk.less') : t('ops.tk.all', { n: Math.min(shown.length, LONG) });
   }
 
   function item(e) {
     const ico = e.group === 'alarm' ? (e.kind === 'search' ? 'search' : 'siren')
-      : e.group === 'lift' ? 'gondola'
+      : e.group === 'lift' ? (e.kind.startsWith('piste') ? 'mountain' : 'gondola')
         : e.group === 'team' ? (e.kind === 'break' ? 'pause' : 'users')
           : TAG_ICON[e.tag] || 'message';
     const body = e.group === 'msg'

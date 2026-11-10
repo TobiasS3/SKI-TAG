@@ -1,14 +1,14 @@
-// Schichtbeginn (und „Station wechseln“): Wer ist heute wo? Alles per Antippen, Tippen nur zum Suchen.
-//   Aufgabe:  Pistenrettung · Liftpersonal · Pistendienst · Kassa
-//   Station:  eigene Stammstation, die Stationen der Kollegen, oder jeden Lift über die Suche
-// Die Station ist der Ausgangspunkt für „Alarm an den nächsten freien Mitarbeiter“, bis das Handy-GPS übernimmt.
+// Schichtbeginn (und „Arbeitsplatz wechseln“): Wer ist heute wo? Alles per Antippen, Tippen nur zum Suchen.
+//   Aufgabe:      Pistenrettung · Liftpersonal · Pistendienst (Kassa hat die App nicht)
+//   Arbeitsplatz: eigener Stamm-Arbeitsplatz, die der Kollegen, oder jeden Lift über die Suche
+// Der Arbeitsplatz ist der Ausgangspunkt für „Alarm an den nächsten freien Mitarbeiter“, bis das Handy-GPS übernimmt.
 
 import { h, replace } from '../../js/utils/dom.js';
 import { t } from '../../js/core/i18n.js';
 import { liftList } from '../../js/services/lift-status.js';
 import { icon } from '../../js/components/icons.js';
 
-export const ROLES = ['rescue', 'lift', 'groomer', 'desk'];
+export const ROLES = ['rescue', 'lift', 'groomer'];
 const ROLE_OF = { Pistenrettung: 'rescue', Liftpersonal: 'lift' }; // staff.json → Kennung
 export const roleId = (r) => ROLE_OF[r] || r;
 
@@ -19,7 +19,7 @@ export const roleId = (r) => ROLE_OF[r] || r;
 export function openShiftStart(page, ctx, { mode = 'start', onDone, onLogout }) {
   const lifts = liftList(ctx.skimap);
   const info = ctx.shiftInfo?.[ctx.me.id];
-  let role = info?.role || roleId(ctx.me.role);
+  let role = ROLES.includes(info?.role) ? info.role : roleId(ctx.me.role);
   let pick = info ? { station: info.station, pos: info.pos } : { station: ctx.me.station, pos: [ctx.me.lat, ctx.me.lng] };
   let query = '';
 

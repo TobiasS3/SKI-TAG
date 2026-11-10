@@ -19,7 +19,7 @@ const RESCUE_SPEED = 5.5;     // m/s – Pistenrettung mit Skidoo/Ski
 const RESCUE_START = 120;     // s – bis der Helfer losfährt
 
 // v2: mit Schichtbeginn und Ticker – ältere Testdaten im Browser werden nicht weiterverwendet
-export const opsKey = () => `ops-v2-${isoDay()}`;
+export const opsKey = () => `ops-v3-${isoDay()}`;
 const key = opsKey;
 const getJSON = (path) => fetch(path).then((r) => r.json());
 

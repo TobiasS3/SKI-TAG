@@ -1,15 +1,19 @@
 # views/staff/ – Bergbahn-Ansicht (Leitstand)
 
-Für Bergbahn-Mitarbeiter. **Reagieren statt Beobachten**, Aussehen wie die Gast-Ansicht (Nachtblau, Orange als
-Aktion, Rot nur für Notrufe, gemalte Winterkarte – die Seite trägt dafür auch die Klasse `guest`).
+Für Bergbahn-Mitarbeiter. **Reagieren statt Beobachten.** Eigener **Werkzeug-Look** (Klasse `tool`, `tool.css`):
+oben eine dunkle **Tafel** wie an der Talstation (Leuchtpunkte, große Ziffern), darunter weiß wie der
+**Alarmplan-Aushang** – Haarlinien statt Karten, Farbe nur mit Bedeutung: Rot = Notruf, Grün = frei / vor Ort,
+Gelb = Warnung (Wind, Pause), Orange = Suchauftrag. Kein Leuchten, kein Pulsieren, keine Verläufe.
 
 1. **Schichtbeginn** nach dem Login: Name, Aufgabe (Pistenrettung, Liftpersonal …) und Station per Antippen.
-   Die Station zählt für „Alarm an den nächsten freien Mitarbeiter“. Später über „Station wechseln“ änderbar.
-2. **Seiten statt Karte:** Lage · Team · Lifte · Suche · Protokoll. Tab-Leiste unten am Handy, oben am großen Bildschirm.
-3. **Lage:** Status (Dienst/Pause, Station), Einsätze (im Einsatz: „Ihr Einsatz“ ganz oben), **Was passiert**
-   (Ticker mit Einsätzen, Liften, Kollegen und Meldungen), **Wetter & Lawinen**, Kollegen / Lifte / Protokoll.
-   Am großen Bildschirm zweispaltig.
-4. **Karte nur auf Knopfdruck** – im Vollbild, ohne Hütten, mit Einsatz-Leiste unten.
+   Die Station zählt für „Alarm an den nächsten freien Mitarbeiter“. Später: Station in der Tafel antippen.
+2. **Tafel oben** (immer): Leuchtpunkt + Zustand (Dienst / Pause / Einsatz), Station, Uhr, Menü.
+   Auf der Lage zusätzlich drei Anzeigen: **Notrufe · Kollegen frei · Böen** – jede führt zur passenden Seite.
+3. **Seiten:** Lage · Meldungen · Team · Lifte · Mehr. Tab-Leiste unten am Handy, oben am großen Bildschirm.
+4. **Lage passt auf einen Bildschirm:** nur die Einsätze, jeder mit den Schritten **1 Angenommen · 2 Vor Ort ·
+   3 Erledigt** (zwischen 1 und 2 füllt sich die Anfahrt). Unten „Pause“ / „Pause beenden“ und „Karte“.
+5. **Meldungen** = „Was passiert“ + „Meldung an alle“. **Mehr** = Wetter & Lawinen · Suche · Protokoll.
+6. **Karte nur auf Knopfdruck** – im Vollbild, ohne Hütten, mit Einsatz-Leiste unten.
 
 **Datenschutz:** Die Bergbahn sieht **keine Gäste-Chips** – nur Chips mit offenem SOS oder Suchauftrag.
 Kollegen stehen nur in der Liste (Team), auf der Karte nur, wenn sie zu einem Einsatz unterwegs sind.
@@ -19,19 +23,20 @@ Mitarbeiter haben **keinen Chip** – ihr Standort kommt vom Handy-GPS, in der P
 
 | Datei | Inhalt |
 |---|---|
-| `staff-view.js` | Hauptseite: Kopfleiste (Einsätze, Böen, Karte), Seiten, Karte im Vollbild, Einsatz-Leiste |
-| `pages.js` | Tab-Leiste + Seiten (ersetzt hier den Ausziehbereich der Gast-Ansicht) |
+| `staff-view.js` | Hauptseite: Tafel oben, Seiten (Mehr mit Umschalter), Karte im Vollbild, Einsatz-Leiste |
+| `pages.js` | Tab-Leiste + Seiten |
 | `shift-start.js` | Schichtbeginn / Station wechseln: Aufgabe und Station per Antippen, jeder Lift über die Suche |
-| `ticker.js` | Lage → „Was passiert“ + „Meldung an alle“ (Art antippen, Ort, kurzer Satz) |
-| `weather-card.js` | Lage → Wetter & Lawinen (Temperatur, Wind/Böen mit Warnung, Neuschnee, Sicht, Lawinenstufe) |
-| `situation.js` | Tab „Lage“: nachtblaue Status-Karte (Dienst / Pause, Station), unten Kollegen, Lifte, Protokoll |
-| `alarm-list.js` | Tab „Lage“ dazwischen: „Ihr Einsatz“ (aufgeklappt, ganz oben – der Status-Block fällt dann weg), weitere Einsätze |
+| `ticker.js` | Tab „Meldungen“: „Was passiert“ + „Meldung an alle“ (Art antippen, Ort, kurzer Satz) |
+| `weather-card.js` | Mehr → Wetter & Lawinen (Temperatur, Wind/Böen mit Warnung, Neuschnee, Sicht, Lawinenstufe) |
+| `situation.js` | Lage: die drei Anzeigen in der Tafel und die Knöpfe unten (Pause / Karte) |
+| `alarm-list.js` | Lage: „Ihr Einsatz“ ganz oben, weitere Einsätze – jeder mit Schritten 1-2-3 |
 | `alarm-detail.js` | Ein Einsatz (Ablauf, Ort, Aktionen, an den Chip senden) + Vollbild „Notruf für Sie“ mit Ton und Countdown |
 | `team-panel.js` | Tab „Team“: Dienst/Pause, Kollegen frei / im Einsatz / Pause |
 | `lift-control.js` | Tab „Lifte“: Lifte umschalten (läuft / Wind-Stopp / zu) – Gäste sehen es sofort |
-| `report.js` | Tab „Protokoll“: Meine Schicht (Beginn, Pausen), Einsatzberichte mit Zeiten + Notiz, PDF über Drucken |
-| `chip-list.js` | Tab „Suche“: Mietbeleg genau eingeben → nur Beleg-Angaben → Suchauftrag anlegen (ortet nur diesen Chip) |
-| `staff.css` | Aussehen (auch Listen-Bausteine, die die Skischule mitbenutzt) |
+| `report.js` | Mehr → Protokoll: Meine Schicht (Beginn, Pausen), Einsatzberichte mit Zeiten + Notiz, PDF über Drucken |
+| `chip-list.js` | Mehr → Suche: Mietbeleg genau eingeben → nur Beleg-Angaben → Suchauftrag anlegen (ortet nur diesen Chip) |
+| `staff.css` | Grund-Aussehen (auch Listen-Bausteine, die die Skischule mitbenutzt) |
+| `tool.css` | Werkzeug-Look der Bergbahn (nur `.staff.tool`) – überschreibt staff.css |
 
 **Karte mit eigenem Einsatz (Handy):** unten eine Leiste mit Ort, Restzeit, Entfernung und dem nächsten Schritt
 („Bin vor Ort“ / „Abschließen“) – man muss nicht zurück zur Lage.

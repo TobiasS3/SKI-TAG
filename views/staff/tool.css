@@ -1,0 +1,3943 @@
+/* Bergbahn-Ansicht – Werkzeug-Look (Klasse .tool an main.staff).
+   Oben die dunkle Tafel wie an der Talstation (Leuchtpunkte, große Ziffern), darunter weiß wie der
+   laminierte Alarmplan in jeder Bergstation: schwarze fette Schrift, Haarlinien statt Karten.
+   Farbe nur mit Bedeutung: Rot = Notruf, Grün = frei / vor Ort, Gelb = Warnung (Wind, Pause),
+   Orange = Suchauftrag. Keine Verläufe, kein Leuchten, kein Pulsieren – Zustände wechseln hart.
+   Kommt nach staff.css und überschreibt dort nur, was für die Bergbahn anders aussieht. */
+
+.staff.tool {
+  --tl-board: #0c1320;
+  --tl-board-2: #151e2e;
+  --tl-board-line: #263247;
+  --tl-board-text: #f2f4f8;
+  --tl-board-muted: #9ba7ba;
+
+  --tl-ground: #ffffff;
+  --tl-ground-2: #f2f3f5;
+  --tl-line: #dde1e7;
+  --tl-ink: #0b0f17;
+  --tl-ink-2: #3d4655;
+  --tl-ink-3: #5b6474;
+
+  --tl-red: #d81f1f;
+  --tl-red-soft: #fdeaea;
+  --tl-green: #0b8450;
+  --tl-green-soft: #e4f3eb;
+  --tl-yellow: #ffc21a;
+  --tl-yellow-ink: #7a5200;
+  --tl-yellow-soft: #fff5d1;
+  --tl-orange: #e2560e;
+  --tl-orange-soft: #fdeee4;
+
+  --led-ok: #35d07f;
+  --led-sos: #ff4040;
+  --led-warn: #ffc21a;
+  --led-off: #5d6a80;
+
+  --tl-r: 8px;
+
+  display: flex;
+  flex-direction: column;
+  background: var(--tl-ground);
+  color: var(--tl-ink);
+  font-family: var(--font);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.staff.tool ::selection {
+  background: var(--tl-ink);
+  color: #fff;
+}
+
+.staff.tool .num {
+  font-variant-numeric: tabular-nums;
+}
+
+.staff.tool :focus-visible {
+  outline: 3px solid var(--tl-orange);
+  outline-offset: 2px;
+}
+
+/* ================================================================================
+   Tafel oben
+   ================================================================================ */
+.tl-board {
+  position: relative;
+  z-index: 30;
+  flex: none;
+  padding: calc(var(--safe-top) + 10px) 16px 12px;
+  background: var(--tl-board);
+  color: var(--tl-board-text);
+}
+
+.tl-board-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+}
+
+.tl-id {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  gap: 1px;
+}
+
+.tl-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  color: var(--tl-board-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tl-led {
+  flex: none;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--led-off);
+}
+
+.tl-board[data-state="free"] .tl-state .tl-led {
+  background: var(--led-ok);
+}
+
+.tl-board[data-state="break"] .tl-state .tl-led {
+  background: var(--led-warn);
+}
+
+.tl-board[data-state="busy"] .tl-state .tl-led {
+  background: var(--led-sos);
+}
+
+.tl-board[data-state="break"] .tl-state {
+  color: var(--led-warn);
+}
+
+.tl-station {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0;
+  color: var(--tl-board-text);
+  text-align: left;
+}
+
+.tl-station strong {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tl-station svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  align-self: center;
+  color: var(--tl-board-muted);
+  transform: rotate(90deg);
+}
+
+.tl-duty.is-single {
+  grid-template-columns: 1fr;
+}
+
+.tl-clock {
+  flex: none;
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+/* Menü-Knopf: Initiale auf der Tafel */
+.staff.tool .tl-board .avatar-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--tl-r);
+  background: var(--tl-board-2);
+  color: var(--tl-board-text);
+  box-shadow: inset 0 0 0 1px var(--tl-board-line);
+  font-weight: 800;
+}
+
+.staff.tool .menu {
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(12, 19, 32, 0.12), 0 18px 44px rgba(12, 19, 32, 0.24);
+}
+
+/* Drei Anzeigen: Notrufe · Kollegen frei · Böen. Getrennt durch Linien wie die Felder einer Anzeigetafel. */
+.tl-readouts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: var(--tl-r);
+  background: var(--tl-board-line);
+  box-shadow: 0 0 0 1px var(--tl-board-line);
+}
+
+.staff.tool:not(.on-lage) .tl-readouts,
+.staff.tool.is-map .tl-readouts {
+  display: none;
+}
+
+.tl-ro {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  min-width: 0;
+  min-height: 92px;
+  padding: 10px 12px 11px;
+  background: var(--tl-board-2);
+  color: var(--tl-board-text);
+  text-align: left;
+  transition: background var(--t-fast);
+}
+
+.tl-ro:active {
+  background: var(--tl-board-line);
+}
+
+.tl-ro-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--tl-board-muted);
+  white-space: nowrap;
+}
+
+.tl-ro-top span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tl-ro strong {
+  font-size: 2.1rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.tl-ro small {
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--tl-board-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tl-ro.is-ok .tl-led {
+  background: var(--led-ok);
+}
+
+.tl-ro.is-on .tl-led {
+  background: var(--led-sos);
+}
+
+.tl-ro.is-warn .tl-led {
+  background: var(--led-warn);
+}
+
+.tl-ro.is-alert strong {
+  color: var(--led-warn);
+}
+
+/* Notruf ohne Helfer: das ganze Feld wird rot – ohne Blinken */
+.tl-ro.is-sos {
+  background: var(--tl-red);
+}
+
+.tl-ro.is-sos .tl-led {
+  background: #fff;
+}
+
+.tl-ro.is-sos .tl-ro-top,
+.tl-ro.is-sos small {
+  color: #ffe1e1;
+}
+
+/* ================================================================================
+   Gerüst: Tafel · Inhalt · Knöpfe · Tab-Leiste (alles im Fluss, nichts schwebt)
+   ================================================================================ */
+.staff.tool .st-body {
+  position: relative;
+  inset: auto;
+  z-index: 10;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--tl-ground);
+}
+
+.staff.tool .st-body::before {
+  display: none;
+}
+
+.staff.tool .st-content {
+  flex: 1;
+  min-height: 0;
+  padding: 14px 16px 28px;
+  scroll-padding-top: 12px;
+}
+
+.staff.tool .st-pane {
+  animation: none;
+}
+
+.tl-duty {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--tl-line);
+  background: var(--tl-ground);
+}
+
+.tl-duty[hidden] {
+  display: none;
+}
+
+.tl-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 0 14px;
+  border-radius: var(--tl-r);
+  background: var(--tl-ground);
+  color: var(--tl-ink);
+  box-shadow: inset 0 0 0 2px var(--tl-ink);
+  font-size: 1rem;
+  font-weight: 750;
+  transition: background var(--t-fast), transform var(--t-fast) var(--ease);
+}
+
+.tl-btn:active {
+  transform: translateY(1px);
+  background: var(--tl-ground-2);
+}
+
+.tl-btn svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.tl-btn small {
+  font-size: 0.8125rem;
+  font-weight: 650;
+  opacity: 0.8;
+}
+
+.tl-btn-go {
+  background: var(--tl-ink);
+  color: #fff;
+  box-shadow: none;
+}
+
+.tl-btn-go:active {
+  background: var(--tl-ink-2);
+}
+
+/* Tab-Leiste: unten, dunkel wie die Tafel – rahmt den weißen Inhalt */
+.staff.tool .st-nav {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  z-index: 20;
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(var(--tabs), minmax(0, 1fr));
+  gap: 0;
+  width: auto;
+  margin: 0;
+  padding: 0 4px var(--safe-bottom, 0px);
+  border-radius: 0;
+  background: var(--tl-board);
+  box-shadow: none;
+}
+
+.staff.tool .st-nav .sheet-tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 62px;
+  padding: 6px 0 8px;
+  border-radius: 0;
+  background: none;
+  color: var(--tl-board-muted);
+  box-shadow: none;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.staff.tool .st-nav .sheet-tab svg {
+  width: 22px;
+  height: 22px;
+}
+
+.staff.tool .st-nav .sheet-tab[aria-selected="true"] {
+  background: none;
+  color: #fff;
+}
+
+/* aktiver Tab: Balken oben, wie ein eingerastetes Feld */
+.staff.tool .st-nav .sheet-tab[aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 22%;
+  right: 22%;
+  height: 3px;
+  border-radius: 0 0 2px 2px;
+  background: #fff;
+}
+
+.staff.tool .st-nav .sheet-tab-ink {
+  display: none;
+}
+
+.staff.tool .st-nav .sheet-badge {
+  position: absolute;
+  top: 8px;
+  left: calc(50% + 8px);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--led-sos);
+  box-shadow: 0 0 0 2px var(--tl-board);
+  animation: none;
+}
+
+/* ================================================================================
+   Überschriften und Knöpfe im weißen Teil
+   ================================================================================ */
+.staff.tool .ops-h {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 6px 0 8px;
+  padding: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: var(--tl-ink);
+}
+
+.staff.tool .ops-h::before,
+.staff.tool .ops-h::after {
+  display: none;
+}
+
+.staff.tool .ops-h .num {
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--tl-ink-3);
+  font-size: 1.05rem;
+  font-weight: 800;
+  box-shadow: none;
+}
+
+.staff.tool .ops-h .num.is-hot {
+  color: var(--tl-red);
+}
+
+* + .staff.tool .ops-h,
+.staff.tool * + .ops-h {
+  margin-top: 22px;
+}
+
+.staff.tool .ops-foot,
+.staff.tool .muted {
+  color: var(--tl-ink-3);
+}
+
+.staff.tool .btn {
+  min-height: 52px;
+  border-radius: var(--tl-r);
+  background: var(--tl-ink);
+  color: #fff;
+  box-shadow: none;
+  font-weight: 750;
+}
+
+.staff.tool .btn:hover {
+  background: var(--tl-ink-2);
+}
+
+.staff.tool .btn:active {
+  transform: translateY(1px);
+}
+
+.staff.tool .btn-big {
+  min-height: 60px;
+}
+
+.staff.tool .btn-small {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 0.9375rem;
+}
+
+.staff.tool .btn-danger {
+  background: var(--tl-red);
+}
+
+.staff.tool .btn-danger:hover {
+  background: #b81818;
+}
+
+.staff.tool .btn-sun {
+  background: var(--tl-ink);
+  color: #fff;
+  box-shadow: none;
+}
+
+.staff.tool .btn-quiet {
+  background: var(--tl-ground);
+  color: var(--tl-ink);
+  box-shadow: inset 0 0 0 2px var(--tl-line);
+}
+
+.staff.tool .btn-quiet:hover {
+  background: var(--tl-ground-2);
+}
+
+/* ================================================================================
+   Einsätze: eine Liste mit Haarlinien, jeder Einsatz mit den Alarmplan-Schritten 1-2-3
+   ================================================================================ */
+.staff.tool .ops-list {
+  display: grid;
+  gap: 0;
+  border-top: 1px solid var(--tl-line);
+}
+
+.staff.tool .ops-card {
+  --c: var(--tl-red);
+  position: relative;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-bottom: 1px solid var(--tl-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  animation: none;
+}
+
+.staff.tool .ops-card::before,
+.staff.tool .ops-card::after {
+  display: none;
+}
+
+.staff.tool .ops-card.is-onsite {
+  --c: var(--tl-green);
+}
+
+.staff.tool .ops-card.is-search {
+  --c: var(--tl-orange);
+}
+
+.staff.tool .ops-card-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  width: 100%;
+  min-height: 0;
+  padding: 14px 0 14px;
+  border-radius: 0;
+  background: none;
+  color: var(--tl-ink);
+  text-align: left;
+  box-shadow: none;
+}
+
+.staff.tool .ops-card-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.staff.tool .ops-card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--tl-ink-3);
+}
+
+.staff.tool .ops-card-top b {
+  padding: 2px 6px 1px;
+  border-radius: 3px;
+  background: var(--c);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.staff.tool .ops-card.is-onsite:not(.is-search) .ops-card-top b {
+  background: var(--tl-red);
+}
+
+.staff.tool .ops-mine {
+  padding: 2px 6px 1px;
+  border-radius: 3px;
+  background: var(--tl-ink);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.staff.tool .ops-card-text > strong {
+  overflow: hidden;
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.staff.tool .ops-card-status {
+  font-size: 0.9375rem;
+  font-weight: 550;
+  color: var(--tl-ink-2);
+}
+
+.staff.tool .ops-card.is-new .ops-card-status {
+  color: var(--tl-red);
+  font-weight: 750;
+}
+
+.staff.tool .ops-card-since {
+  display: flex;
+  align-items: center;
+  align-self: start;
+  gap: 2px;
+  margin-top: 16px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--tl-ink);
+}
+
+.staff.tool .ops-card-since svg {
+  width: 18px;
+  height: 18px;
+  color: var(--tl-ink-3);
+  transition: transform var(--t-fast) var(--ease);
+}
+
+.staff.tool .ops-card-head[aria-expanded="true"] .ops-card-since svg {
+  transform: rotate(90deg);
+}
+
+/* Die drei Schritte: Balken oben = Weg dorthin. Zwischen 1 und 2 füllt sich die Anfahrt. */
+.tl-steps {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tl-steps li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-top: 9px;
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--tl-ink-3);
+}
+
+.tl-steps li::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--tl-line);
+}
+
+.tl-steps li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tl-steps b {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--tl-line);
+  font-size: 0.6875rem;
+  font-weight: 800;
+}
+
+.tl-steps li.is-done {
+  color: var(--tl-ink-2);
+}
+
+.tl-steps li.is-done::before {
+  background: var(--c);
+}
+
+.tl-steps li.is-done b {
+  background: var(--c);
+  color: #fff;
+  box-shadow: none;
+}
+
+.tl-steps li.is-now {
+  color: var(--tl-ink);
+  font-weight: 750;
+}
+
+.tl-steps li.is-now b {
+  color: var(--c);
+  box-shadow: inset 0 0 0 2px var(--c);
+}
+
+.tl-step-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--c);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 1s linear;
+}
+
+/* Ruhe: keine offenen Einsätze */
+.staff.tool .ops-calm {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 2px 14px;
+  align-items: center;
+  margin: 0;
+  padding: 18px 0;
+  border: 0;
+  border-top: 1px solid var(--tl-line);
+  border-bottom: 1px solid var(--tl-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+}
+
+.staff.tool .ops-calm-icon {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  border-radius: 6px;
+  background: var(--tl-green);
+  color: #fff;
+  box-shadow: none;
+}
+
+.staff.tool .ops-calm-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.staff.tool .ops-calm strong,
+.staff.tool .ops-calm small {
+  justify-self: start;
+  text-align: left;
+}
+
+.staff.tool .ops-calm strong {
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.staff.tool .ops-calm small {
+  color: var(--tl-ink-2);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+/* ================================================================================
+   Einsatz aufgeklappt
+   ================================================================================ */
+.staff.tool .ops-detail {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 2px 0 18px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.staff.tool .ops-person,
+.staff.tool .ops-backup {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: var(--tl-ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.staff.tool .ops-person svg,
+.staff.tool .ops-backup svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  color: var(--tl-ink-3);
+}
+
+.staff.tool .ops-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.staff.tool .ops-actions-q {
+  margin: 0;
+  font-weight: 800;
+}
+
+.staff.tool .ops-outcome {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 14px;
+  border-radius: var(--tl-r);
+  background: var(--tl-ground);
+  color: var(--tl-ink);
+  box-shadow: inset 0 0 0 2px var(--tl-line);
+  text-align: left;
+}
+
+.staff.tool .ops-outcome:active {
+  box-shadow: inset 0 0 0 2px var(--tl-ink);
+}
+
+.staff.tool .ops-outcome span {
+  display: grid;
+  gap: 1px;
+}
+
+.staff.tool .ops-outcome small {
+  color: var(--tl-ink-3);
+}
+
+/* An den Chip senden: drei gleich große Felder */
+.staff.tool .ops-chip-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+
+.staff.tool .ops-chip-tool {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto;
+  align-content: start;
+  justify-items: start;
+  gap: 2px;
+  min-height: 84px;
+  padding: 10px 12px;
+  border-radius: var(--tl-r);
+  background: var(--tl-ground-2);
+  color: var(--tl-ink);
+  box-shadow: none;
+  text-align: left;
+}
+
+.staff.tool .ops-chip-tool:active {
+  background: var(--tl-line);
+}
+
+.staff.tool .ops-chip-tool > * {
+  grid-column: 1;
+  grid-row: auto;
+}
+
+.staff.tool .ops-chip-tool svg {
+  width: 22px;
+  height: 22px;
+  margin-bottom: 4px;
+}
+
+.staff.tool .ops-chip-tool small {
+  color: var(--tl-ink-3);
+  font-size: 0.75rem;
+  line-height: 1.3;
+}
+
+/* Fakten: zwei Spalten, Haarlinien */
+.staff.tool .ops-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--tl-line);
+  background: none;
+  box-shadow: none;
+}
+
+.staff.tool .ops-fact {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 1px 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--tl-line);
+  background: none;
+}
+
+.staff.tool .ops-fact svg {
+  grid-row: span 2;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  color: var(--tl-ink-3);
+}
+
+.staff.tool .ops-fact dt {
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--tl-ink-3);
+}
+
+.staff.tool .ops-fact dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+  font-size: 0.9375rem;
+}
+
+.staff.tool .ops-fact dd small {
+  color: var(--tl-ink-3);
+  font-weight: 550;
+}
+
+.staff.tool .ops-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+.staff.tool .ops-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--tl-r);
+  background: var(--tl-ground-2);
+  color: var(--tl-ink);
+  box-shadow: none;
+  font-weight: 700;
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.staff.tool .ops-tool svg {
+  width: 18px;
+  height: 18px;
+}
+
+.staff.tool .ops-tool.is-red {
+  background: var(--tl-red-soft);
+  color: var(--tl-red);
+}
+
+.staff.tool .ops-log-wrap {
+  margin: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.staff.tool .ops-log-wrap summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+/* ================================================================================
+   Notruf für Sie: besitzt den ganzen Bildschirm – rot, ohne Glas und Leuchten
+   ================================================================================ */
+.staff.tool .ops-incoming {
+  z-index: 3000;
+  display: flex;
+  padding: 0;
+  background: var(--tl-red);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  animation: none;
+}
+
+.staff.tool .ops-incoming[hidden] {
+  display: none;
+}
+
+.staff.tool .ops-incoming.is-search {
+  background: var(--tl-orange);
+}
+
+.staff.tool .inc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: calc(var(--safe-top) + 18px) 20px calc(var(--safe-bottom) + 20px);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #fff;
+  box-shadow: none;
+  animation: none;
+}
+
+.staff.tool .inc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.staff.tool .inc-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  background: none;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: none;
+}
+
+.staff.tool .inc-kicker i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: none;
+  animation: none;
+}
+
+.staff.tool .inc-mute {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--tl-r);
+  background: rgba(0, 0, 0, 0.16);
+  color: #fff;
+}
+
+.staff.tool .inc-id {
+  margin: 8px 0 0;
+  color: rgba(255, 255, 255, 0.82);
+  font-weight: 700;
+}
+
+.staff.tool .inc-title {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(2rem, 9vw, 2.8rem);
+  font-weight: 850;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+}
+
+.staff.tool .inc-person {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.staff.tool .inc-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 4px 0 0;
+  overflow: hidden;
+  border-radius: var(--tl-r);
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.staff.tool .inc-fact {
+  display: grid;
+  gap: 2px;
+  padding: 10px;
+  border: 0;
+  border-radius: 0;
+  background: rgba(0, 0, 0, 0.14);
+  box-shadow: none;
+}
+
+.staff.tool .inc-fact strong {
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.staff.tool .inc-fact small {
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.75rem;
+}
+
+.staff.tool .inc-timer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: auto;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.staff.tool .inc-timer p {
+  margin: 0;
+  color: #fff;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.staff.tool .inc-ring .ring-bg {
+  stroke: rgba(0, 0, 0, 0.2);
+}
+
+.staff.tool .inc-ring .ring-bar {
+  stroke: #fff;
+}
+
+.staff.tool .inc-count {
+  color: #fff;
+}
+
+.staff.tool .inc-accept {
+  background: #fff;
+  color: var(--tl-red);
+  box-shadow: none;
+  font-size: 1.2rem;
+  min-height: 68px;
+}
+
+.staff.tool .ops-incoming.is-search .inc-accept {
+  color: var(--tl-orange);
+}
+
+.staff.tool .inc-accept:hover {
+  background: #fff;
+}
+
+.staff.tool .inc-pass {
+  background: rgba(0, 0, 0, 0.18);
+  color: #fff;
+  box-shadow: none;
+}
+
+/* ================================================================================
+   Großer Bildschirm: Tafel über die ganze Breite, Inhalt mittig, Tab-Leiste oben
+   ================================================================================ */
+@media (min-width: 900px) {
+  .staff.tool {
+    --tl-w: min(820px, calc(100vw - 48px));
+  }
+
+  .staff.tool .tl-board {
+    padding-left: calc((100vw - var(--tl-w)) / 2);
+    padding-right: calc((100vw - var(--tl-w)) / 2);
+  }
+
+  .staff.tool .st-nav {
+    order: -1;
+    padding: 0 calc((100vw - var(--tl-w)) / 2);
+    border-top: 1px solid var(--tl-board-line);
+  }
+
+  .staff.tool .st-nav .sheet-tab {
+    flex-direction: row;
+    min-height: 52px;
+    font-size: 0.875rem;
+  }
+
+  .staff.tool .st-nav .sheet-tab[aria-selected="true"]::before {
+    top: auto;
+    bottom: 0;
+    border-radius: 2px 2px 0 0;
+  }
+
+  .staff.tool .st-content {
+    padding: 20px calc((100vw - var(--tl-w)) / 2) 40px;
+  }
+
+  .staff.tool .st-pane:not([hidden]) {
+    display: block;
+    max-width: none;
+  }
+
+  .staff.tool .tl-duty {
+    padding: 12px calc((100vw - var(--tl-w)) / 2);
+  }
+}
+
+/* ================================================================================
+   Umschalter (Mehr: Wetter · Suche · Protokoll, Team: Dienst/Pause, Lifte: Läuft/Stopp/Zu)
+   ================================================================================ */
+.tl-seg,
+.staff.tool .seg,
+.staff.tool .lc-seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  margin: 0 0 16px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--tl-ground-2);
+  box-shadow: none;
+}
+
+.tl-seg-btn,
+.staff.tool .seg-btn,
+.staff.tool .lc-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 7px;
+  background: none;
+  color: var(--tl-ink-2);
+  box-shadow: none;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tl-seg-btn[aria-selected="true"],
+.staff.tool .seg-btn[aria-pressed="true"],
+.staff.tool .lc-btn[aria-pressed="true"] {
+  background: var(--tl-ink);
+  color: #fff;
+  box-shadow: none;
+}
+
+.staff.tool .seg-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.staff.tool .seg-btn:disabled {
+  opacity: 0.45;
+}
+
+/* ================================================================================
+   Listen der anderen Seiten: Haarlinien statt Karten
+   ================================================================================ */
+.staff.tool .team-list,
+.staff.tool .tk-list,
+.staff.tool .rep-list,
+.staff.tool .lc-area {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.staff.tool .team-list,
+.staff.tool .tk-list,
+.staff.tool .rep-list {
+  border-top: 1px solid var(--tl-line);
+}
+
+/* --- Team --- */
+.staff.tool .team-me {
+  margin: 0 0 18px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.staff.tool .team-me-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.staff.tool .team-me .seg {
+  margin-bottom: 8px;
+}
+
+.staff.tool .team-hint {
+  margin: 0;
+  color: var(--tl-ink-3);
+  font-size: 0.875rem;
+}
+
+.staff.tool .team-sum {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin: 0 0 18px;
+  border-top: 1px solid var(--tl-line);
+  border-bottom: 1px solid var(--tl-line);
+}
+
+.staff.tool .team-sum-item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 12px 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--tl-ink-2);
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.staff.tool .team-sum-item + .team-sum-item {
+  padding-left: 12px;
+  border-left: 1px solid var(--tl-line);
+}
+
+.staff.tool .team-sum-item b,
+.staff.tool .team-sum-item .num {
+  color: var(--tl-ink);
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.staff.tool .team-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--tl-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.staff.tool .team-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 0;
+  background: none;
+  color: var(--tl-ink);
+  text-align: left;
+}
+
+.staff.tool .team-avatar {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--tl-ground-2);
+  color: var(--tl-ink);
+  box-shadow: none;
+  font-weight: 800;
+}
+
+.staff.tool .team-avatar.is-me {
+  background: var(--tl-ink);
+  color: #fff;
+}
+
+.staff.tool .team-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.staff.tool .team-text strong {
+  font-weight: 800;
+}
+
+.staff.tool .team-text small {
+  overflow: hidden;
+  color: var(--tl-ink-3);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Status wie auf der Tafel: Leuchtpunkt + Wort, ohne Pille */
+.staff.tool .team-state {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--tl-ink-2);
+  font-size: 0.8125rem;
+  font-weight: 750;
+}
+
+.staff.tool .team-state::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--tl-green);
+}
+
+.staff.tool .team-state.is-free {
+  color: var(--tl-green);
+}
+
+.staff.tool .team-state.is-busy {
+  color: var(--tl-red);
+}
+
+.staff.tool .team-state.is-busy::before {
+  background: var(--tl-red);
+}
+
+.staff.tool .team-state.is-break {
+  color: var(--tl-yellow-ink);
+}
+
+.staff.tool .team-state.is-break::before {
+  background: var(--tl-yellow);
+}
+
+.staff.tool .team-call {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--tl-r);
+  background: none;
+  color: var(--tl-ink);
+  box-shadow: inset 0 0 0 2px var(--tl-line);
+}
+
+.staff.tool .team-call svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* --- Meldungen (Was passiert) --- */
+.staff.tool .tk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.staff.tool .tk-head .ops-h {
+  margin: 0;
+}
+
+.staff.tool .tk-filters {
+  display: flex;
+  gap: 6px;
+  margin: 0 -16px 12px;
+  padding: 0 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.staff.tool .tk-filter {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 7px;
+  background: var(--tl-ground-2);
+  color: var(--tl-ink-2);
+  box-shadow: none;
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+
+.staff.tool .tk-filter[aria-pressed="true"] {
+  background: var(--tl-ink);
+  color: #fff;
+}
+
+.staff.tool .tk-item {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--tl-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.staff.tool .tk-row {
+  display: grid;
+  grid-template-columns: 44px 28px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 0;
+  background: none;
+  color: var(--tl-ink);
+  text-align: left;
+}
+
+.staff.tool .tk-time {
+  padding-top: 2px;
+  color: var(--tl-ink-3);
+  font-size: 0.875rem;
+  font-weight: 750;
+}
+
+.staff.tool .tk-ico {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--tl-ground-2);
+  color: var(--tl-ink-2);
+  box-shadow: none;
+}
+
+.staff.tool .tk-ico svg {
+  width: 16px;
+  height: 16px;
+}
+
+.staff.tool .tk-ico.is-alarm {
+  background: var(--tl-red-soft);
+  color: var(--tl-red);
+}
+
+.staff.tool .tk-ico.is-search {
+  background: var(--tl-orange-soft);
+  color: var(--tl-orange);
+}
+
+.staff.tool .tk-ico.is-lift-hold,
+.staff.tool .tk-ico.is-msg-danger,
+.staff.tool .tk-ico.is-msg-closed,
+.staff.tool .tk-ico.is-msg-blast {
+  background: var(--tl-yellow-soft);
+  color: var(--tl-yellow-ink);
+}
+
+.staff.tool .tk-ico.is-lift-open,
+.staff.tool .tk-ico.is-msg-open {
+  background: var(--tl-green-soft);
+  color: var(--tl-green);
+}
+
+.staff.tool .tk-text {
+  display: grid;
+  gap: 2px;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+.staff.tool .tk-text small {
+  color: var(--tl-ink-3);
+  font-size: 0.8125rem;
+}
+
+.staff.tool .tk-more {
+  min-height: 48px;
+  width: 100%;
+  margin-top: 4px;
+  color: var(--tl-ink);
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.staff.tool .tk-compose {
+  margin: 0 0 16px;
+  padding: 0 0 16px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--tl-line);
+  background: none;
+  box-shadow: none;
+}
+
+.staff.tool .tk-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.staff.tool .tk-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 7px;
+  background: var(--tl-ground-2);
+  color: var(--tl-ink);
+  box-shadow: none;
+  font-weight: 700;
+}
+
+.staff.tool .tk-tag svg {
+  width: 18px;
+  height: 18px;
+}
+
+.staff.tool .tk-tag[aria-pressed="true"] {
+  background: var(--tl-ink);
+  color: #fff;
+}
+
+.staff.tool .tk-input,
+.staff.tool .ops-filter-input,
+.staff.tool .rep-note-input,
+.staff.tool .chip-search input {
+  min-height: 52px;
+  border-radius: var(--tl-r);
+  background: var(--tl-ground);
+  box-shadow: inset 0 0 0 2px var(--tl-line);
+  color: var(--tl-ink);
+}
+
+.staff.tool .tk-input:focus,
+.staff.tool .ops-filter-input:focus,
+.staff.tool .rep-note-input:focus {
+  box-shadow: inset 0 0 0 2px var(--tl-ink);
+  outline: none;
+}
+
+/* --- Lifte --- */
+.staff.tool .lc-wind {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--tl-ink);
+}
+
+.staff.tool .lc-wind > svg {
+  width: 26px;
+  height: 26px;
+  color: var(--tl-ink-2);
+}
+
+.staff.tool .lc-wind strong {
+  font-weight: 800;
+}
+
+.staff.tool .lc-wind small {
+  color: var(--tl-ink-3);
+}
+
+.staff.tool .lc-wind.is-warn {
+  margin: 0 -16px 14px;
+  padding: 12px 16px;
+  background: var(--tl-yellow);
+  color: var(--tl-ink);
+}
+
+.staff.tool .lc-wind.is-warn > svg,
+.staff.tool .lc-wind.is-warn small {
+  color: var(--tl-ink);
+}
+
+.staff.tool .ops-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin: 0 0 10px;
+  border-top: 1px solid var(--tl-line);
+  border-bottom: 1px solid var(--tl-line);
+}
+
+.staff.tool .ops-stat {
+  display: grid;
+  gap: 0;
+  padding: 10px 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.staff.tool .ops-stat + .ops-stat {
+  padding-left: 12px;
+  border-left: 1px solid var(--tl-line);
+}
+
+.staff.tool .ops-stat strong {
+  color: var(--tl-ink);
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.staff.tool .ops-stat small {
+  color: var(--tl-ink-3);
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.staff.tool .ops-stat.is-warn strong {
+  color: var(--tl-yellow-ink);
+}
+
+.staff.tool .lc-area {
+  border-top: 1px solid var(--tl-line);
+}
+
+.staff.tool .lc-area .ops-h {
+  margin: 22px 0 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--tl-line);
+}
+
+.staff.tool .lc-area:first-child .ops-h {
+  margin-top: 16px;
+}
+
+.staff.tool .lc-area {
+  border-top: 0;
+}
+
+.staff.tool .lc-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 12px;
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 1px solid var(--tl-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.staff.tool .lc-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  background: var(--tl-ground-2);
+  color: var(--tl-ink);
+  box-shadow: none;
+}
+
+.staff.tool .lc-code {
+  color: inherit;
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+
+.staff.tool .lc-row.is-hold .lc-icon {
+  background: var(--tl-yellow);
+}
+
+.staff.tool .lc-row.is-closed .lc-icon {
+  background: var(--tl-ink);
+  color: #fff;
+}
+
+.staff.tool .lc-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.staff.tool .lc-text strong {
+  font-weight: 800;
+}
+
+.staff.tool .lc-text small {
+  color: var(--tl-ink-3);
+  font-size: 0.8125rem;
+}
+
+.staff.tool .lc-seg {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.staff.tool .lc-btn.is-open[aria-pressed="true"] {
+  background: var(--tl-green);
+}
+
+.staff.tool .lc-btn.is-hold[aria-pressed="true"] {
+  background: var(--tl-yellow);
+  color: var(--tl-ink);
+}
+
+.staff.tool .lc-reasons {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.staff.tool .lc-reasons small {
+  flex-basis: 100%;
+  color: var(--tl-ink-3);
+}
+
+.staff.tool .choice {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 7px;
+  background: var(--tl-ground-2);
+  color: var(--tl-ink);
+  box-shadow: none;
+  font-weight: 700;
+}
+
+/* --- Wetter & Lawinen --- */
+.staff.tool .wxc {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--tl-ink);
+}
+
+.staff.tool .wxc-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 0 14px;
+}
+
+.staff.tool .wxc-cond {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
+  background: var(--tl-board);
+  color: #fff;
+  box-shadow: none;
+}
+
+.staff.tool .wxc-temps {
+  display: flex;
+  gap: 24px;
+}
+
+.staff.tool .wxc-temps strong {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.staff.tool .wxc-temps small {
+  display: block;
+  margin-top: 2px;
+  color: var(--tl-ink-3);
+  font-size: 0.8125rem;
+}
+
+.staff.tool .wxc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  border-top: 1px solid var(--tl-line);
+  border-bottom: 1px solid var(--tl-line);
+}
+
+.staff.tool .wxc-tile {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 12px 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.staff.tool .wxc-tile + .wxc-tile {
+  padding-left: 12px;
+  border-left: 1px solid var(--tl-line);
+}
+
+.staff.tool .wxc-tile small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--tl-ink-3);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.staff.tool .wxc-tile small svg {
+  width: 14px;
+  height: 14px;
+}
+
+.staff.tool .wxc-tile strong {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.staff.tool .wxc-tile strong em {
+  font-style: normal;
+  font-size: 0.8125rem;
+  color: var(--tl-ink-3);
+}
+
+.staff.tool .wxc-tile span {
+  color: var(--tl-ink-3);
+  font-size: 0.75rem;
+}
+
+.staff.tool .wxc-tile.is-warn strong {
+  color: var(--tl-yellow-ink);
+}
+
+.staff.tool .wxc-warn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 12px;
+  border-radius: var(--tl-r);
+  background: var(--tl-yellow);
+  color: var(--tl-ink);
+  font-weight: 700;
+}
+
+.staff.tool .wxc-aval {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--tl-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.staff.tool .wxc-aval-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
+  background: var(--tl-ground-2);
+  color: var(--tl-ink);
+  box-shadow: none;
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.staff.tool .wxc-aval-text {
+  display: grid;
+  gap: 2px;
+}
+
+.staff.tool .wxc-aval-text strong {
+  font-weight: 800;
+}
+
+.staff.tool .wxc-aval-text small {
+  color: var(--tl-ink-3);
+  font-size: 0.8125rem;
+}
+
+/* --- Protokoll --- */
+.staff.tool .rep-shift-wrap {
+  margin: 0 0 6px;
+}
+
+.staff.tool .rep-shift {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  border-top: 1px solid var(--tl-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.staff.tool .rep-shift > div {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--tl-line);
+  background: none;
+}
+
+.staff.tool .rep-shift > div:nth-child(even) {
+  padding-left: 12px;
+  border-left: 1px solid var(--tl-line);
+}
+
+.staff.tool .rep-shift dt {
+  color: var(--tl-ink-3);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.staff.tool .rep-shift dd {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.staff.tool .rep {
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--tl-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.staff.tool .rep > summary {
+  padding: 12px 0;
+}
+
+.staff.tool .rep-time {
+  font-weight: 800;
+}
+
+.staff.tool .tag {
+  border-radius: 3px;
+  font-weight: 750;
+}
+
+.staff.tool .rep-pdf {
+  margin-top: 18px;
+}
+
+/* ================================================================================
+   Menü (liegt in der Tafel, ist aber hell)
+   ================================================================================ */
+.staff.tool .menu {
+  border-radius: 12px;
+  background: var(--tl-ground);
+  color: var(--tl-ink);
+}
+
+.staff.tool .menu-who strong {
+  color: var(--tl-ink);
+  font-weight: 800;
+}
+
+.staff.tool .menu-who small {
+  color: var(--tl-ink-3);
+}
+
+.staff.tool .menu-item {
+  border-radius: 7px;
+  color: var(--tl-ink);
+  font-weight: 650;
+}
+
+.staff.tool .menu-item:hover {
+  background: var(--tl-ground-2);
+}
+
+.staff.tool .menu-item svg {
+  color: var(--tl-ink-2);
+}
+
+.staff.tool .menu-duty {
+  border-radius: 10px;
+  background: var(--tl-ground-2);
+}
+
+/* ================================================================================
+   Schichtbeginn / Station wechseln: die Tafel im Vollbild – flach, ohne Pistenlinien
+   ================================================================================ */
+.staff.tool .ss {
+  background: var(--tl-board);
+  color: var(--tl-board-text);
+}
+
+.staff.tool .ss-lead,
+.staff.tool .ss-h {
+  color: var(--tl-board-muted);
+}
+
+.staff.tool .ss-chip {
+  border-radius: var(--tl-r);
+  background: var(--tl-board-2);
+  box-shadow: inset 0 0 0 1px var(--tl-board-line);
+  color: var(--tl-board-text);
+}
+
+.staff.tool .ss-chip:active {
+  transform: translateY(1px);
+}
+
+.staff.tool .ss-chip[aria-pressed="true"] {
+  background: #fff;
+  color: var(--tl-ink);
+  box-shadow: none;
+}
+
+.staff.tool .ss-chip[aria-pressed="true"] small {
+  color: var(--tl-ink-3);
+}
+
+.staff.tool .ss-search {
+  border-radius: var(--tl-r);
+}
+
+.staff.tool .ss-close,
+.staff.tool .ss-logout {
+  border-radius: var(--tl-r);
+  background: var(--tl-board-2);
+  box-shadow: inset 0 0 0 1px var(--tl-board-line);
+}
+
+.staff.tool .ss-foot {
+  border-top: 1px solid var(--tl-board-line);
+}
+
+.staff.tool .ss .btn-big.ss-go {
+  background: var(--tl-green);
+  color: #fff;
+  box-shadow: none;
+}
+
+/* ================================================================================
+   Karte im Vollbild: Einsatz-Leiste und Knöpfe im selben Werkzeug-Look
+   ================================================================================ */
+.staff.tool .mission-bar {
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(12, 19, 32, 0.14), 0 14px 34px rgba(12, 19, 32, 0.22);
+}
+
+.staff.tool .mission-icon {
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.staff.tool .mission-btn {
+  border-radius: var(--tl-r);
+}
+
+.staff.tool .map-controls .icon-btn {
+  border-radius: var(--tl-r);
+}
+
+/* ##################################################################################
+   NEUER LOOK (9.11. nachmittags, Nutzer-Wunsch):
+   grauer Grund, weiße Flächen, blauer Kopf mit den Pistenlinien wie beim Gast,
+   Schrift Barlow (an Straßenschildern orientiert, bei Sonne gut lesbar, OFL, selbst gehostet).
+   Regel: GEWÖLBT = antippbar (Schatten unten, heller Rand oben, sinkt beim Drücken ein).
+          FLACH   = nur Info. Nie Blau auf Blau: im blauen Kopf liegen weiße Felder.
+   Farben: Blau = Marke/Kopf, Orange = Aktion, Rot = Notruf, Grün = frei/läuft, Gelb = Warnung.
+   ################################################################################## */
+
+@font-face {
+  font-family: "Barlow";
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../assets/fonts/barlow-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Barlow";
+  font-weight: 500;
+  font-display: swap;
+  src: url("../../assets/fonts/barlow-latin-500-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Barlow";
+  font-weight: 600;
+  font-display: swap;
+  src: url("../../assets/fonts/barlow-latin-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Barlow";
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../assets/fonts/barlow-latin-700-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Barlow";
+  font-weight: 800;
+  font-display: swap;
+  src: url("../../assets/fonts/barlow-latin-800-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Barlow Semi Condensed";
+  font-weight: 600;
+  font-display: swap;
+  src: url("../../assets/fonts/barlow-semi-condensed-latin-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Barlow Semi Condensed";
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../assets/fonts/barlow-semi-condensed-latin-700-normal.woff2") format("woff2");
+}
+
+.staff.tool {
+  --font: "Barlow", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-cond: "Barlow Semi Condensed", "Barlow", "Arial Narrow", sans-serif;
+
+  --tl-board: #0b1226;
+  --tl-board-2: #1b2c5e;
+  --tl-board-line: rgba(255, 255, 255, 0.14);
+  --tl-board-text: #ffffff;
+  --tl-board-muted: #b6c2dd;
+
+  --tl-ground: #e6e9ee;
+  --tl-ground-2: #f1f3f6;
+  --tl-surface: #ffffff;
+  --tl-line: #e2e6ec;
+  --tl-ink: #10182b;
+  --tl-ink-2: #39435a;
+  --tl-ink-3: #5d6679;
+
+  --tl-blue: #1d4fb8;
+  --tl-blue-soft: #e5edfb;
+  --tl-orange: #e5450d;
+  --tl-orange-2: #c4370a;
+  --tl-orange-soft: #fdece4;
+
+  --tl-r: 12px;
+  --tl-card-r: 16px;
+
+  /* gewölbt: heller Rand oben, Kante unten, weicher Schatten */
+  --dome: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(16, 24, 43, 0.06),
+    0 1px 0 rgba(16, 24, 43, 0.1), 0 3px 0 #c8ced8, 0 6px 14px rgba(16, 24, 43, 0.12);
+  --dome-down: inset 0 2px 4px rgba(16, 24, 43, 0.14), 0 1px 0 #c8ced8;
+  --dome-fill: linear-gradient(180deg, #ffffff 0%, #f2f4f7 100%);
+
+  font-family: var(--font);
+  background: var(--tl-ground);
+}
+
+.staff.tool .tl-station strong,
+.staff.tool .tl-clock,
+.staff.tool .tl-ro strong,
+.staff.tool .ops-h,
+.st-hello h1,
+.wxp-hero-temp {
+  font-family: var(--font-cond);
+}
+
+/* --- Kopf: Nachtblau mit Pistenlinien (wie Gast) ---------------------------------- */
+.staff.tool .tl-board {
+  padding-bottom: 14px;
+  background: url("../../assets/images/piste-lines.svg") right -40px top -40px / 260px no-repeat,
+    linear-gradient(135deg, var(--tl-board) 0%, var(--tl-board-2) 100%);
+}
+
+.staff.tool .tl-station strong {
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.staff.tool .tl-clock {
+  font-size: 2.1rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.staff.tool .tl-board .avatar-btn {
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffffff, #e9edf4);
+  color: var(--tl-ink);
+  box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, 0.35), 0 4px 10px rgba(0, 0, 0, 0.25);
+}
+
+/* Der Balken mit den drei wichtigsten Infos ist IMMER da (außer auf der Karte) */
+.staff.tool:not(.on-lage) .tl-readouts {
+  display: grid;
+}
+
+.staff.tool.is-map .tl-readouts {
+  display: none;
+}
+
+.staff.tool .tl-readouts {
+  gap: 8px;
+  margin-top: 12px;
+  overflow: visible;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* Weiße, gewölbte Felder im blauen Kopf: antippbar → Tab */
+.staff.tool .tl-ro {
+  min-height: 84px;
+  padding: 9px 10px 10px;
+  border-radius: var(--tl-r);
+  background: var(--dome-fill);
+  color: var(--tl-ink);
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 rgba(0, 0, 0, 0.32), 0 8px 16px rgba(0, 0, 0, 0.22);
+  transition: transform 90ms var(--ease), box-shadow 90ms var(--ease);
+}
+
+.staff.tool .tl-ro:active {
+  transform: translateY(3px);
+  background: var(--dome-fill);
+  box-shadow: inset 0 2px 4px rgba(16, 24, 43, 0.18), 0 0 0 rgba(0, 0, 0, 0);
+}
+
+.staff.tool .tl-ro-top {
+  color: var(--tl-ink-3);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.staff.tool .tl-ro-top svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+  color: var(--tl-orange);
+}
+
+.staff.tool .tl-ro strong {
+  font-size: 2.15rem;
+  font-weight: 700;
+}
+
+.staff.tool .tl-ro small {
+  color: var(--tl-ink-3);
+  font-weight: 600;
+}
+
+.staff.tool .tl-ro.is-on .tl-led {
+  background: var(--tl-orange);
+}
+
+.staff.tool .tl-ro.is-alert strong {
+  color: #a86a00;
+}
+
+.staff.tool .tl-ro.is-sos {
+  background: linear-gradient(180deg, #ef3434 0%, #cf1b1b 100%);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 3px 0 #8f0f0f, 0 8px 16px rgba(0, 0, 0, 0.25);
+}
+
+.staff.tool .tl-ro.is-sos .tl-ro-top,
+.staff.tool .tl-ro.is-sos small,
+.staff.tool .tl-ro.is-sos .tl-ro-top svg {
+  color: #ffe3e3;
+}
+
+/* --- Grund und weiße Flächen ------------------------------------------------------ */
+.staff.tool .st-body {
+  background: var(--tl-ground);
+}
+
+.staff.tool .st-content {
+  padding: 14px 12px 28px;
+}
+
+.staff.tool .st-sec,
+.staff.tool .st-hello,
+.staff.tool .wxp-card,
+.staff.tool .lc-area,
+.staff.tool .ops-list,
+.staff.tool .tk-list,
+.staff.tool .rep-list,
+.staff.tool .st-pane-alarms .team-list {
+  padding: 4px 14px;
+  border: 1px solid #d9dee6;
+  border-radius: var(--tl-card-r);
+  background: var(--tl-surface);
+  box-shadow: 0 1px 2px rgba(16, 24, 43, 0.05);
+}
+
+.staff.tool .st-sec,
+.staff.tool .wxp-card {
+  padding: 14px;
+}
+
+.staff.tool .st-sec + .st-sec,
+.staff.tool .st-hello + .st-sec,
+.staff.tool * + .wxp-card,
+.staff.tool .lc-area + .lc-area {
+  margin-top: 12px;
+}
+
+.staff.tool .st-sec > .ops-h:first-child,
+.staff.tool .wxp-card > .ops-h:first-child {
+  margin-top: 0;
+}
+
+.staff.tool .ops-list > :last-child,
+.staff.tool .tk-list > :last-child,
+.staff.tool .lc-area > :last-child,
+.staff.tool .team-list > :last-child {
+  border-bottom: 0;
+}
+
+.staff.tool .ops-list,
+.staff.tool .tk-list,
+.staff.tool .team-list {
+  border-top: 1px solid #d9dee6;
+}
+
+.staff.tool .st-sec .team-list {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.staff.tool .ops-h {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.staff.tool .ops-h .num {
+  font-family: var(--font);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--tl-ink-3);
+}
+
+/* --- Gewölbte Knöpfe (alles, was etwas tut) -------------------------------------- */
+.staff.tool .tl-btn,
+.staff.tool .btn-quiet,
+.staff.tool .choice,
+.staff.tool .tk-more,
+.staff.tool .tk-sort,
+.staff.tool .team-call {
+  border: 1px solid #cdd3dc;
+  background: var(--dome-fill);
+  color: var(--tl-ink);
+  box-shadow: var(--dome);
+  transition: transform 90ms var(--ease), box-shadow 90ms var(--ease);
+}
+
+.staff.tool .tl-btn:active,
+.staff.tool .btn-quiet:active,
+.staff.tool .choice:active,
+.staff.tool .tk-more:active,
+.staff.tool .team-call:active {
+  transform: translateY(3px);
+  background: var(--tl-ground-2);
+  box-shadow: var(--dome-down);
+}
+
+.staff.tool .tl-btn {
+  border-radius: var(--tl-r);
+  font-weight: 700;
+}
+
+.staff.tool .btn {
+  border-radius: var(--tl-r);
+  background: linear-gradient(180deg, #24345f 0%, #10182b 100%);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 3px 0 #050912, 0 6px 14px rgba(16, 24, 43, 0.22);
+  font-weight: 700;
+  transition: transform 90ms var(--ease), box-shadow 90ms var(--ease);
+}
+
+.staff.tool .btn:hover {
+  background: linear-gradient(180deg, #2b3d6d 0%, #141e35 100%);
+}
+
+.staff.tool .btn:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35), 0 0 0 #050912;
+}
+
+/* Aktion = Orange */
+.staff.tool .btn-sun,
+.staff.tool .tl-btn-go,
+.staff.tool .ss .btn-big.ss-go {
+  border: 0;
+  background: linear-gradient(180deg, #f5642c 0%, var(--tl-orange) 55%, var(--tl-orange-2) 100%);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 3px 0 #8d2806, 0 6px 14px rgba(196, 55, 10, 0.3);
+}
+
+.staff.tool .btn-sun:hover {
+  background: linear-gradient(180deg, #f76f3a 0%, #e9501a 55%, #cb3c0d 100%);
+}
+
+.staff.tool .btn-sun:active,
+.staff.tool .tl-btn-go:active,
+.staff.tool .ss .btn-big.ss-go:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25), 0 0 0 #8d2806;
+}
+
+/* Notruf = Rot */
+.staff.tool .btn-danger {
+  background: linear-gradient(180deg, #ef3434 0%, #d81f1f 55%, #b81414 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 3px 0 #7d0b0b, 0 6px 14px rgba(184, 20, 20, 0.3);
+}
+
+.staff.tool .btn-danger:hover {
+  background: linear-gradient(180deg, #f24444 0%, #dd2828 55%, #be1818 100%);
+}
+
+.staff.tool .btn-quiet {
+  color: var(--tl-ink);
+}
+
+.staff.tool .btn-quiet:hover {
+  background: linear-gradient(180deg, #ffffff 0%, #eceff3 100%);
+}
+
+.staff.tool .choice {
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+/* Umschalter: Rinne flach, Knöpfe darin gewölbt, gewählter sitzt eingedrückt und farbig */
+.staff.tool .seg,
+.staff.tool .lc-seg,
+.tl-seg {
+  padding: 5px;
+  border-radius: 14px;
+  background: #dfe3e9;
+  box-shadow: inset 0 1px 2px rgba(16, 24, 43, 0.12);
+}
+
+.staff.tool .seg-btn,
+.staff.tool .lc-btn,
+.tl-seg-btn {
+  border-radius: 10px;
+  background: var(--dome-fill);
+  color: var(--tl-ink-2);
+  box-shadow: inset 0 1px 0 #fff, 0 1px 0 rgba(16, 24, 43, 0.12), 0 2px 0 #c3c9d3;
+  transition: transform 90ms var(--ease), box-shadow 90ms var(--ease);
+}
+
+.staff.tool .seg-btn:active,
+.staff.tool .lc-btn:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 3px rgba(16, 24, 43, 0.18);
+}
+
+.staff.tool .seg-btn[aria-pressed="true"],
+.staff.tool .lc-btn[aria-pressed="true"],
+.tl-seg-btn[aria-selected="true"] {
+  transform: translateY(1px);
+  background: var(--tl-ink);
+  color: #fff;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+
+.staff.tool .lc-btn.is-open[aria-pressed="true"] {
+  background: var(--tl-green);
+}
+
+.staff.tool .lc-btn.is-hold[aria-pressed="true"] {
+  background: var(--tl-yellow);
+  color: var(--tl-ink);
+  box-shadow: inset 0 2px 4px rgba(122, 82, 0, 0.3);
+}
+
+.staff.tool .lc-btn.is-closed[aria-pressed="true"] {
+  background: var(--tl-red);
+}
+
+/* Filter-Chips (Infos) und Stichwörter (Meldung schreiben): klein gewölbt */
+.staff.tool .tk-filter,
+.staff.tool .tk-tag {
+  border: 1px solid #cdd3dc;
+  border-radius: 10px;
+  background: var(--dome-fill);
+  color: var(--tl-ink-2);
+  box-shadow: inset 0 1px 0 #fff, 0 2px 0 #c8ced8;
+  transition: transform 90ms var(--ease), box-shadow 90ms var(--ease);
+}
+
+.staff.tool .tk-filter[aria-pressed="true"],
+.staff.tool .tk-tag[aria-pressed="true"] {
+  transform: translateY(2px);
+  border-color: var(--tl-ink);
+  background: var(--tl-ink);
+  color: #fff;
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.35);
+}
+
+.staff.tool .tk-filter .num {
+  margin-left: 6px;
+  opacity: 0.7;
+}
+
+/* Anrufen: runder gewölbter Knopf */
+.staff.tool .team-call {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  color: var(--tl-green);
+}
+
+/* --- Tab-Leiste: weiß, aktiver Tab orange ------------------------------------------ */
+.staff.tool .st-nav {
+  border-top: 1px solid #d3d8e0;
+  background: var(--tl-surface);
+  box-shadow: 0 -4px 14px rgba(16, 24, 43, 0.06);
+}
+
+.staff.tool .st-nav .sheet-tab {
+  color: var(--tl-ink-3);
+  font-weight: 700;
+}
+
+.staff.tool .st-nav .sheet-tab[aria-selected="true"] {
+  color: var(--tl-orange);
+}
+
+.staff.tool .st-nav .sheet-tab[aria-selected="true"]::before {
+  left: 26%;
+  right: 26%;
+  height: 4px;
+  background: var(--tl-orange);
+}
+
+.staff.tool .st-nav .sheet-badge {
+  box-shadow: 0 0 0 2px var(--tl-surface);
+}
+
+.staff.tool .tl-duty {
+  border-top: 1px solid #d3d8e0;
+  background: var(--tl-ground);
+}
+
+/* --- Schichtbeginn: blau mit Pistenlinien --------------------------------------- */
+.staff.tool .ss {
+  background: url("../../assets/images/piste-lines.svg") right -60px top -20px / 320px no-repeat,
+    linear-gradient(160deg, var(--tl-board) 0%, var(--tl-board-2) 100%);
+}
+
+.staff.tool .ss-logo {
+  display: block;
+  width: 40px;
+  height: 40px;
+}
+
+.staff.tool .ss-chip {
+  border-radius: var(--tl-r);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+.staff.tool .ss-chip[aria-pressed="true"] {
+  transform: translateY(2px);
+  background: #fff;
+  box-shadow: inset 0 2px 3px rgba(16, 24, 43, 0.2);
+}
+
+/* ================================================================================
+   Start
+   ================================================================================ */
+.st-hello {
+  padding: 16px 14px 14px !important;
+}
+
+.st-hello h1 {
+  margin: 0;
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--tl-ink);
+}
+
+.st-hours {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 8px 0 0;
+  color: var(--tl-ink-2);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.st-hours span + span::before {
+  content: "·";
+  margin-right: 10px;
+  color: var(--tl-ink-3);
+}
+
+.st-hours b {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--tl-blue-soft);
+  color: var(--tl-blue);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.st-time {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0 0 14px;
+}
+
+.st-time > div {
+  display: grid;
+  gap: 2px;
+  padding: 2px 10px;
+  border-left: 1px solid var(--tl-line);
+}
+
+.st-time > div:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.st-time dt {
+  color: var(--tl-ink-3);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.st-time dd {
+  margin: 0;
+  font-family: var(--font-cond);
+  font-size: 1.65rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--tl-ink);
+  white-space: nowrap;
+}
+
+.st-sec > .tl-btn {
+  width: 100%;
+}
+
+.st-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--tl-orange-soft);
+  color: #8d2806;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.st-startup {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--tl-line);
+}
+
+.st-startup li {
+  display: grid;
+  grid-template-columns: 3.1rem 2.75rem minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--tl-line);
+}
+
+.st-startup li:last-child {
+  border-bottom: 0;
+}
+
+.st-startup-time {
+  color: var(--tl-ink-3);
+  font-weight: 700;
+}
+
+.st-startup-code {
+  display: grid;
+  place-items: center;
+  min-height: 30px;
+  padding: 0 4px;
+  border-radius: 7px;
+  background: var(--tl-ground-2);
+  color: var(--tl-ink);
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+
+.st-startup-code svg {
+  width: 18px;
+  height: 18px;
+}
+
+.st-startup-text {
+  display: grid;
+  min-width: 0;
+}
+
+.st-startup-text strong {
+  overflow: hidden;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.st-startup-text small {
+  color: var(--tl-ink-3);
+  font-size: 0.8125rem;
+}
+
+/* ================================================================================
+   Infos: Suche + Sortierung
+   ================================================================================ */
+.tk-tools {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.tk-search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.tk-search-wrap > svg {
+  position: absolute;
+  top: 50%;
+  left: 13px;
+  width: 18px;
+  height: 18px;
+  color: var(--tl-ink-3);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.staff.tool .tk-search {
+  width: 100%;
+  min-height: 48px;
+  padding-left: 40px;
+  border: 1px solid #cdd3dc;
+  border-radius: var(--tl-r);
+  background: var(--tl-surface);
+  box-shadow: inset 0 1px 2px rgba(16, 24, 43, 0.08);
+}
+
+.staff.tool .tk-sort {
+  flex: none;
+  max-width: 44%;
+  min-height: 48px;
+  padding: 0 34px 0 12px;
+  border-radius: var(--tl-r);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  -webkit-appearance: none;
+  appearance: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%2310182b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 10px center / 16px no-repeat, var(--dome-fill);
+}
+
+.tk-group {
+  padding: 12px 0 4px;
+  border-bottom: 1px solid var(--tl-line);
+  color: var(--tl-ink-3);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ================================================================================
+   Lifte: gezeichnete Lift-Bilder + Wind je Lift
+   ================================================================================ */
+.lc-areas {
+  display: grid;
+}
+
+.staff.tool .lc-row {
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+}
+
+.lc-art {
+  position: relative;
+  display: block;
+  width: 64px;
+  height: 48px;
+}
+
+.lc-art > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.staff.tool .lc-art .lc-code {
+  position: absolute;
+  left: -2px;
+  bottom: -4px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--tl-ink);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.staff.tool .lc-row.is-hold .lc-art .lc-code {
+  background: var(--tl-yellow);
+  color: var(--tl-ink);
+}
+
+.staff.tool .lc-row.is-closed .lc-art {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+
+.lc-wind-val {
+  display: grid;
+  justify-items: center;
+  min-width: 48px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  background: var(--tl-ground-2);
+  color: var(--tl-ink-2);
+  line-height: 1.05;
+}
+
+.lc-wind-val b {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.lc-wind-val small {
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.lc-wind-val.is-warn {
+  background: var(--tl-yellow-soft);
+  color: var(--tl-yellow-ink);
+}
+
+.lc-wind-val.is-stop {
+  background: var(--tl-red-soft);
+  color: var(--tl-red);
+}
+
+/* Wind je Lift auf der Karte: Pfeil (wohin) + Böe. Ruhige Lifte erst nah, Warnungen immer. */
+.mk-wind {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 2px;
+  width: auto !important;
+  height: auto !important;
+  padding: 2px 6px 2px 3px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--tl-ink, #10182b);
+  box-shadow: 0 1px 2px rgba(16, 24, 43, 0.25), 0 3px 8px rgba(16, 24, 43, 0.18);
+  font: 700 12px/1 "Barlow", -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translate(-50%, -140%);
+}
+
+.mk-wind-arrow {
+  width: 14px;
+  height: 14px;
+}
+
+.mk-wind.is-warn {
+  background: #ffc21a;
+}
+
+.mk-wind.is-stop {
+  background: #d81f1f;
+  color: #fff;
+}
+
+.map:not(.wind-near) .mk-wind.is-ok {
+  display: none !important;
+}
+
+/* ================================================================================
+   Wetter
+   ================================================================================ */
+.wxp-loading {
+  display: grid;
+  gap: 12px;
+}
+
+.wxp-loading span {
+  height: 120px;
+  border-radius: var(--tl-card-r);
+  background: #dde2e9;
+}
+
+.wxp-loading span:first-child {
+  height: 260px;
+}
+
+/* Bergprofil: heller Winterhimmel, Fels, Schnee, Nullgradgrenze */
+.wxp-hero {
+  overflow: hidden;
+  border: 1px solid #cfd8e6;
+  border-radius: var(--tl-card-r);
+  background: linear-gradient(180deg, #bcd3f0 0%, #e3edf9 55%, #f5f8fc 100%);
+  box-shadow: 0 1px 2px rgba(16, 24, 43, 0.06);
+}
+
+.wxp-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 0;
+}
+
+.wxp-hero-cond {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--tl-ink-2);
+  font-weight: 700;
+}
+
+.wxp-hero-cond svg {
+  width: 22px;
+  height: 22px;
+}
+
+.wxp-hero-temp {
+  margin: 0;
+  font-size: 4.2rem;
+  font-weight: 700;
+  line-height: 0.95;
+  color: var(--tl-ink);
+}
+
+.wxp-hero-where {
+  margin: 2px 0 0;
+  color: var(--tl-ink-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.wxp-hero-range {
+  margin: 4px 0 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--tl-ink);
+  font-weight: 700;
+}
+
+.wxp-ridge-wrap {
+  position: relative;
+  margin-top: 4px;
+}
+
+.wxp-ridge {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.wxp-grid {
+  stroke: rgba(16, 24, 43, 0.1);
+  stroke-dasharray: 2 4;
+}
+
+.wxp-ele {
+  fill: #5d6679;
+  font: 600 9px "Barlow", sans-serif;
+}
+
+.wxp-rock {
+  fill: #6f7b8e;
+}
+
+.wxp-snow {
+  fill: #ffffff;
+}
+
+.wxp-edge {
+  fill: none;
+  stroke: #2a3550;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.wxp-fl {
+  stroke: #e5450d;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.wxp-fl-label {
+  fill: #c4370a;
+  font: 700 10px "Barlow", sans-serif;
+  paint-order: stroke;
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 3px;
+}
+
+.wxp-dot {
+  fill: #10182b;
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.wxp-pin {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  padding: 3px 7px 4px;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--tl-ink);
+  box-shadow: 0 1px 2px rgba(16, 24, 43, 0.2), 0 4px 10px rgba(16, 24, 43, 0.14);
+  line-height: 1.05;
+  white-space: nowrap;
+  transform: translate(-50%, calc(-100% - 10px));
+  pointer-events: none;
+}
+
+.wxp-pin b {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.wxp-pin small {
+  max-width: 76px;
+  overflow: hidden;
+  color: var(--tl-ink-3);
+  font-size: 0.625rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.wxp-pin.is-top {
+  background: var(--tl-ink);
+  color: #fff;
+}
+
+.wxp-pin.is-top small {
+  color: #c5cde0;
+}
+
+/* Wind */
+.wxp-wind-body {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+
+.wxp-rose {
+  display: block;
+  width: 116px;
+  height: 116px;
+}
+
+.wxp-rose-ring {
+  fill: #f3f5f8;
+  stroke: #d5dbe4;
+}
+
+.wxp-rose-tick {
+  stroke: #9aa3b2;
+  stroke-width: 1;
+}
+
+.wxp-rose-t {
+  fill: #39435a;
+  font: 700 10px "Barlow", sans-serif;
+}
+
+.wxp-rose-from {
+  fill: #e5450d;
+}
+
+.wxp-rose-shaft {
+  stroke: #10182b;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.wxp-rose-to {
+  fill: #10182b;
+}
+
+.wxp-rose-hub {
+  fill: #fff;
+  stroke: #10182b;
+  stroke-width: 1.5;
+}
+
+.wxp-wind-nums {
+  display: grid;
+  gap: 6px;
+}
+
+.wxp-wind-nums p {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+}
+
+.wxp-wind-nums b {
+  min-width: 2.2ch;
+  font-family: var(--font-cond);
+  font-size: 2.4rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.wxp-wind-nums p + p b {
+  font-size: 1.6rem;
+  color: var(--tl-ink-2);
+}
+
+.wxp-wind-nums span {
+  color: var(--tl-ink-3);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.wxp-wind-dir {
+  color: var(--tl-ink-2);
+  font-weight: 700;
+}
+
+.wxp-wind.is-warn .wxp-wind-nums p:first-child b {
+  color: #a86a00;
+}
+
+.wxp-wind.is-stop .wxp-wind-nums p:first-child b {
+  color: var(--tl-red);
+}
+
+.wxp-gauge {
+  margin-top: 16px;
+}
+
+.wxp-gauge-track {
+  position: relative;
+  height: 12px;
+  border-radius: 6px;
+  background: #e6eaf0;
+}
+
+.wxp-gauge-track i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.wxp-gauge-warn {
+  background: #ffd75e;
+}
+
+.wxp-gauge-stop {
+  right: 0;
+  border-radius: 0 6px 6px 0;
+  background: #f1a0a0;
+}
+
+.wxp-gauge-mean {
+  left: 0;
+  border-radius: 6px;
+  background: rgba(16, 24, 43, 0.35);
+}
+
+.wxp-gauge-gust {
+  top: -5px !important;
+  bottom: -5px !important;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--tl-ink);
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.wxp-gauge-labels {
+  position: relative;
+  height: 18px;
+  margin-top: 4px;
+}
+
+.wxp-gauge-labels span {
+  position: absolute;
+  color: var(--tl-ink-3);
+  font-size: 0.75rem;
+  font-weight: 700;
+  transform: translateX(-50%);
+}
+
+.wxp-wind-say {
+  margin: 6px 0 0;
+  color: var(--tl-ink-2);
+  font-weight: 600;
+}
+
+/* Heute: Temperaturkurve */
+.wxp-hours-icons,
+.wxp-hours-row {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+
+.wxp-hours-icons {
+  margin-inline: 0;
+  color: var(--tl-ink-2);
+}
+
+.wxp-hours-row {
+  margin-inline: 0;
+}
+
+.wxp-hours-icons svg {
+  width: 22px;
+  height: 22px;
+}
+
+.wxp-hours-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.wxp-hours-row li {
+  display: grid;
+}
+
+.wxp-hours-row b {
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.wxp-hours-row small {
+  min-height: 1em;
+  color: var(--tl-blue);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.wxp-line {
+  fill: none;
+  stroke: #e5450d;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+
+.wxp-area {
+  fill: rgba(229, 69, 13, 0.1);
+}
+
+.wxp-pt {
+  fill: #fff;
+  stroke: #e5450d;
+  stroke-width: 2;
+}
+
+.wxp-pt-t {
+  fill: #10182b;
+  font: 700 10px "Barlow", sans-serif;
+}
+
+.wxp-zero {
+  stroke: #1d4fb8;
+  stroke-dasharray: 3 3;
+}
+
+.wxp-zero-t {
+  fill: #1d4fb8;
+  font: 700 9px "Barlow", sans-serif;
+}
+
+/* Lawinen: europäische Gefahrenskala */
+.wxp-aval {
+  --lvl-1: #c9f06a;
+  --lvl-2: #ffe94d;
+  --lvl-3: #ff9a1f;
+  --lvl-4: #f02a2a;
+  --lvl-5: #8f0f0f;
+}
+
+.wxp-aval-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.wxp-aval-head > div {
+  display: grid;
+}
+
+.wxp-aval-head strong {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.wxp-aval-head small,
+.wxp-aval-none small {
+  color: var(--tl-ink-3);
+  font-size: 0.8125rem;
+}
+
+.wxp-aval-none {
+  display: grid;
+  margin: 0 0 12px;
+}
+
+.wxp-aval-big {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 58px;
+  height: 58px;
+  border-radius: 12px;
+  font-family: var(--font-cond);
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: var(--tl-ink);
+}
+
+.wxp-aval-big.lvl-1 { background: var(--lvl-1); }
+.wxp-aval-big.lvl-2 { background: var(--lvl-2); }
+.wxp-aval-big.lvl-3 { background: var(--lvl-3); }
+.wxp-aval-big.lvl-4 { background: var(--lvl-4); color: #fff; }
+.wxp-aval-big.lvl-5 { background: var(--lvl-5); color: #fff; }
+
+.wxp-scale {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wxp-scale li {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 4px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--tl-ink-3);
+  text-align: center;
+}
+
+.wxp-scale li > span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 30px;
+  border-radius: 6px;
+  color: var(--tl-ink);
+  font-weight: 800;
+  font-size: 0.875rem;
+  opacity: 0.35;
+}
+
+.wxp-scale .lvl-1 > span { background: var(--lvl-1); }
+.wxp-scale .lvl-2 > span { background: var(--lvl-2); }
+.wxp-scale .lvl-3 > span { background: var(--lvl-3); }
+.wxp-scale .lvl-4 > span { background: var(--lvl-4); color: #fff; }
+.wxp-scale .lvl-5 > span { background: var(--lvl-5); color: #fff; }
+
+.wxp-scale .is-below > span,
+.wxp-scale .is-above > span {
+  height: 38px;
+  margin-top: -4px;
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--tl-ink);
+}
+
+.wxp-problems {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wxp-problems li {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--tl-ground-2);
+  color: var(--tl-ink-2);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+/* Schnee, Sicht, Sonne */
+.wxp-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+
+.wxp-facts > div {
+  display: grid;
+  gap: 2px;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--tl-line);
+}
+
+.wxp-facts > div:nth-child(odd) {
+  padding-left: 0;
+  border-right: 1px solid var(--tl-line);
+}
+
+.wxp-facts > div:nth-child(even) {
+  padding-left: 12px;
+}
+
+.wxp-facts > div:nth-last-child(-n + 2):nth-child(odd),
+.wxp-facts > div:last-child {
+  border-bottom: 0;
+}
+
+.wxp-facts dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tl-ink-3);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.wxp-facts dt svg {
+  width: 16px;
+  height: 16px;
+}
+
+.wxp-facts dd {
+  margin: 0;
+  font-family: var(--font-cond);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.wxp-facts small {
+  color: var(--tl-ink-3);
+  font-size: 0.75rem;
+}
+
+/* Nächste Tage */
+.wxp-days {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wxp-days li {
+  display: grid;
+  grid-template-columns: 2.6rem 24px 2.4rem minmax(0, 1fr) 2.4rem 3rem;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  border-bottom: 1px solid var(--tl-line);
+}
+
+.wxp-days li:last-child {
+  border-bottom: 0;
+}
+
+.wxp-days li > b {
+  font-weight: 700;
+}
+
+.wxp-days li > svg {
+  width: 22px;
+  height: 22px;
+  color: var(--tl-ink-2);
+}
+
+.wxp-days-min {
+  color: var(--tl-ink-3);
+  font-weight: 600;
+  text-align: right;
+}
+
+.wxp-days-max {
+  font-weight: 700;
+}
+
+.wxp-days-bar {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: #e6eaf0;
+}
+
+.wxp-days-bar i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #1d4fb8, #e5450d);
+}
+
+.wxp-days li > small {
+  color: var(--tl-blue);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+/* Ruhige Knöpfe bleiben weiß-gewölbt (schlägt die dunkle .btn-Grundfarbe) */
+.staff.tool .btn.btn-quiet {
+  border: 1px solid #cdd3dc;
+  background: var(--dome-fill);
+  color: var(--tl-ink);
+  box-shadow: var(--dome);
+}
+
+.staff.tool .btn.btn-quiet:active {
+  background: var(--tl-ground-2);
+  box-shadow: var(--dome-down);
+}
+
+/* Notruf für Sie (rote Vollfläche): Annehmen weiß mit roter Schrift, Weitergeben dunkel durchscheinend */
+.staff.tool .btn.inc-accept {
+  border: 0;
+  background: linear-gradient(180deg, #ffffff 0%, #f1f1f1 100%);
+  color: var(--tl-red);
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 rgba(0, 0, 0, 0.3), 0 8px 18px rgba(0, 0, 0, 0.25);
+}
+
+.staff.tool .ops-incoming.is-search .btn.inc-accept {
+  color: var(--tl-orange);
+}
+
+.staff.tool .btn.inc-pass {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(0, 0, 0, 0.18);
+  color: #fff;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+}
+
+.staff.tool .btn.inc-accept:active,
+.staff.tool .btn.inc-pass:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25);
+}
+
+/* Balken oben: Pfeil in die Ecke, damit die Beschriftung Platz hat */
+.staff.tool .tl-ro {
+  position: relative;
+}
+
+.staff.tool .tl-ro-top {
+  padding-right: 14px;
+  font-family: var(--font-cond);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.staff.tool .tl-ro-top svg {
+  position: absolute;
+  top: 9px;
+  right: 7px;
+}
+
+/* Bergprofil: Schilder abwechselnd über und unter dem Punkt, damit nichts überlappt */
+.wxp-ridge-wrap > .wxp-pin:nth-child(odd):not(.is-top) {
+  transform: translate(-50%, 10px);
+}
+
+/* Großer Bildschirm: Inhalt wieder mittig (der neue Innenabstand oben gilt nur fürs Handy) */
+@media (min-width: 900px) {
+  .staff.tool .st-content {
+    padding: 20px calc((100vw - var(--tl-w)) / 2) 40px;
+  }
+
+  .staff.tool .st-nav {
+    border-top: 0;
+    border-bottom: 1px solid #d3d8e0;
+  }
+}
+
+/* ================================================================================
+   Wetter oben: Höhen-Tabelle statt Bergprofil (Gipfel oben, Tal unten)
+   ================================================================================ */
+.staff.tool .wxp-hero {
+  border-color: #d9dee6;
+  background: var(--tl-surface);
+}
+
+.wxp-hero-range {
+  background: var(--tl-ground-2);
+}
+
+.wxp-ladder {
+  margin: 10px 0 0;
+  padding: 0 16px 6px;
+  list-style: none;
+}
+
+.wxp-lad-row {
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr) 40px 24px 2.6rem;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  border-top: 1px solid var(--tl-line);
+}
+
+.wxp-lad-ele {
+  color: var(--tl-ink-3);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.wxp-lad-name {
+  display: grid;
+  min-width: 0;
+}
+
+.wxp-lad-name strong {
+  overflow: hidden;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.wxp-lad-name small {
+  color: var(--tl-ink-3);
+  font-size: 0.8125rem;
+}
+
+/* kleine Skala: wo liegt die Temperatur zur 0-Grad-Marke */
+.wxp-lad-bar {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #cfe0f7, #fde3d6);
+}
+
+.wxp-lad-zero {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+  background: var(--tl-ink-3);
+}
+
+.wxp-lad-bar b {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--tl-orange);
+  box-shadow: 0 1px 2px rgba(16, 24, 43, 0.3);
+}
+
+.wxp-lad-row.is-frost .wxp-lad-bar b {
+  background: var(--tl-blue);
+}
+
+.wxp-lad-ico svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+  color: var(--tl-ink-2);
+}
+
+.wxp-lad-temp {
+  font-family: var(--font-cond);
+  font-size: 1.6rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.wxp-lad-row.is-frost .wxp-lad-temp {
+  color: var(--tl-blue);
+}
+
+/* Nullgradgrenze als gestrichelte Linie an ihrer Höhe */
+.wxp-lad-fl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  border-top: 2px dashed var(--tl-orange);
+  color: var(--tl-orange-2);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.wxp-lad-fl .num {
+  width: 3.6rem;
+}
+
+.wxp-lad-fl + .wxp-lad-row {
+  border-top: 0;
+}
+
+/* ================================================================================
+   Lifte | Pisten
+   ================================================================================ */
+.staff.tool .lc-mode {
+  margin-bottom: 14px;
+}
+
+.staff.tool .lc-mode .seg-btn {
+  min-height: 48px;
+  font-size: 1rem;
+}
+
+.staff.tool .lc-row.lc-piste {
+  grid-template-columns: 40px minmax(0, 1fr);
+}
+
+/* Pistenschild wie am Berg: Quadrat in Pistenfarbe, weiße Nummer */
+.lc-sign {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  color: #fff;
+  font-family: var(--font-cond);
+  font-size: 1.1rem;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+
+.lc-sign.diff-easy { background: #1f66d1; }
+.lc-sign.diff-intermediate { background: #e0242f; }
+.lc-sign.diff-advanced,
+.lc-sign.diff-expert { background: #0e0e10; }
+.lc-sign.diff-freeride { background: #f08a24; }
+
+.staff.tool .lc-piste.is-closed .lc-sign {
+  opacity: 0.4;
+}
+
+.staff.tool .lc-piste.is-closed .lc-text small {
+  color: var(--tl-red);
+  font-weight: 700;
+}
+
+.wxp-hero-top {
+  align-items: center;
+}
+
+.wxp-hero-top .ops-h {
+  margin: 0;
+}

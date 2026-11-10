@@ -82,6 +82,69 @@
  },
  "feed": [
   {
+   "ago": 205,
+   "kind": "lift",
+   "lift": "Hahnenkammbahn",
+   "status": "start",
+   "by": "Florian"
+  },
+  {
+   "ago": 200,
+   "kind": "lift",
+   "lift": "Fleckalmbahn",
+   "status": "start",
+   "by": "Peter"
+  },
+  {
+   "ago": 198,
+   "kind": "lift",
+   "lift": "Steinbergkogel",
+   "status": "start",
+   "by": "Florian"
+  },
+  {
+   "ago": 196,
+   "kind": "lift",
+   "lift": "3S Bahn",
+   "status": "start",
+   "by": "Thomas"
+  },
+  {
+   "ago": 194,
+   "kind": "lift",
+   "lift": "Pengelstein I",
+   "status": "start",
+   "by": "Johanna"
+  },
+  {
+   "ago": 190,
+   "kind": "lift",
+   "lift": "Ehrenbachhöhe",
+   "status": "start",
+   "by": "Sandra"
+  },
+  {
+   "ago": 186,
+   "kind": "lift",
+   "lift": "Ganslern",
+   "status": "start",
+   "by": "Eva"
+  },
+  {
+   "ago": 182,
+   "kind": "lift",
+   "lift": "Talsen",
+   "status": "start",
+   "by": "Lukas"
+  },
+  {
+   "ago": 178,
+   "kind": "lift",
+   "lift": "Maierlbahn",
+   "status": "start",
+   "by": "Peter"
+  },
+  {
    "ago": 190,
    "kind": "msg",
    "tag": "blast",

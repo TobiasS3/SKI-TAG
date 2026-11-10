@@ -63,10 +63,16 @@ Kartendaten aktuell: Skigebiet KitzSki (`data/skimap/kitzski.json`).
 - Lehre aus der Gast-Ansicht: keine Effekte, die dauernd laufen oder bei jedem Bild neu zeichnen (Akku/Lag am iPhone);
   Änderungen immer mit iPhone-Simulation + Touch testen, nicht nur mit Mausklicks
 - Fake-Server für Einsätze/Chips/Skikurs: `js/services/fake-ops.js` (Einsätze im localStorage → Tabs teilen sie)
-- **Bergbahn-Ansicht fertig** (Zweig `bergbahn-ansicht`, Stand 9.11.2026, wartet auf Abnahme, noch nicht in main):
-  im Gast-Design (Seite trägt auch Klasse `guest`), Schichtbeginn mit Station, Seiten statt Karte, Lage mit
-  „Was passiert“-Ticker + Meldung an alle + Wetter & Lawinen, Karte nur auf Knopfdruck im Vollbild mit Einsatz-Leiste, Datenschutz-Sperre in `api.js` (nur Chips mit SOS/Suchauftrag), Chip-Signale
-  (Hilfe kommt, Anpiepsen, Verstärkung), automatisches Protokoll mit Pausen und PDF
+- **Bergbahn-Ansicht** (Zweig `bergbahn-ansicht`, noch nicht in main): am 9.11.2026 neu gestaltet im eigenen
+  **Werkzeug-Look** (`views/staff/tool.css`, Klasse `tool` statt `guest`): dunkle Tafel oben mit Leuchtpunkten,
+  darunter weiß wie der Alarmplan-Aushang, Farbe nur mit Bedeutung. Lage auf einen Bildschirm (Tafel mit
+  Notrufe/Kollegen frei/Böen, Einsätze mit Schritten 1-2-3, unten Pause + Karte). Seiten: Lage · Meldungen · Team ·
+  Lifte · Mehr (Wetter, Suche, Protokoll). Dazu: Schichtbeginn mit Station, Karte nur auf Knopfdruck, Datenschutz-Sperre
+  in `api.js` (nur Chips mit SOS/Suchauftrag), Chip-Signale, automatisches Protokoll mit PDF.
+  Später am 9.11. nach Nutzer-Feedback umgebaut: Tabs Start · Einsätze · Infos (Filter/Sortierung/Suche) · Wetter
+  (Bergprofil, Windrose, Lawinenskala) · Lifte (gezeichnete Lifte, Wind je Lift). Balken mit Notrufe/Team frei/Böen immer oben.
+  Look: grauer Grund, weiße Karten, blauer Kopf mit Pistenlinien, Schrift Barlow, **gewölbt = antippbar, flach = Info**,
+  nie Blau auf Blau. Schichtbeginn: „Arbeitsplatz“ statt Kassa. Wartet auf Abnahme.
 
 ## Arbeitsweise
 - Lieber bestehenden Code schrittweise erweitern statt alles neu schreiben
