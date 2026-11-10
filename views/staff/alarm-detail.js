@@ -8,10 +8,10 @@ import { distance, number } from '../../js/utils/format.js';
 import { clock, now } from '../../js/utils/time.js';
 import { placeAt } from '../../js/services/slopes.js';
 import { icon } from '../../js/components/icons.js';
+import { renderFinish } from './finish.js';
 
 export const OFFER_S = 60;
 const RING = 2 * Math.PI * 46;
-export const OUTCOMES = { sos: ['transport', 'treated', 'false'], search: ['found', 'handedOver', 'false'] };
 
 export const isOpen = (a) => a.status !== 'done';
 
@@ -87,13 +87,7 @@ export function renderDetail(a, ctx, act) {
   const coords = `${a.pos[0].toFixed(5)}, ${a.pos[1].toFixed(5)}`;
   const actions = h('div', { class: 'ops-actions' });
   if (act.closing === a.id) {
-    actions.append(
-      h('p', { class: 'ops-actions-q' }, t('ops.finish.q')),
-      ...OUTCOMES[a.type].map((o) => h('button', { class: 'ops-outcome', onclick: () => act.finish(a, o) },
-        icon(o === 'false' ? 'check' : o === 'transport' ? 'heart' : o === 'found' || o === 'handedOver' ? 'users' : 'shield'),
-        h('span', {}, h('strong', {}, t(`ops.outcome.${o}`)), h('small', {}, t(`ops.outcome.${o}.hint`))))),
-      h('button', { class: 'btn btn-quiet btn-small', onclick: () => act.setClosing(null) }, t('cancel')),
-    );
+    actions.append(renderFinish(a, act));
   } else if (mine && a.status === 'new') {
     actions.append(
       h('button', { class: 'btn btn-danger btn-block', onclick: () => act.accept(a) }, icon('check'), t('ops.accept')),
@@ -120,7 +114,10 @@ export function renderDetail(a, ctx, act) {
   ) : null;
 
   const extra = h('div', { class: 'ops-tools' },
+    // Österreich: 140 Alpin-Notruf (Bergrettung) · 144 Rettung / Notarzthubschrauber · 133 Polizei (Alpinpolizei)
     h('a', { class: 'ops-tool is-red', href: 'tel:140' }, icon('phone'), t('ops.call140')),
+    h('a', { class: 'ops-tool is-red', href: 'tel:144' }, icon('phone'), t('ops.call144')),
+    h('a', { class: 'ops-tool', href: 'tel:133' }, icon('phone'), t('ops.call133')),
     a.phone ? h('a', { class: 'ops-tool', href: `tel:${a.phone.replace(/\s/g, '')}` }, icon('phone'), a.by) : null,
     h('button', {
       class: 'ops-tool',

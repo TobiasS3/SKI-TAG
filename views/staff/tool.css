@@ -186,100 +186,8 @@
 }
 
 /* Drei Anzeigen: Notrufe · Kollegen frei · Böen. Getrennt durch Linien wie die Felder einer Anzeigetafel. */
-.tl-readouts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1px;
-  margin-top: 10px;
-  overflow: hidden;
-  border-radius: var(--tl-r);
-  background: var(--tl-board-line);
-  box-shadow: 0 0 0 1px var(--tl-board-line);
-}
-
-.staff.tool:not(.on-lage) .tl-readouts,
-.staff.tool.is-map .tl-readouts {
-  display: none;
-}
-
-.tl-ro {
-  display: grid;
-  align-content: start;
-  gap: 3px;
-  min-width: 0;
-  min-height: 92px;
-  padding: 10px 12px 11px;
-  background: var(--tl-board-2);
-  color: var(--tl-board-text);
-  text-align: left;
-  transition: background var(--t-fast);
-}
-
-.tl-ro:active {
-  background: var(--tl-board-line);
-}
-
-.tl-ro-top {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--tl-board-muted);
-  white-space: nowrap;
-}
-
-.tl-ro-top span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.tl-ro strong {
-  font-size: 2.1rem;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.03em;
-}
-
-.tl-ro small {
-  overflow: hidden;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--tl-board-muted);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.tl-ro.is-ok .tl-led {
-  background: var(--led-ok);
-}
-
-.tl-ro.is-on .tl-led {
-  background: var(--led-sos);
-}
-
-.tl-ro.is-warn .tl-led {
-  background: var(--led-warn);
-}
-
-.tl-ro.is-alert strong {
-  color: var(--led-warn);
-}
 
 /* Notruf ohne Helfer: das ganze Feld wird rot – ohne Blinken */
-.tl-ro.is-sos {
-  background: var(--tl-red);
-}
-
-.tl-ro.is-sos .tl-led {
-  background: #fff;
-}
-
-.tl-ro.is-sos .tl-ro-top,
-.tl-ro.is-sos small {
-  color: #ffe1e1;
-}
 
 /* ================================================================================
    Gerüst: Tafel · Inhalt · Knöpfe · Tab-Leiste (alles im Fluss, nichts schwebt)
@@ -356,16 +264,6 @@
   font-size: 0.8125rem;
   font-weight: 650;
   opacity: 0.8;
-}
-
-.tl-btn-go {
-  background: var(--tl-ink);
-  color: #fff;
-  box-shadow: none;
-}
-
-.tl-btn-go:active {
-  background: var(--tl-ink-2);
 }
 
 /* Tab-Leiste: unten, dunkel wie die Tafel – rahmt den weißen Inhalt */
@@ -859,37 +757,6 @@
   box-shadow: none;
 }
 
-.staff.tool .ops-actions-q {
-  margin: 0;
-  font-weight: 800;
-}
-
-.staff.tool .ops-outcome {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 60px;
-  padding: 10px 14px;
-  border-radius: var(--tl-r);
-  background: var(--tl-ground);
-  color: var(--tl-ink);
-  box-shadow: inset 0 0 0 2px var(--tl-line);
-  text-align: left;
-}
-
-.staff.tool .ops-outcome:active {
-  box-shadow: inset 0 0 0 2px var(--tl-ink);
-}
-
-.staff.tool .ops-outcome span {
-  display: grid;
-  gap: 1px;
-}
-
-.staff.tool .ops-outcome small {
-  color: var(--tl-ink-3);
-}
-
 /* An den Chip senden: drei gleich große Felder */
 .staff.tool .ops-chip-tools {
   display: grid;
@@ -1255,7 +1122,6 @@
 /* ================================================================================
    Umschalter (Mehr: Wetter · Suche · Protokoll, Team: Dienst/Pause, Lifte: Läuft/Stopp/Zu)
    ================================================================================ */
-.tl-seg,
 .staff.tool .seg,
 .staff.tool .lc-seg {
   display: grid;
@@ -1269,7 +1135,6 @@
   box-shadow: none;
 }
 
-.tl-seg-btn,
 .staff.tool .seg-btn,
 .staff.tool .lc-btn {
   display: flex;
@@ -1287,7 +1152,6 @@
   white-space: nowrap;
 }
 
-.tl-seg-btn[aria-selected="true"],
 .staff.tool .seg-btn[aria-pressed="true"],
 .staff.tool .lc-btn[aria-pressed="true"] {
   background: var(--tl-ink);
@@ -1327,64 +1191,6 @@
 }
 
 /* --- Team --- */
-.staff.tool .team-me {
-  margin: 0 0 18px;
-  padding: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-
-.staff.tool .team-me-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.staff.tool .team-me .seg {
-  margin-bottom: 8px;
-}
-
-.staff.tool .team-hint {
-  margin: 0;
-  color: var(--tl-ink-3);
-  font-size: 0.875rem;
-}
-
-.staff.tool .team-sum {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0;
-  margin: 0 0 18px;
-  border-top: 1px solid var(--tl-line);
-  border-bottom: 1px solid var(--tl-line);
-}
-
-.staff.tool .team-sum-item {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 12px 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--tl-ink-2);
-  font-size: 0.8125rem;
-  font-weight: 650;
-}
-
-.staff.tool .team-sum-item + .team-sum-item {
-  padding-left: 12px;
-  border-left: 1px solid var(--tl-line);
-}
-
-.staff.tool .team-sum-item b,
-.staff.tool .team-sum-item .num {
-  color: var(--tl-ink);
-  font-size: 1.5rem;
-  font-weight: 800;
-}
 
 .staff.tool .team-row {
   display: flex;
@@ -1698,43 +1504,6 @@
 }
 
 /* --- Lifte --- */
-.staff.tool .lc-wind {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0 0 14px;
-  padding: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--tl-ink);
-}
-
-.staff.tool .lc-wind > svg {
-  width: 26px;
-  height: 26px;
-  color: var(--tl-ink-2);
-}
-
-.staff.tool .lc-wind strong {
-  font-weight: 800;
-}
-
-.staff.tool .lc-wind small {
-  color: var(--tl-ink-3);
-}
-
-.staff.tool .lc-wind.is-warn {
-  margin: 0 -16px 14px;
-  padding: 12px 16px;
-  background: var(--tl-yellow);
-  color: var(--tl-ink);
-}
-
-.staff.tool .lc-wind.is-warn > svg,
-.staff.tool .lc-wind.is-warn small {
-  color: var(--tl-ink);
-}
 
 .staff.tool .ops-stats {
   display: grid;
@@ -1806,30 +1575,10 @@
   box-shadow: none;
 }
 
-.staff.tool .lc-icon {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 6px;
-  background: var(--tl-ground-2);
-  color: var(--tl-ink);
-  box-shadow: none;
-}
-
 .staff.tool .lc-code {
   color: inherit;
   font-size: 0.875rem;
   font-weight: 800;
-}
-
-.staff.tool .lc-row.is-hold .lc-icon {
-  background: var(--tl-yellow);
-}
-
-.staff.tool .lc-row.is-closed .lc-icon {
-  background: var(--tl-ink);
-  color: #fff;
 }
 
 .staff.tool .lc-text {
@@ -1885,161 +1634,6 @@
 }
 
 /* --- Wetter & Lawinen --- */
-.staff.tool .wxc {
-  display: grid;
-  gap: 0;
-  margin: 0;
-  padding: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--tl-ink);
-}
-
-.staff.tool .wxc-top {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 4px 0 14px;
-}
-
-.staff.tool .wxc-cond {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 6px;
-  background: var(--tl-board);
-  color: #fff;
-  box-shadow: none;
-}
-
-.staff.tool .wxc-temps {
-  display: flex;
-  gap: 24px;
-}
-
-.staff.tool .wxc-temps strong {
-  font-size: 2rem;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.staff.tool .wxc-temps small {
-  display: block;
-  margin-top: 2px;
-  color: var(--tl-ink-3);
-  font-size: 0.8125rem;
-}
-
-.staff.tool .wxc-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0;
-  border-top: 1px solid var(--tl-line);
-  border-bottom: 1px solid var(--tl-line);
-}
-
-.staff.tool .wxc-tile {
-  display: grid;
-  align-content: start;
-  gap: 2px;
-  padding: 12px 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-
-.staff.tool .wxc-tile + .wxc-tile {
-  padding-left: 12px;
-  border-left: 1px solid var(--tl-line);
-}
-
-.staff.tool .wxc-tile small {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--tl-ink-3);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.staff.tool .wxc-tile small svg {
-  width: 14px;
-  height: 14px;
-}
-
-.staff.tool .wxc-tile strong {
-  font-size: 1.5rem;
-  font-weight: 800;
-}
-
-.staff.tool .wxc-tile strong em {
-  font-style: normal;
-  font-size: 0.8125rem;
-  color: var(--tl-ink-3);
-}
-
-.staff.tool .wxc-tile span {
-  color: var(--tl-ink-3);
-  font-size: 0.75rem;
-}
-
-.staff.tool .wxc-tile.is-warn strong {
-  color: var(--tl-yellow-ink);
-}
-
-.staff.tool .wxc-warn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 12px 0 0;
-  padding: 12px;
-  border-radius: var(--tl-r);
-  background: var(--tl-yellow);
-  color: var(--tl-ink);
-  font-weight: 700;
-}
-
-.staff.tool .wxc-aval {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 0;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--tl-line);
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-
-.staff.tool .wxc-aval-badge {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 6px;
-  background: var(--tl-ground-2);
-  color: var(--tl-ink);
-  box-shadow: none;
-  font-size: 1.4rem;
-  font-weight: 800;
-}
-
-.staff.tool .wxc-aval-text {
-  display: grid;
-  gap: 2px;
-}
-
-.staff.tool .wxc-aval-text strong {
-  font-weight: 800;
-}
-
-.staff.tool .wxc-aval-text small {
-  color: var(--tl-ink-3);
-  font-size: 0.8125rem;
-}
 
 /* --- Protokoll --- */
 .staff.tool .rep-shift-wrap {
@@ -2316,10 +1910,7 @@
 
 .staff.tool .tl-station strong,
 .staff.tool .tl-clock,
-.staff.tool .tl-ro strong,
-.staff.tool .ops-h,
-.st-hello h1,
-.wxp-hero-temp {
+.staff.tool .ops-h {
   font-family: var(--font-cond);
 }
 
@@ -2350,83 +1941,8 @@
 }
 
 /* Der Balken mit den drei wichtigsten Infos ist IMMER da (außer auf der Karte) */
-.staff.tool:not(.on-lage) .tl-readouts {
-  display: grid;
-}
-
-.staff.tool.is-map .tl-readouts {
-  display: none;
-}
-
-.staff.tool .tl-readouts {
-  gap: 8px;
-  margin-top: 12px;
-  overflow: visible;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
 
 /* Weiße, gewölbte Felder im blauen Kopf: antippbar → Tab */
-.staff.tool .tl-ro {
-  min-height: 84px;
-  padding: 9px 10px 10px;
-  border-radius: var(--tl-r);
-  background: var(--dome-fill);
-  color: var(--tl-ink);
-  box-shadow: inset 0 1px 0 #fff, 0 3px 0 rgba(0, 0, 0, 0.32), 0 8px 16px rgba(0, 0, 0, 0.22);
-  transition: transform 90ms var(--ease), box-shadow 90ms var(--ease);
-}
-
-.staff.tool .tl-ro:active {
-  transform: translateY(3px);
-  background: var(--dome-fill);
-  box-shadow: inset 0 2px 4px rgba(16, 24, 43, 0.18), 0 0 0 rgba(0, 0, 0, 0);
-}
-
-.staff.tool .tl-ro-top {
-  color: var(--tl-ink-3);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.staff.tool .tl-ro-top svg {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  margin-left: auto;
-  color: var(--tl-orange);
-}
-
-.staff.tool .tl-ro strong {
-  font-size: 2.15rem;
-  font-weight: 700;
-}
-
-.staff.tool .tl-ro small {
-  color: var(--tl-ink-3);
-  font-weight: 600;
-}
-
-.staff.tool .tl-ro.is-on .tl-led {
-  background: var(--tl-orange);
-}
-
-.staff.tool .tl-ro.is-alert strong {
-  color: #a86a00;
-}
-
-.staff.tool .tl-ro.is-sos {
-  background: linear-gradient(180deg, #ef3434 0%, #cf1b1b 100%);
-  color: #fff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 3px 0 #8f0f0f, 0 8px 16px rgba(0, 0, 0, 0.25);
-}
-
-.staff.tool .tl-ro.is-sos .tl-ro-top,
-.staff.tool .tl-ro.is-sos small,
-.staff.tool .tl-ro.is-sos .tl-ro-top svg {
-  color: #ffe3e3;
-}
 
 /* --- Grund und weiße Flächen ------------------------------------------------------ */
 .staff.tool .st-body {
@@ -2437,8 +1953,6 @@
   padding: 14px 12px 28px;
 }
 
-.staff.tool .st-sec,
-.staff.tool .st-hello,
 .staff.tool .wxp-card,
 .staff.tool .lc-area,
 .staff.tool .ops-list,
@@ -2452,19 +1966,15 @@
   box-shadow: 0 1px 2px rgba(16, 24, 43, 0.05);
 }
 
-.staff.tool .st-sec,
 .staff.tool .wxp-card {
   padding: 14px;
 }
 
-.staff.tool .st-sec + .st-sec,
-.staff.tool .st-hello + .st-sec,
 .staff.tool * + .wxp-card,
 .staff.tool .lc-area + .lc-area {
   margin-top: 12px;
 }
 
-.staff.tool .st-sec > .ops-h:first-child,
 .staff.tool .wxp-card > .ops-h:first-child {
   margin-top: 0;
 }
@@ -2480,13 +1990,6 @@
 .staff.tool .tk-list,
 .staff.tool .team-list {
   border-top: 1px solid #d9dee6;
-}
-
-.staff.tool .st-sec .team-list {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
 }
 
 .staff.tool .ops-h {
@@ -2551,7 +2054,6 @@
 
 /* Aktion = Orange */
 .staff.tool .btn-sun,
-.staff.tool .tl-btn-go,
 .staff.tool .ss .btn-big.ss-go {
   border: 0;
   background: linear-gradient(180deg, #f5642c 0%, var(--tl-orange) 55%, var(--tl-orange-2) 100%);
@@ -2564,7 +2066,6 @@
 }
 
 .staff.tool .btn-sun:active,
-.staff.tool .tl-btn-go:active,
 .staff.tool .ss .btn-big.ss-go:active {
   transform: translateY(3px);
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25), 0 0 0 #8d2806;
@@ -2595,8 +2096,7 @@
 
 /* Umschalter: Rinne flach, Knöpfe darin gewölbt, gewählter sitzt eingedrückt und farbig */
 .staff.tool .seg,
-.staff.tool .lc-seg,
-.tl-seg {
+.staff.tool .lc-seg {
   padding: 5px;
   border-radius: 14px;
   background: #dfe3e9;
@@ -2604,8 +2104,7 @@
 }
 
 .staff.tool .seg-btn,
-.staff.tool .lc-btn,
-.tl-seg-btn {
+.staff.tool .lc-btn {
   border-radius: 10px;
   background: var(--dome-fill);
   color: var(--tl-ink-2);
@@ -2620,8 +2119,7 @@
 }
 
 .staff.tool .seg-btn[aria-pressed="true"],
-.staff.tool .lc-btn[aria-pressed="true"],
-.tl-seg-btn[aria-selected="true"] {
+.staff.tool .lc-btn[aria-pressed="true"] {
   transform: translateY(1px);
   background: var(--tl-ink);
   color: #fff;
@@ -2736,152 +2234,6 @@
 /* ================================================================================
    Start
    ================================================================================ */
-.st-hello {
-  padding: 16px 14px 14px !important;
-}
-
-.st-hello h1 {
-  margin: 0;
-  font-size: 1.7rem;
-  font-weight: 700;
-  line-height: 1.05;
-  color: var(--tl-ink);
-}
-
-.st-hours {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  margin: 8px 0 0;
-  color: var(--tl-ink-2);
-  font-size: 0.9375rem;
-  font-weight: 600;
-}
-
-.st-hours span + span::before {
-  content: "·";
-  margin-right: 10px;
-  color: var(--tl-ink-3);
-}
-
-.st-hours b {
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--tl-blue-soft);
-  color: var(--tl-blue);
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-
-.st-time {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 0 0 14px;
-}
-
-.st-time > div {
-  display: grid;
-  gap: 2px;
-  padding: 2px 10px;
-  border-left: 1px solid var(--tl-line);
-}
-
-.st-time > div:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
-
-.st-time dt {
-  color: var(--tl-ink-3);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.st-time dd {
-  margin: 0;
-  font-family: var(--font-cond);
-  font-size: 1.65rem;
-  font-weight: 700;
-  line-height: 1.1;
-  color: var(--tl-ink);
-  white-space: nowrap;
-}
-
-.st-sec > .tl-btn {
-  width: 100%;
-}
-
-.st-note {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--tl-orange-soft);
-  color: #8d2806;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.st-startup {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--tl-line);
-}
-
-.st-startup li {
-  display: grid;
-  grid-template-columns: 3.1rem 2.75rem minmax(0, 1fr);
-  align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--tl-line);
-}
-
-.st-startup li:last-child {
-  border-bottom: 0;
-}
-
-.st-startup-time {
-  color: var(--tl-ink-3);
-  font-weight: 700;
-}
-
-.st-startup-code {
-  display: grid;
-  place-items: center;
-  min-height: 30px;
-  padding: 0 4px;
-  border-radius: 7px;
-  background: var(--tl-ground-2);
-  color: var(--tl-ink);
-  font-size: 0.8125rem;
-  font-weight: 800;
-}
-
-.st-startup-code svg {
-  width: 18px;
-  height: 18px;
-}
-
-.st-startup-text {
-  display: grid;
-  min-width: 0;
-}
-
-.st-startup-text strong {
-  overflow: hidden;
-  font-weight: 700;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.st-startup-text small {
-  color: var(--tl-ink-3);
-  font-size: 0.8125rem;
-}
 
 /* ================================================================================
    Infos: Suche + Sortierung
@@ -3092,35 +2444,6 @@
   padding: 14px 16px 0;
 }
 
-.wxp-hero-cond {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  color: var(--tl-ink-2);
-  font-weight: 700;
-}
-
-.wxp-hero-cond svg {
-  width: 22px;
-  height: 22px;
-}
-
-.wxp-hero-temp {
-  margin: 0;
-  font-size: 4.2rem;
-  font-weight: 700;
-  line-height: 0.95;
-  color: var(--tl-ink);
-}
-
-.wxp-hero-where {
-  margin: 2px 0 0;
-  color: var(--tl-ink-2);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
 .wxp-hero-range {
   margin: 4px 0 0;
   padding: 4px 10px;
@@ -3128,100 +2451,6 @@
   background: rgba(255, 255, 255, 0.7);
   color: var(--tl-ink);
   font-weight: 700;
-}
-
-.wxp-ridge-wrap {
-  position: relative;
-  margin-top: 4px;
-}
-
-.wxp-ridge {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.wxp-grid {
-  stroke: rgba(16, 24, 43, 0.1);
-  stroke-dasharray: 2 4;
-}
-
-.wxp-ele {
-  fill: #5d6679;
-  font: 600 9px "Barlow", sans-serif;
-}
-
-.wxp-rock {
-  fill: #6f7b8e;
-}
-
-.wxp-snow {
-  fill: #ffffff;
-}
-
-.wxp-edge {
-  fill: none;
-  stroke: #2a3550;
-  stroke-width: 1.4;
-  stroke-linejoin: round;
-}
-
-.wxp-fl {
-  stroke: #e5450d;
-  stroke-width: 1.5;
-  stroke-dasharray: 5 4;
-}
-
-.wxp-fl-label {
-  fill: #c4370a;
-  font: 700 10px "Barlow", sans-serif;
-  paint-order: stroke;
-  stroke: rgba(255, 255, 255, 0.85);
-  stroke-width: 3px;
-}
-
-.wxp-dot {
-  fill: #10182b;
-  stroke: #fff;
-  stroke-width: 2;
-}
-
-.wxp-pin {
-  position: absolute;
-  display: grid;
-  justify-items: center;
-  padding: 3px 7px 4px;
-  border-radius: 8px;
-  background: #fff;
-  color: var(--tl-ink);
-  box-shadow: 0 1px 2px rgba(16, 24, 43, 0.2), 0 4px 10px rgba(16, 24, 43, 0.14);
-  line-height: 1.05;
-  white-space: nowrap;
-  transform: translate(-50%, calc(-100% - 10px));
-  pointer-events: none;
-}
-
-.wxp-pin b {
-  font-size: 1rem;
-  font-weight: 700;
-}
-
-.wxp-pin small {
-  max-width: 76px;
-  overflow: hidden;
-  color: var(--tl-ink-3);
-  font-size: 0.625rem;
-  font-weight: 600;
-  text-overflow: ellipsis;
-}
-
-.wxp-pin.is-top {
-  background: var(--tl-ink);
-  color: #fff;
-}
-
-.wxp-pin.is-top small {
-  color: #c5cde0;
 }
 
 /* Wind */
@@ -3735,27 +2964,8 @@
 }
 
 /* Balken oben: Pfeil in die Ecke, damit die Beschriftung Platz hat */
-.staff.tool .tl-ro {
-  position: relative;
-}
-
-.staff.tool .tl-ro-top {
-  padding-right: 14px;
-  font-family: var(--font-cond);
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.staff.tool .tl-ro-top svg {
-  position: absolute;
-  top: 9px;
-  right: 7px;
-}
 
 /* Bergprofil: Schilder abwechselnd über und unter dem Punkt, damit nichts überlappt */
-.wxp-ridge-wrap > .wxp-pin:nth-child(odd):not(.is-top) {
-  transform: translate(-50%, 10px);
-}
 
 /* Großer Bildschirm: Inhalt wieder mittig (der neue Innenabstand oben gilt nur fürs Handy) */
 @media (min-width: 900px) {

@@ -187,6 +187,7 @@ export async function updateAlarm(id, action, extra = {}) {
     a.doneAt = t;
     a.outcome = extra.outcome;
     a.note = extra.note || null;
+    a.report = extra.report || null; // Einsatzbericht: { kind, transport, police } – keine Gesundheitsdaten
     a.log.push(entry(t, 'done', { outcome: extra.outcome }));
   } else if (action === 'help') {
     signal([a.chip]);
@@ -235,6 +236,73 @@ export async function setStaffState(id, value) {
   persist();
 }
 
+// --- Schlusskontrolle -----------------------------------------------------------------------
+// Abschnitte, die am Abend abgefahren werden. chips = Miet-Chips, die noch drin sind (nur die Zahl!).
+const SECTORS = [
+  { id: 'S1', name: 'Hahnenkamm · Streif', pos: [47.4268, 12.3725], chips: 6 },
+  { id: 'S2', name: 'Ehrenbachhöhe · Fleckalm', pos: [47.4186, 12.3593], chips: 9 },
+  { id: 'S3', name: 'Steinbergkogel', pos: [47.4023, 12.3674], chips: 4 },
+  { id: 'S4', name: 'Pengelstein · Kasereck', pos: [47.3951, 12.3317], chips: 7 },
+  { id: 'S5', name: 'Resterhöhe · Pass Thurn', pos: [47.3656, 12.3806], chips: 5 },
+  { id: 'S6', name: 'Ganslern · Talabfahrt Kitzbühel', pos: [47.4422, 12.376], chips: 3 },
+];
+const SWEEP_CHECK_S = 45; // Kollegen brauchen so lange für ihren Abschnitt
+
+export async function sweepAction(action, { sector, staff } = {}) {
+  await ready();
+  const t = now().getTime();
+  if (action === 'start') {
+    if (state.sweep) return state.sweep;
+    state.sweep = { startedAt: t, unreturned: 1, sectors: SECTORS.map((s) => ({ ...s, status: 'open', by: null, at: null })) };
+    (state.feed ??= []).push({ kind: 'sweep', status: 'start', at: t });
+  } else {
+    const s = state.sweep?.sectors.find((x) => x.id === sector);
+    if (!s) return null;
+    if (action === 'claim' && s.status === 'open') Object.assign(s, { status: 'checking', by: staff, at: t });
+    if (action === 'clear') Object.assign(s, { status: 'clear', by: staff ?? s.by, at: t, chips: 0 });
+    if (state.sweep.sectors.every((x) => x.status === 'clear')) (state.feed ??= []).push({ kind: 'sweep', status: 'done', at: t });
+  }
+  persist();
+  return state.sweep;
+}
+
+/** „Server“: Gäste fahren ins Tal (Zahl sinkt), Kollegen übernehmen Abschnitte und melden sie frei */
+function simulateSweep(me) {
+  const sw = state.sweep;
+  if (!sw) return;
+  const real = Date.now();
+  let changed = false;
+  for (const s of sw.sectors) {
+    if (s.status !== 'clear' && s.chips > 0 && Math.random() < 0.08) {
+      s.chips -= 1;
+      changed = true;
+    }
+  }
+  // Den Abschnitt am nächsten bei mir lassen die Kollegen eine Minute lang für mich frei
+  const mine = sw.sectors.filter((s) => s.status === 'open').sort((a, b) => distance(base(me), a.pos) - distance(base(me), b.pos))[0];
+  const startedReal = sw.startedReal ??= real;
+  for (const s of sw.sectors) {
+    if (s.status === 'open' && s !== mine && Math.random() < 0.12) {
+      const free = staffList.find((x) => x.id !== me && !busy(x.id) && state.staffState[x.id] !== 'break'
+        && !sw.sectors.some((y) => y.by === x.id && y.status === 'checking'));
+      if (free) {
+        Object.assign(s, { status: 'checking', by: free.id, at: now().getTime(), claimedReal: real });
+        changed = true;
+      }
+    } else if (s.status === 'open' && s === mine && real - startedReal > 60000 && Math.random() < 0.05) {
+      const free = staffList.find((x) => x.id !== me && !busy(x.id) && !sw.sectors.some((y) => y.by === x.id && y.status === 'checking'));
+      if (free) {
+        Object.assign(s, { status: 'checking', by: free.id, at: now().getTime(), claimedReal: real });
+        changed = true;
+      }
+    } else if (s.status === 'checking' && s.by !== me && real - (s.claimedReal || real) > SWEEP_CHECK_S * 1000) {
+      Object.assign(s, { status: 'clear', at: now().getTime(), chips: 0 });
+      changed = true;
+    }
+  }
+  if (changed) persist();
+}
+
 /**
  * Einsätze beobachten. cb({ alarms, staffState, staffPos }) bei jeder Änderung und jede Sekunde.
  * me = eigene Mitarbeiter-ID: dein Alarm wartet auf dich (60 s), Kollegen nehmen von selbst an.
@@ -249,7 +317,7 @@ export function watchAlarms(cb, { me = null } = {}) {
     const shift = me ? (state.staffLog || []).filter((e) => e.id === me) : [];
     cb({
       alarms: state.alarms, staffState: state.staffState, staffSince: state.staffSince || {}, shift, staffPos,
-      shiftInfo: state.shiftInfo || {}, teamLog: state.staffLog || [], feed: state.feed || [],
+      shiftInfo: state.shiftInfo || {}, teamLog: state.staffLog || [], feed: state.feed || [], sweep: state.sweep || null,
     });
   };
   const off = on('ops:changed', send);
@@ -260,7 +328,10 @@ export function watchAlarms(cb, { me = null } = {}) {
     send();
     timer = setInterval(() => {
       // „Server“ läuft nur im Bergbahn-Tab – sonst nehmen Skischul- oder Gäste-Tabs Alarme an
-      if (me) simulate(me);
+      if (me) {
+        simulate(me);
+        simulateSweep(me);
+      }
       send();
     }, 1000);
   });

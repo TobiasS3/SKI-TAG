@@ -38,9 +38,9 @@ export function mountAlarmList(el, ctx) {
       await api.alarmAction(a.id, 'onsite');
       toast(t('ops.onsite.toast'), { icon: 'flag' });
     },
-    finish: async (a, outcome) => {
+    finish: async (a, outcome, report) => {
       closing = null;
-      await api.alarmAction(a.id, 'done', { outcome });
+      await api.alarmAction(a.id, 'done', { outcome, report });
       ctx.selected = null;
       toast(t('ops.done.toast', { id: a.id }), { icon: 'check' });
     },

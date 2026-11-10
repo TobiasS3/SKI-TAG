@@ -1,7 +1,6 @@
 // Tab „Infos“: was heute am Berg passiert – wie ein Funkprotokoll zum Lesen.
 //   Einsätze (eingegangen, angenommen, vor Ort, abgeschlossen), Lifte (gestoppt, zu, läuft wieder),
 //   Kollegen (Pause, wieder im Dienst, Arbeitsplatz gewechselt), Meldungen der Kollegen („Piste gesperrt“ …).
-//   Dienstbeginn und Inbetriebnahme der Lifte stehen auf „Start“ – hier nicht nochmal.
 // Werkzeuge: Art (Filter), Sortierung (neueste, älteste, nach Ort, nach Person), Suche im Text.
 // Darüber „Meldung an alle“: Art antippen, Ort wählen, optional ein Satz – fertig.
 
@@ -117,12 +116,13 @@ export function mountTicker(el, ctx) {
     }
     for (const e of ctx.teamLog || []) {
       const name = e.id === ctx.me.id ? t('ops.tk.you') : ctx.staffName(e.id);
-      const key = { station: 'station', break: 'break', free: 'free' }[e.value]; // Dienstbeginn steht auf „Start“
+      const key = { station: 'station', break: 'break', free: 'free' }[e.value];
       if (key) out.push({ at: e.at, group: 'team', kind: e.value, place: e.station || '', person: ctx.staffName(e.id), text: t(`ops.tk.team.${key}`, { name, station: e.station || '' }) });
     }
     for (const f of ctx.feed || []) {
-      if (f.kind === 'lift') {
-        if (f.status === 'start') continue; // Inbetriebnahme steht auf „Start“
+      if (f.kind === 'sweep') {
+        out.push({ at: f.at, group: 'lift', kind: `sweep-${f.status}`, place: '', person: '', text: t(`sw.feed.${f.status}`) });
+      } else if (f.kind === 'lift') {
         out.push({
           at: f.at, group: 'lift', kind: `lift-${f.status}`, by: f.by, place: f.lift, person: f.by,
           text: t(`ops.tk.lift.${f.status}`, { lift: f.lift, reason: f.reason ? t(`lifts.reason.${f.reason}`) : '' }),
@@ -204,6 +204,14 @@ export function mountTicker(el, ctx) {
       if (sig === lastSig) return;
       lastSig = sig;
       renderList();
+    },
+    /** „Meldung an alle“ gleich aufklappen */
+    compose() {
+      composing = true;
+      tag = null;
+      renderHead();
+      renderComposer();
+      composer.scrollIntoView?.({ block: 'start' });
     },
     /** Sprache gewechselt */
     refresh() {

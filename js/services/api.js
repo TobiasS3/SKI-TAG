@@ -376,6 +376,16 @@ export const api = {
     return fetch(`${config.serverUrl}/staff/${id}/shift`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(info) });
   },
 
+  /**
+   * Schlusskontrolle am Abend: action = 'start' | 'claim' | 'clear', data = { sector, staff }.
+   * Der Server zählt die Miet-Chips je Abschnitt – die App bekommt nur die Zahl, nie Positionen.
+   */
+  async sweepAction(action, data = {}) {
+    if (config.fakeData) return (await fakeOps()).sweepAction(action, data);
+    const res = await fetch(`${config.serverUrl}/sweep/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+    return res.ok ? res.json() : null;
+  },
+
   /** Meldung an alle Mitarbeiter (Ticker): { tag, text, place, by } */
   async postMessage(entry) {
     if (config.fakeData) return (await fakeOps()).postFeed({ kind: 'msg', ...entry });
@@ -436,8 +446,10 @@ export const api = {
  * - abgeschlossene Einsätze: Position weg, nur der Ort als Text bleibt fürs Protokoll
  * - Mitarbeiter in Pause: kein Standort
  */
-function privacy({ alarms, staffState, staffSince = {}, shift = [], staffPos, shiftInfo = {}, teamLog = [], feed = [] }) {
+function privacy({ alarms, staffState, staffSince = {}, shift = [], staffPos, shiftInfo = {}, teamLog = [], feed = [], sweep = null }) {
   return {
+    // Schlusskontrolle: nur Zahlen je Abschnitt – Positionen einzelner Chips gibt es hier nie
+    sweep: sweep && { ...sweep, sectors: sweep.sectors.map(({ id, name, pos, chips, status, by, at }) => ({ id, name, pos, chips, status, by, at })) },
     shift,
     shiftInfo,
     teamLog,

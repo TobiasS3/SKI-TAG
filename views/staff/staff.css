@@ -9,16 +9,6 @@
 /* ================================================================================
    Kopfleiste: offene Einsätze + Wind
    ================================================================================ */
-.pill-alarms.is-active {
-  color: var(--sos-deep);
-}
-
-.pill-alarms.is-hot {
-  background: var(--sos);
-  color: #fff;
-  box-shadow: 0 6px 16px rgba(255, 45, 45, 0.35);
-  animation: hot 1.2s ease-in-out infinite;
-}
 
 @keyframes hot {
   50% {
@@ -36,19 +26,16 @@
   background: var(--ice);
 }
 
-.menu-duty .seg-btn,
-.team-duty .seg-btn {
+.menu-duty .seg-btn {
   font-size: var(--fs-s);
 }
 
-.menu-duty .seg-btn svg,
-.team-duty .seg-btn svg {
+.menu-duty .seg-btn svg {
   width: 18px;
   height: 18px;
 }
 
-.menu-duty .seg-btn[aria-pressed="true"],
-.team-duty .seg-btn[aria-pressed="true"] {
+.menu-duty .seg-btn[aria-pressed="true"] {
   background: var(--ink);
   color: #fff;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
@@ -179,28 +166,7 @@
   text-align: left;
 }
 
-.ops-card-type {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 42px;
-  height: 42px;
-  border-radius: 14px;
-  background: var(--c);
-  color: #fff;
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--c) 40%, transparent);
-}
-
 /* Vor Ort: Hilfe ist da – grün statt Alarmfarbe (vorher ein Streifen am Rand) */
-.ops-card.is-onsite .ops-card-type {
-  background: var(--ok);
-  box-shadow: none;
-}
-
-.ops-card-type svg {
-  width: 22px;
-  height: 22px;
-}
 
 .ops-card-text {
   flex: 1;
@@ -272,22 +238,6 @@
   transform: rotate(90deg);
 }
 
-.ops-card-bar {
-  height: 4px;
-  margin: -4px 14px 10px;
-  border-radius: 2px;
-  background: var(--ice);
-  overflow: hidden;
-}
-
-.ops-card-bar i {
-  display: block;
-  height: 100%;
-  border-radius: 2px;
-  background: var(--c);
-  transition: width 1s linear;
-}
-
 /* Ruhe: keine offenen Einsätze */
 .ops-calm {
   display: grid;
@@ -332,74 +282,6 @@
 }
 
 /* Ablauf: Eingang → Angenommen → Vor Ort → Erledigt */
-.ops-steps {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  padding: 12px 6px 10px;
-  border-radius: 16px;
-  background: var(--ice);
-  list-style: none;
-}
-
-.ops-steps li {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  text-align: center;
-  font-size: 11px;
-  font-weight: 650;
-  color: var(--ink-3);
-}
-
-.ops-steps li::before {
-  content: "";
-  position: absolute;
-  top: 6px;
-  left: -50%;
-  right: 50%;
-  height: 2px;
-  background: var(--line);
-}
-
-.ops-steps li:first-child::before {
-  display: none;
-}
-
-.ops-steps li.is-done::before,
-.ops-steps li.is-now::before {
-  background: var(--ink);
-}
-
-.ops-steps i {
-  position: relative;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--paper);
-  border: 2px solid var(--line);
-}
-
-.ops-steps li.is-done {
-  color: var(--ink);
-}
-
-.ops-steps li.is-done i {
-  background: var(--ink);
-  border-color: var(--ink);
-}
-
-.ops-steps li.is-now i {
-  border-color: var(--sos);
-  box-shadow: 0 0 0 4px rgba(255, 45, 45, 0.18);
-  animation: hot 1.2s ease-in-out infinite;
-}
-
-.ops-steps small {
-  font-size: 11px;
-  color: var(--ink-3);
-}
 
 .ops-person {
   display: flex;
@@ -427,47 +309,6 @@
 
 .ops-actions .btn-block {
   flex: 1 1 160px;
-}
-
-.ops-actions-q {
-  width: 100%;
-  font-weight: 750;
-}
-
-.ops-outcome {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 12px;
-  border-radius: 16px;
-  background: var(--paper);
-  box-shadow: inset 0 0 0 1.5px var(--line);
-  text-align: left;
-  transition: box-shadow var(--t-fast), transform var(--t-fast) var(--ease);
-}
-
-.ops-outcome:hover {
-  box-shadow: inset 0 0 0 2px var(--ink);
-}
-
-.ops-outcome:active {
-  transform: scale(0.98);
-}
-
-.ops-outcome svg {
-  flex: none;
-  width: 22px;
-  height: 22px;
-}
-
-.ops-outcome span {
-  display: flex;
-  flex-direction: column;
-}
-
-.ops-outcome small {
-  color: var(--ink-3);
 }
 
 .ops-facts {
@@ -818,17 +659,7 @@
 /* ================================================================================
    Team
    ================================================================================ */
-.team-me {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-  padding: 14px;
-  border-radius: 20px;
-  background: var(--paper);
-  box-shadow: var(--shadow-1);
-}
 
-.team-me-head,
 .team-main {
   display: flex;
   align-items: center;
@@ -898,60 +729,6 @@
   color: var(--ink-2);
 }
 
-.team-duty {
-  background: var(--ice);
-  box-shadow: none;
-}
-
-.team-hint {
-  font-size: var(--fs-xs);
-  color: var(--ink-3);
-}
-
-.team-sum {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  margin: var(--sp-3) 0;
-}
-
-.team-sum-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 12px;
-  border-radius: 14px;
-  background: var(--paper);
-  box-shadow: var(--shadow-1);
-}
-
-.team-sum-item i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--ok);
-}
-
-.team-sum-item.is-busy i {
-  background: var(--sos);
-}
-
-.team-sum-item.is-break i {
-  background: #c4c4cc;
-}
-
-.team-sum-item strong {
-  font-size: 1.2rem;
-}
-
-.team-sum-item small {
-  font-size: 11px;
-  color: var(--ink-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .team-list {
   display: flex;
   flex-direction: column;
@@ -1006,40 +783,6 @@
 /* ================================================================================
    Lifte umschalten
    ================================================================================ */
-.lc-wind {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: var(--sp-3);
-  padding: 12px 14px;
-  border-radius: 16px;
-  background: var(--paper);
-  box-shadow: var(--shadow-1);
-}
-
-.lc-wind > svg {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  color: var(--sky);
-}
-
-.lc-wind span {
-  display: flex;
-  flex-direction: column;
-}
-
-.lc-wind small {
-  color: var(--ink-3);
-}
-
-.lc-wind.is-warn {
-  background: var(--sun-soft);
-}
-
-.lc-wind.is-warn > svg {
-  color: var(--sun-deep);
-}
 
 .ops-filter-input {
   width: 100%;
@@ -1089,31 +832,6 @@
 .lc-row:only-of-type,
 .lc-area > .ops-h + .lc-row:last-child {
   border-radius: 20px;
-}
-
-.lc-icon {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
-  background: rgba(22, 180, 107, 0.12);
-  color: #0d7a48;
-}
-
-.lc-row.is-hold .lc-icon {
-  background: var(--sun-soft);
-  color: var(--sun-deep);
-}
-
-.lc-row.is-closed .lc-icon {
-  background: var(--ice);
-  color: var(--ink-3);
-}
-
-.lc-icon svg {
-  width: 20px;
-  height: 20px;
 }
 
 /* Lift-Code wie auf dem Schild (z. B. „A6“) – sagt den Bergbahnern mehr als ein Symbol */
@@ -1310,7 +1028,6 @@
   }
 }
 
-
 /* ================================================================================
    Lage: eigener Status, Kollegen, Lifte – dann die Einsätze
    ================================================================================ */
@@ -1320,244 +1037,14 @@
 }
 
 /* Mein Status: der größte Block der Seite – er entscheidet, ob Alarme zu mir kommen */
-.sit-me {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  min-height: 84px;
-  padding: 14px 14px 14px 16px;
-  border-radius: 22px;
-  background: var(--paper);
-  box-shadow: var(--shadow-1);
-  text-align: left;
-}
-
-.sit-me-icon {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: rgba(22, 180, 107, 0.12);
-  color: var(--ok);
-}
-
-.sit-me-icon svg {
-  width: 26px;
-  height: 26px;
-}
-
-.sit-me-text {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.sit-me-text strong {
-  font-size: 1.35rem;
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.015em;
-}
-
-.sit-me-sub {
-  font-size: var(--fs-s);
-  line-height: 1.35;
-  color: var(--ink-2);
-}
-
-.sit-me-btn {
-  min-height: 52px;
-  padding: 0 18px;
-}
 
 /* Pause: nachtblau, damit man es nicht übersieht – „Pause beenden“ ist die Hauptaktion */
-.sit-me.is-break {
-  background: var(--night);
-  color: var(--night-text);
-  box-shadow: var(--shadow-2);
-}
-
-.sit-me.is-break .sit-me-icon {
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--night-text);
-}
-
-.sit-me.is-break .sit-me-sub {
-  color: var(--night-muted);
-}
-
-.sit-me.is-break .sit-me-btn {
-  background: var(--sun);
-  color: #fff;
-}
-
-.sit-me.is-break .sit-me-btn:hover {
-  background: var(--sun-deep);
-}
 
 /* Im Einsatz: ganze Fläche antippbar, führt zum Einsatz */
-.sit-me.is-busy {
-  --c: var(--sos);
-  box-shadow: 0 0 0 2px var(--c), var(--shadow-1);
-}
-
-.sit-me.is-busy.is-search {
-  --c: #ff8a00;
-}
-
-.sit-me.is-busy .sit-me-icon {
-  background: var(--c);
-  color: #fff;
-}
-
-.sit-me.is-busy > svg {
-  width: 22px;
-  height: 22px;
-  color: var(--ink-3);
-}
-
-.sit-me.is-busy:active {
-  transform: scale(0.985);
-}
 
 /* Pause beenden: volle Breite darunter – die Hauptaktion, gut zu treffen */
-.sit-me.is-break {
-  grid-template-columns: auto 1fr;
-}
-
-.sit-me.is-break .sit-me-btn {
-  grid-column: 1 / -1;
-}
-
-@media (max-width: 380px) {
-  .sit-me:not(.is-busy) {
-    grid-template-columns: auto 1fr;
-  }
-
-  .sit-me:not(.is-busy) .sit-me-btn {
-    grid-column: 1 / -1;
-  }
-}
 
 /* Kollegen + Lifte: eine Liste, je eine Zeile */
-.sit-rows {
-  display: flex;
-  flex-direction: column;
-  border-radius: 20px;
-  background: var(--paper);
-  box-shadow: var(--shadow-1);
-  overflow: hidden;
-}
-
-.sit-row {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 12px;
-  min-height: 64px;
-  padding: 10px 12px 10px 14px;
-  text-align: left;
-  transition: background var(--t-fast);
-}
-
-.sit-row + .sit-row {
-  border-top: 1px solid var(--line);
-}
-
-.sit-row:active {
-  background: var(--ice);
-}
-
-.sit-row > svg {
-  width: 20px;
-  height: 20px;
-  color: var(--ink-3);
-}
-
-.sit-row-icon {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: var(--ice);
-  color: var(--ink-2);
-}
-
-.sit-row-icon svg {
-  width: 22px;
-  height: 22px;
-}
-
-.sit-row.is-warn .sit-row-icon {
-  background: var(--sun-soft);
-  color: var(--sun-deep);
-}
-
-.sit-row-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.sit-row-text strong {
-  font-size: var(--fs-s);
-  font-weight: 750;
-  color: var(--ink-2);
-}
-
-.sit-parts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 14px;
-  font-size: var(--fs-m);
-  font-weight: 650;
-}
-
-.sit-part {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.sit-part svg {
-  width: 16px;
-  height: 16px;
-}
-
-.sit-part.is-warn {
-  color: var(--sun-deep);
-}
-
-.sit-count b {
-  font-size: 1.1rem;
-  font-weight: 800;
-}
-
-.sit-count::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ok);
-}
-
-.sit-count.is-busy::before {
-  background: var(--sos);
-}
-
-.sit-count.is-break::before {
-  background: #c4c4cc;
-}
-
-.sit-count.is-zero {
-  color: var(--ink-3);
-}
 
 /* Überschrift mit Anzahl („Einsätze 2“) */
 .ops-h-count {
@@ -1653,9 +1140,6 @@
 /* ================================================================================
    Protokoll: Meine Schicht + Einsatzberichte (füllen sich von selbst)
    ================================================================================ */
-.rep-row {
-  margin-top: var(--sp-5);
-}
 
 .rep-shift-wrap .ops-h {
   margin-top: 0;
@@ -1990,10 +1474,6 @@
   display: none;
 }
 
-.sit-below {
-  margin-top: var(--sp-5);
-}
-
 .rep-sum {
   margin: -4px 4px var(--sp-3);
 }
@@ -2083,7 +1563,6 @@
   padding-inline: 14px;
   white-space: nowrap;
 }
-
 
 /* ================================================================================
    AUFBAU (Stand 9.11.): Seiten statt Karte. Aussehen wie die Gast-Ansicht (Klasse .guest).
@@ -2257,33 +1736,8 @@
   text-overflow: ellipsis;
 }
 
-.staff .topbar .pill-alarms.is-active .num {
-  color: #ff8f8f;
-}
-
-.staff .topbar .pill-alarms.is-hot {
-  background: var(--sos);
-  color: #fff;
-}
-
-.staff .topbar .pill-alarms.is-hot .pill-label {
-  color: rgba(255, 255, 255, 0.85);
-}
-
 .staff .topbar .pill-weather.is-warn {
   background: rgba(229, 69, 13, 0.32);
-}
-
-.staff .topbar .pill-map {
-  flex-direction: row;
-  align-items: center;
-  gap: 6px;
-  padding: 0 14px 0 11px;
-  font-weight: 750;
-}
-
-.staff .topbar .pill-map.is-on {
-  background: var(--sun);
 }
 
 .staff .pill-row {
@@ -2294,8 +1748,7 @@
   font-weight: 750;
 }
 
-.staff .pill-row svg,
-.staff .pill-map svg {
+.staff .pill-row svg {
   width: 18px;
   height: 18px;
 }
@@ -2311,150 +1764,11 @@
 }
 
 /* --- Lage ------------------------------------------------------------------------- */
-.lage-main,
-.lage-side {
-  display: grid;
-  gap: var(--sp-4);
-  align-content: start;
-  min-width: 0;
-}
-
-.lage-side {
-  margin-top: var(--sp-5);
-}
-
-@media (min-width: 900px) {
-  .lage-side {
-    margin-top: 0;
-  }
-}
-
-.lage-side .ops-h,
-.lage-main .ops-h {
-  margin-top: var(--sp-2);
-}
-
-.sit-below {
-  margin-top: 0;
-}
 
 /* Status-Karte: nachtblau wie „Bereit für den Berg?“ */
-.sit-hero.sit-me {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 14px;
-  min-height: 0;
-  padding: 20px;
-  border-radius: 26px;
-  background:
-    url("../../assets/images/piste-lines.svg") right -40px top -20px / 260px no-repeat,
-    linear-gradient(135deg, #0b1226 0%, #182650 100%);
-  color: #fff;
-  box-shadow: 0 2px 6px rgba(11, 18, 38, 0.25), 0 18px 40px rgba(11, 18, 38, 0.3);
-}
-
-.sit-hero-top {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.sit-hero .sit-me-icon {
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  background: rgba(22, 180, 107, 0.2);
-  color: #4ee39b;
-}
-
-.sit-hero.is-break .sit-me-icon {
-  background: rgba(229, 69, 13, 0.22);
-  color: #ff9a6b;
-}
-
-.sit-hero .sit-me-text strong {
-  font-family: var(--font-head);
-  font-size: 1.9rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: #fff;
-}
-
-.sit-hero .sit-me-sub,
-.sit-hero.is-break .sit-me-sub {
-  color: #c5d0ea;
-}
-
-.sit-station {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  padding: 8px 14px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.09);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
-  color: #fff;
-  text-align: left;
-  transition: background var(--t-fast);
-}
-
-.sit-station:active {
-  background: rgba(255, 255, 255, 0.16);
-}
-
-.sit-station svg {
-  width: 20px;
-  height: 20px;
-  color: #ff9a6b;
-}
-
-.sit-station span {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.sit-station small {
-  font-size: 11.5px;
-  font-weight: 650;
-  color: #c5d0ea;
-}
-
-.sit-station b {
-  font-size: var(--fs-m, 1rem);
-  font-weight: 750;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sit-station em {
-  font-style: normal;
-  font-size: var(--fs-xs);
-  font-weight: 750;
-  color: #ff9a6b;
-}
-
-.sit-hero .sit-me-btn {
-  width: 100%;
-}
-
-.btn.btn-glass,
-.guest .btn.btn-glass:not(.btn-quiet):not(.btn-sun):not(.btn-danger) {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
-}
-
-.btn.btn-glass:hover {
-  background: rgba(255, 255, 255, 0.2);
-}
 
 /* Karten-Look aus der Gast-Ansicht für die Listen */
 .staff .ops-card,
-.staff .sit-rows,
 .staff .team-list,
 .staff .rep,
 .staff .lc-row {
@@ -2468,26 +1782,6 @@
 /* ================================================================================
    Wetter & Lawinen
    ================================================================================ */
-.wxc {
-  display: grid;
-  gap: 12px;
-  padding: 16px;
-  border-radius: 22px;
-  background: var(--paper);
-  box-shadow: var(--shadow-1);
-}
-
-.wxc.is-loading {
-  grid-template-columns: repeat(3, 1fr);
-  min-height: 120px;
-}
-
-.wxc.is-loading span {
-  border-radius: 14px;
-  background: linear-gradient(90deg, var(--ice), #f4f7fc, var(--ice));
-  background-size: 200% 100%;
-  animation: wx-shimmer 1.4s linear infinite;
-}
 
 @keyframes wx-shimmer {
   to {
@@ -2495,174 +1789,7 @@
   }
 }
 
-.wxc-top {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.wxc-cond {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, #0b1226, #182650);
-  color: #ffd27a;
-}
-
-.wxc-cond svg {
-  width: 28px;
-  height: 28px;
-}
-
-.wxc-temps {
-  display: flex;
-  gap: 22px;
-}
-
-.wxc-temps div {
-  display: flex;
-  flex-direction: column;
-}
-
-.wxc-temps strong {
-  font-family: var(--font-head);
-  font-size: 1.7rem;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.wxc-temps small {
-  margin-top: 3px;
-  font-size: 11.5px;
-  color: var(--ink-3);
-}
-
-.wxc-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.wxc-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-  padding: 10px 12px;
-  border-radius: 16px;
-  background: var(--ice);
-}
-
-.wxc-tile small {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: var(--ink-2);
-}
-
-.wxc-tile small svg {
-  width: 14px;
-  height: 14px;
-}
-
-.wxc-tile strong {
-  font-family: var(--font-head);
-  font-size: 1.3rem;
-  font-weight: 800;
-  line-height: 1.05;
-}
-
-.wxc-tile strong em {
-  font-family: var(--font-body, inherit);
-  font-size: 12px;
-  font-style: normal;
-  font-weight: 650;
-  color: var(--ink-3);
-}
-
-.wxc-tile span {
-  font-size: 11.5px;
-  line-height: 1.3;
-  color: var(--ink-3);
-}
-
-.wxc-tile.is-warn {
-  background: var(--sun-soft);
-}
-
-.wxc-tile.is-warn strong,
-.wxc-tile.is-warn small {
-  color: var(--sun-deep);
-}
-
-.wxc-warn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 14px;
-  background: var(--sun-soft);
-  color: var(--sun-deep);
-  font-size: var(--fs-s);
-  font-weight: 700;
-}
-
-.wxc-warn svg {
-  flex: none;
-  width: 18px;
-  height: 18px;
-}
-
 /* Lawinenstufe: Farben der europäischen Gefahrenskala */
-.wxc-aval {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 16px;
-  background: var(--ice);
-}
-
-.wxc-aval-badge {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: #c8d2e4;
-  color: var(--ink);
-  font-family: var(--font-head);
-  font-size: 1.35rem;
-  font-weight: 800;
-}
-
-.wxc-aval.lvl-1 .wxc-aval-badge { background: #ccff66; }
-.wxc-aval.lvl-2 .wxc-aval-badge { background: #ffff00; }
-.wxc-aval.lvl-3 .wxc-aval-badge { background: #ff9900; }
-.wxc-aval.lvl-4 .wxc-aval-badge { background: #ff0000; color: #fff; }
-.wxc-aval.lvl-5 .wxc-aval-badge { background: repeating-conic-gradient(#ff0000 0 25%, #000 0 50%) 0 0 / 14px 14px; color: #fff; }
-
-.wxc-aval-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.wxc-aval-text strong {
-  font-size: var(--fs-s);
-  font-weight: 750;
-}
-
-.wxc-aval-text small {
-  font-size: 12px;
-  color: var(--ink-2);
-}
 
 /* ================================================================================
    Was passiert (Ticker) + Meldung an alle

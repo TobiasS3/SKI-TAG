@@ -1,7 +1,8 @@
-// Tab „Lifte“ mit Umschalter Lifte | Pisten:
+// Tab „Berg“ mit Umschalter Lifte | Pisten | Wetter:
 //   Lifte:  läuft / Wind-Stopp / heute zu (mit Grund). Je Lift: gezeichnetes Bild (lift-art.js),
 //           Code wie am Schild, Böen an der Bergstation (lift-wind.js).
 //   Pisten: offen / gesperrt (mit Grund). Schild in Pistenfarbe mit Nummer, wie am Berg.
+//   Wetter: weather-card.js (Bergprofil, Wind, Lawinen …) – wird nur hier eingehängt.
 // Gäste sehen das sofort im Status-Tab, und ihre Routen weichen gesperrten Liften und Pisten aus.
 
 import { h, replace } from '../../js/utils/dom.js';
@@ -17,7 +18,7 @@ const TYPE_ORDER = ['cable_car', 'gondola', 'mixed_lift', 'chair_lift', 't-bar',
 const CLOSE_REASONS = ['wind', 'snow', 'revision'];
 const PISTE_REASONS = ['race', 'snow', 'wind', 'avalanche'];
 
-export function mountLiftControl(el, ctx) {
+export function mountLiftControl(el, ctx, { weatherEl } = {}) {
   const lifts = liftList(ctx.skimap).sort((a, b) =>
     TYPE_ORDER.indexOf(a.lift.type) - TYPE_ORDER.indexOf(b.lift.type) || a.lift.name.localeCompare(b.lift.name, 'de'));
   // Gleiche Piste in mehreren Abschnitten = ein Eintrag; sortiert nach Nummer
@@ -25,7 +26,7 @@ export function mountLiftControl(el, ctx) {
     (parseInt(a.piste.ref, 10) || 999) - (parseInt(b.piste.ref, 10) || 999) || (a.piste.name || '').localeCompare(b.piste.name || '', 'de'));
   let status = null;
   let pStatus = null;
-  let mode = 'lifts'; // 'lifts' | 'pistes'
+  let mode = 'lifts'; // 'lifts' | 'pistes' | 'weather'
   let query = '';
   let asking = null; // Lift/Piste, bei dem gerade nach dem Grund für „zu“ gefragt wird
 
@@ -44,10 +45,10 @@ export function mountLiftControl(el, ctx) {
     render();
   }
 
-  /** Umschalter oben: Lifte | Pisten */
+  /** Umschalter oben: Lifte | Pisten | Wetter */
   function modeSwitch() {
-    return h('div', { class: 'seg lc-mode', role: 'group' },
-      ['lifts', 'pistes'].map((m) => h('button', {
+    return h('div', { class: 'seg lc-mode is-three', role: 'group' },
+      ['lifts', 'pistes', 'weather'].map((m) => h('button', {
         class: 'seg-btn',
         'aria-pressed': String(m === mode),
         onclick: () => {
@@ -58,10 +59,11 @@ export function mountLiftControl(el, ctx) {
           asking = null;
           render();
         },
-      }, icon(m === 'lifts' ? 'gondola' : 'piste'), t(`status.${m}`))));
+      }, icon(m === 'lifts' ? 'gondola' : m === 'pistes' ? 'piste' : 'partly'), t(m === 'weather' ? 'ops.tab.weather' : `status.${m}`))));
   }
 
   function render() {
+    if (mode === 'weather') return replace(el, modeSwitch(), weatherEl);
     if (mode === 'pistes') return renderPistesPage();
     if (!status) {
       replace(el, h('p', { class: 'muted' }, t('ops.lifts.none')));
@@ -210,6 +212,16 @@ export function mountLiftControl(el, ctx) {
   load();
   return {
     update: () => render(),
+    current: () => mode,
+    /** Von der Lage aus: gleich Lifte, Pisten oder Wetter zeigen */
+    show(m) {
+      if (!m || m === mode) return;
+      mode = m;
+      query = '';
+      input.value = '';
+      asking = null;
+      render();
+    },
     destroy() {},
   };
 }
