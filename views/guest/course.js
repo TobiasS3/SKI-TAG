@@ -44,7 +44,7 @@ export async function mountCourseTab(el, ctx) {
       teacherMk = L.marker(pos, {
         icon: L.divIcon({
           className: 'mk-group mk-teacher',
-          html: `<span style="--c:${g.color}">${iconHTML('cap')}</span><b>${escapeHTML(g.teacher)} · ${escapeHTML(g.name)}</b>`,
+          html: `<span style="--c:${safeColor(g.color)}">${iconHTML('cap')}</span><b>${escapeHTML(g.teacher)} · ${escapeHTML(g.name)}</b>`,
           iconSize: [30, 30],
           iconAnchor: [15, 15],
         }),
@@ -220,4 +220,6 @@ export async function mountCourseTab(el, ctx) {
   };
 }
 
+/** Farbe aus den Daten nur als #rrggbb ins HTML – sonst könnte dort Code landen */
+const safeColor = (c) => (/^#[0-9a-f]{3,8}$/i.test(c || '') ? c : '#5f6c8c');
 const escapeHTML = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
