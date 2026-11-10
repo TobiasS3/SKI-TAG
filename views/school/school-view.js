@@ -1,6 +1,7 @@
-// Skischul-Ansicht: der Skilehrer sieht seine Kursgruppe live – jedes Kind trägt einen Chip.
+// Skischul-Ansicht für Skilehrer: die eigene Kursgruppe live – jeder Teilnehmer trägt einen Chip.
+// Kinderkurs (Eltern, Übergabe) oder Erwachsenenkurs (Teilnehmer haben die App: „Kurs“-Tab in der Gast-Ansicht).
 // Kreis um den Lehrer = „Gruppe beisammen“. Wer länger draußen ist, wird orange und gemeldet.
-// Tabs: Gruppe (Durchzählen, Kinder, Eltern), Kurs (Tagesplan, Abholung, Nachricht an Eltern), Skischule.
+// Tabs: Gruppe (Durchzählen, Teilnehmer, Fortschritt), Kurs (Anwesenheit, Plan, Übergabe, Nachrichten), Skischule.
 //
 // Kein Notruf aus Versehen: Hängt ein Kind hinten, wird es zuerst nur angepiepst (Vibration am Chip).
 // Erst wenn das nicht hilft, kann die Bergbahn um eine Suche gebeten werden.
@@ -48,7 +49,7 @@ export async function mountSchool(root, session) {
     },
     tabs: [
       { id: 'kids', label: 'school.tab.kids', icon: 'users', badge: true },
-      { id: 'course', label: 'school.tab.course', icon: 'clock' },
+      { id: 'course', label: 'school.tab.course', icon: 'clock', badge: true },
       { id: 'school', label: 'school.tab.school', icon: 'cap' },
     ],
   });
@@ -92,7 +93,7 @@ export async function mountSchool(root, session) {
   const map = createMap(mapEl);
   const [skimap, school] = await Promise.all([loadSkimap(), api.getSchool(session.school)]);
   const area = limitToArea(map, skimap);
-  const group = school.groups[session.group];
+  const group = { ...school.groups[session.group], id: session.group };
 
   const ctx = {
     session, page, map, sheet, skimap, school, group,
@@ -105,6 +106,7 @@ export async function mountSchool(root, session) {
     alarms: [],
     selected: null,
     headcounts: [],        // { at, present, total, missing: [Namen] }
+    course: { checkin: {}, handover: {}, progress: {}, status: {}, msgs: [] }, // Kurstag (mit den Schülern geteilt)
     distTo: (chip) => {
       const p = ctx.live.get(chip);
       return p && ctx.teacher ? geoDistance([p.lat, p.lng], [ctx.teacher.lat, ctx.teacher.lng]) : null;
@@ -129,6 +131,8 @@ export async function mountSchool(root, session) {
       navigator.vibrate?.(60);
     },
     requestSearch: (kid) => requestSearch(kid),
+    callRescue: (kid) => callRescue(kid),
+    setLevel: (kid, level) => api.courseAction(ctx.groupId, 'progress', { chip: kid.chip, level }),
   };
 
   function mapPadding() {
@@ -222,6 +226,7 @@ export async function mountSchool(root, session) {
 
   // --- Live-Daten ------------------------------------------------------------------------
   let lastAwayKey = '';
+  let lastNearKey = null;
   cleanups.push(api.watchCourse(school, session.group, ({ teacher, kids, others }) => {
     ctx.teacher = teacher;
     ctx.others = others;
@@ -249,6 +254,12 @@ export async function mountSchool(root, session) {
       kidsPanel.update(true);
     }
     renderAway(awayKids);
+    // Anwesenheit: „Alle mit Chip in der Nähe abhaken“ hängt davon ab, wer gerade im Kreis ist
+    const nearKey = ctx.kids.filter((k) => !ctx.isAway(k.chip)).map((k) => k.chip).join();
+    if (nearKey !== lastNearKey) {
+      lastNearKey = nearKey;
+      course.update();
+    }
     drawKids();
     drawOthers();
     renderTop();
@@ -319,6 +330,18 @@ export async function mountSchool(root, session) {
     toast(t('school.gathered'), { icon: 'vibrate' });
   }
 
+  /** Unfall: Pistenrettung für dieses Kind / diesen Teilnehmer rufen – wie ein SOS vom Chip */
+  async function callRescue(kid) {
+    const ok = await confirmModal({
+      title: t('school.rescue.title', { name: kid.name }), text: t('school.rescue.text'),
+      ok: t('school.rescue.ok'), cancel: t('cancel'), danger: true,
+    });
+    if (!ok) return;
+    const p = ctx.live.get(kid.chip);
+    await api.sendSOS(kid.chip, p ? [p.lat, p.lng] : group.start);
+    toast(t('school.rescue.sent'), { icon: 'siren', ms: 6000 });
+  }
+
   async function requestSearch(kid) {
     const ok = await confirmModal({
       title: t('school.search.title', { name: kid.name }), text: t('school.search.text'),
@@ -361,6 +384,23 @@ export async function mountSchool(root, session) {
   const course = mountCourse(sheet.body('course'), ctx);
   const schoolPanel = mountSchoolPanel(sheet.body('school'), ctx);
   cleanups.push(() => kidsPanel.destroy(), () => course.destroy(), () => schoolPanel.destroy());
+
+  // Kurstag: Anwesenheit, Übergabe, Fortschritt, Meldungen der Teilnehmer („komme später“)
+  let seenMsgs = null;
+  cleanups.push(api.watchCourseInfo(group, (info) => {
+    ctx.course = info;
+    const fromStudents = info.msgs.filter((m) => m.from === 'student');
+    if (seenMsgs != null && fromStudents.length > seenMsgs) {
+      const m = fromStudents[fromStudents.length - 1];
+      navigator.vibrate?.([120, 60, 120]);
+      toast(`${m.name}: ${m.text}`, { icon: 'message', ms: 7000 });
+      if (sheet.current() !== 'course') sheet.badge('course', true);
+    }
+    seenMsgs = fromStudents.length;
+    course.update();
+    kidsPanel.update(true);
+  }));
+  cleanups.push(on('sheet:tab', (id) => id === 'course' && sheet.badge('course', false)));
 
   async function logout() {
     const ok = await confirmModal({ title: t('logout.title'), text: t('school.logout.text'), ok: t('logout.ok'), cancel: t('cancel') });

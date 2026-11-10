@@ -35,6 +35,7 @@ import { showDayEnd } from './day-end.js';
 import { mountLastLift } from './last-lift.js';
 import { setMedia } from './place-media.js';
 import { getMode, setMode, MODE_TABS, modeSwitch, modeHud } from './guest-mode.js';
+import { mountCourseTab } from './course.js';
 import { mountDayCoach } from './day-coach.js';
 
 export async function mountGuest(root, session) {
@@ -62,6 +63,7 @@ export async function mountGuest(root, session) {
       { id: 'day', label: 'tab.day', icon: 'today', badge: true },
       { id: 'route', label: 'tab.route', icon: 'route' },
       { id: 'group', label: 'tab.group', icon: 'users', badge: true },
+      { id: 'course', label: 'tab.course', icon: 'cap', badge: true },
     ],
   });
 
@@ -101,9 +103,11 @@ export async function mountGuest(root, session) {
   root.append(page);
 
   // Ansicht: welche Tabs unten stehen (Daten laufen in jeder Ansicht weiter)
-  let mode = getMode();
+  // Skikurs-Teilnehmer: eigene Ansicht mit dem Kurs vorne (keine Auswahl, kein Umschalten)
+  let mode = session.course ? 'course' : getMode();
   page.dataset.mode = mode;
   sheet.setTabs(MODE_TABS[mode]);
+  if (mode === 'course') sheet.select('course'); // Kurs vorne
   dayBtn.hidden = MODE_TABS[mode].includes('day');
 
   // Chip-Verbindung sofort zeigen – überdeckt auch die Ladezeit
@@ -583,7 +587,11 @@ export async function mountGuest(root, session) {
   cleanups.push(() => meetLayer?.remove(), on('lang', drawMeeting));
   const weatherPanel = mountWeather(infoBodies.weather, weather);
   // Gruppe nur, wenn die Ansicht sie zeigt – Solo-Fahrt: keine Punkte, keine Alarme, keine Meldungen
-  let groupPanel = mode === 'solo' ? null : mountGroup(sheet.body('group'), ctx, group);
+  let groupPanel = mode === 'solo' || mode === 'course' ? null : mountGroup(sheet.body('group'), ctx, group);
+  // Skikurs: Tab „Kurs“ (Lehrer, Treffpunkt, wo ist die Gruppe, Bescheid geben, Fortschritt)
+  let coursePanel = null;
+  if (session.course) mountCourseTab(sheet.body('course'), ctx).then((p) => { coursePanel = p; });
+  cleanups.push(() => coursePanel?.destroy());
   const liftsPanel = mountLifts(infoBodies.lifts, ctx, liftStatus, pisteStatus);
   const lifts = liftList(skimap);
   const lastLift = mountLastLift(page, ctx, liftStatus);
@@ -711,7 +719,7 @@ export async function mountGuest(root, session) {
     const bat = ctx.me.battery;
     // Bis Mitternacht: so lange gilt der Code
     const left = Math.max(0, (todayAt('24:00') - clockNow()) / 60000);
-    menu.replaceChildren(
+    menu.replaceChildren(...[
       // Kopf mit deutlichem X – sonst weiß man nicht, wie das Menü wieder zugeht
       h('div', { class: 'menu-head' },
         h('strong', {}, t('top.menuTitle')),
@@ -729,7 +737,7 @@ export async function mountGuest(root, session) {
         h('span', {},
           h('strong', {}, t('top.accessFor', { name: session.name })),
           h('small', {}, t('top.accessLeft', { h: Math.floor(left / 60), m: String(Math.floor(left % 60)).padStart(2, '0') })))),
-      modeSwitch(mode, (next) => { closeMenu(); applyMode(next); }),
+      session.course ? null : modeSwitch(mode, (next) => { closeMenu(); applyMode(next); }),
       h('div', { class: 'menu-lang', role: 'group', 'aria-label': t('top.language') },
         ['de', 'en'].map((code) => h('button', {
           class: 'menu-lang-btn',
@@ -737,7 +745,7 @@ export async function mountGuest(root, session) {
           onclick: () => { if (getLang() !== code) toggleLang(); renderMenu(); },
         }, code === 'de' ? 'Deutsch' : 'English'))),
       dayBar(),
-    );
+    ].filter(Boolean)); // null-Einträge (z. B. Tag schon beendet) würden sonst als Text „null“ erscheinen
   }
 
   /**

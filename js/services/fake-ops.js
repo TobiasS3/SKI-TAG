@@ -480,3 +480,70 @@ function hash(text) {
   for (const ch of text) h = (h * 31 + ch.charCodeAt(0)) | 0;
   return h;
 }
+
+// --- Skikurs: Anwesenheit, Übergabe, Fortschritt, Nachrichten (Lehrer ↔ Schüler) ----------------
+// Liegt im localStorage – so sieht der Lehrer-Tab, was die Schülerin im anderen Tab meldet.
+//   checkin:  { gruppe: { chip: 'here' | 'absent' } }     am Sammelplatz abgehakt
+//   handover: { gruppe: { chip: Zeitpunkt } }             Kind an Eltern übergeben (Aufsichtspflicht)
+//   progress: { chip: Stufe (Index in group.levels) }     vom Lehrer gesetzt
+//   status:   { chip: { state: 'late'|'behind'|'absent', at } }  vom Schüler gemeldet
+//   msgs:     [{ at, group, from: 'teacher'|'student', chip?, name, text }]
+
+const courseKey = () => `course-v1-${isoDay()}`;
+const emptyCourse = () => ({ checkin: {}, handover: {}, progress: {}, status: {}, msgs: [], seeded: {} });
+
+addEventListener('storage', (e) => {
+  if (e.key === `skitag.${courseKey()}`) emit('course:changed');
+});
+
+function courseState(group) {
+  const c = { ...emptyCourse(), ...load(courseKey(), {}) };
+  // Begrüßung des Lehrers aus school.json einmal pro Tag übernehmen
+  if (group && !c.seeded[group.id] && group.messages?.length) {
+    const t = now().getTime();
+    group.messages.forEach((m) => c.msgs.push({ at: t - m.ago * 60000, group: group.id, from: 'teacher', name: group.teacher, text: m.text }));
+    c.seeded[group.id] = true;
+    save(courseKey(), c);
+  }
+  return c;
+}
+
+/** group = { id, teacher, messages } (aus school.json) */
+export function watchCourseInfo(group, cb) {
+  const send = () => {
+    const c = courseState(group);
+    cb({
+      checkin: c.checkin[group.id] || {},
+      handover: c.handover[group.id] || {},
+      progress: c.progress,
+      status: c.status,
+      msgs: c.msgs.filter((m) => m.group === group.id).sort((a, b) => a.at - b.at),
+    });
+  };
+  send();
+  return on('course:changed', send);
+}
+
+export function courseAction(groupId, action, data) {
+  const c = courseState();
+  const t = now().getTime();
+  if (action === 'checkin') {
+    const g = (c.checkin[groupId] ??= {});
+    if (data.value) g[data.chip] = data.value;
+    else delete g[data.chip];
+  } else if (action === 'handover') {
+    const g = (c.handover[groupId] ??= {});
+    if (data.value) g[data.chip] = t;
+    else delete g[data.chip];
+  } else if (action === 'progress') {
+    c.progress[data.chip] = data.level;
+  } else if (action === 'status') {
+    if (data.state) c.status[data.chip] = { state: data.state, at: t };
+    else delete c.status[data.chip];
+    if (data.text) c.msgs.push({ at: t, group: groupId, from: 'student', chip: data.chip, name: data.name, text: data.text });
+  } else if (action === 'msg') {
+    c.msgs.push({ at: t, group: groupId, from: data.from, chip: data.chip || null, name: data.name, text: data.text });
+  }
+  save(courseKey(), c);
+  emit('course:changed');
+}

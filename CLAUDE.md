@@ -77,7 +77,13 @@ Kartendaten aktuell: Skigebiet KitzSki (`data/skimap/kitzski.json`).
   Neue Route: Karte zeigt sie 3 s (vorher 4).
   **Tagesfilm** (MP4 für die Galerie, ~15–25 s): Fahrt mit Zahlen → Endkarte → „Ihr Tag im Detail“ scrollt automatisch
   durch (Höhenprofil, Pisten nach Farbe, Hüttenpass, Abfahrten, Abzeichen, Lifte) → Ski Tag (`day-film.js`, `film-report.js`).
-- Bergbahn-Stand (Werkzeug-Look) liegt pausiert im `git stash` („Bergbahn WIP 10.11.2026“), Zweig `bergbahn-ansicht`
+- **10.11.2026 (Zweig `bergbahn-ansicht`, noch nicht in main, noch nicht auf GitHub):** Bergbahn + Skischule grundlegend neu.
+  **Bergbahn = eine Ansicht für alle**, 4 Tabs: Lage (Was muss ich jetzt tun?) · Einsätze · Berg (Lifte|Pisten|Wetter) ·
+  Team (Meldungen|Kollegen). Neu: Einsatzbericht beim Abschließen (Unfallart, Abtransport, Polizei – keine Gesundheitsdaten),
+  Notrufnummern 140/144/133, **Schlusskontrolle** am Abend (Abschnitte frei melden, nur Anzahl der Chips je Abschnitt).
+  **Skischule:** Lehrer (Anwesenheit, Übergabe an Eltern, Lernstufen, Pistenrettung rufen, Navy statt Schwarz) und
+  **Schüler** = Gast-App mit Tab „Kurs“ (`views/guest/course.js`, Code `KURS41`; Lehrer dazu `SKUL52`). Siehe READMEs in
+  `views/staff/` und `views/school/`. Wartet auf Abnahme durch den Nutzer.
 - Lehre aus der Gast-Ansicht: keine Effekte, die dauernd laufen oder bei jedem Bild neu zeichnen (Akku/Lag am iPhone);
   Änderungen immer mit iPhone-Simulation + Touch testen, nicht nur mit Mausklicks
 - Fake-Server für Einsätze/Chips/Skikurs: `js/services/fake-ops.js` (Einsätze im localStorage → Tabs teilen sie)

@@ -124,7 +124,7 @@ export async function mountLogin(root) {
     submitLabel.textContent = t('login.loading');
     const result = await login(nameInput.value, input.value);
     if (result.ok) {
-      celebrate(result.session.role);
+      celebrate(result.session.role, result.session);
       return;
     }
     busy = false;
@@ -145,12 +145,13 @@ export async function mountLogin(root) {
    * Gäste: unterwegs klappt der Skifahrer die drei Ansichten auf (Solo-Fahrt, Familie & Gruppe,
    * Alles im Blick) – erst nach der Wahl geht es weiter.
    */
-  function celebrate(role) {
+  function celebrate(role, session = {}) {
     input.blur();
     nameInput.blur();
     submitLabel.textContent = t('login.welcome');
     navigator.vibrate?.(30);
-    const choose = role === 'guest';
+    // Skikurs-Schüler wählen keine Ansicht – bei ihnen steht der Kurs vorne
+    const choose = role === 'guest' && !session.course;
     if (reducedMotion()) {
       if (choose) {
         page.classList.add('is-choosing');
@@ -284,7 +285,9 @@ function demoCodes(input, onPick) {
   const codes = [
     ['K7M2X9', 'role.guest'],
     ['BERG27', 'role.staff'],
-    ['SKUL38', 'role.school'],
+    ['SKUL38', 'role.teacherKids'],
+    ['SKUL52', 'role.teacherAdults'],
+    ['KURS41', 'role.student'],
   ];
   return h('details', { class: 'login-demo' },
     h('summary', { 'data-i18n': 'login.demo' }),

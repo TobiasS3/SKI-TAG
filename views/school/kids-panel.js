@@ -1,5 +1,6 @@
-// Tab „Gruppe“: Durchzählen auf einen Blick, alle anpiepsen, jedes Kind mit Abstand, Akku,
-// Eltern-Telefon und wichtigen Hinweisen (Allergie, Abholung …).
+// Tab „Gruppe“: Durchzählen auf einen Blick, alle anpiepsen, jedes Kind / jeder Teilnehmer mit Abstand, Akku,
+// Telefon (Eltern bzw. Teilnehmer), wichtigen Hinweisen (Allergie, Abholung …), Lernstufe – und im Notfall
+// „Pistenrettung rufen“ (SOS wie vom Chip) bzw. „Bergbahn: Suche“, wenn jemand verschwunden ist.
 
 import { h, replace } from '../../js/utils/dom.js';
 import { t } from '../../js/core/i18n.js';
@@ -122,7 +123,10 @@ export function mountKids(el, ctx) {
         return;
       }
       const d = distance(ctx.distTo(kid.chip) ?? 0);
+      const says = ctx.course.status[kid.chip]; // Teilnehmer hat selbst etwas gemeldet
+      item.classList.toggle('has-status', !!says);
       const doing = alarm ? t(`school.alarm.${alarm.type}.${alarm.status}`)
+        : says ? t(`course.status.${says.state}`)
         : away ? t('school.kid.away')
           : p.kind === 'lift' ? t('school.kid.lift')
             : p.speed > 1 ? t('school.kid.skiing') : t('school.kid.standing');
@@ -138,15 +142,28 @@ export function mountKids(el, ctx) {
     live.push(() => {
       where.textContent = ctx.where(ctx.live.get(kid.chip));
     });
+    const levels = ctx.group.levels || [];
+    const lvl = ctx.course.progress[kid.chip] ?? levels.indexOf(kid.level);
+    const phone = kid.parent?.phone || kid.phone;
     return h('div', { class: 'kid-detail' },
       kid.note ? h('p', { class: `kid-note${/allerg/i.test(kid.note) ? ' is-medical' : ''}` }, icon(/allerg/i.test(kid.note) ? 'heart' : 'alert'), kid.note) : null,
+      levels.length ? h('div', { class: 'kid-levels' },
+        h('small', {}, t('school.progress')),
+        h('ol', {}, levels.map((name, i) => h('li', {}, h('button', {
+          class: i < lvl ? 'is-done' : i === lvl ? 'is-now' : '',
+          'aria-pressed': String(i === lvl),
+          onclick: () => {
+            ctx.setLevel(kid, i);
+            toast(t('school.progress.set', { name: kid.name, level: name }), { icon: 'check' });
+          },
+        }, h('i', { 'aria-hidden': 'true' }), h('span', {}, name)))))) : null,
       h('dl', { class: 'kid-facts' },
-        h('div', {}, h('dt', {}, t('school.level')), h('dd', {}, kid.level)),
         h('div', {}, h('dt', {}, t('ops.fact.where')), h('dd', {}, where)),
         h('div', {}, h('dt', {}, t('ops.fact.chip')), h('dd', { class: 'num' }, kid.chip))),
-      h('a', { class: 'kid-parent', href: `tel:${kid.parent.phone.replace(/\s/g, '')}` },
+      phone ? h('a', { class: 'kid-parent', href: `tel:${phone.replace(/\s/g, '')}` },
         h('span', { class: 'kid-parent-icon' }, icon('phone')),
-        h('span', {}, h('strong', {}, kid.parent.name), h('small', {}, `${t('school.parent')} · ${kid.parent.phone}`))),
+        h('span', {}, h('strong', {}, kid.parent?.name || kid.name),
+          h('small', {}, `${t(kid.parent ? 'school.parent' : 'school.participant')} · ${phone}`))) : null,
       h('div', { class: 'ops-tools' },
         h('button', { class: 'ops-tool', onclick: () => beep(kid) }, icon('vibrate'), t('school.beep')),
         h('button', {
@@ -157,7 +174,8 @@ export function mountKids(el, ctx) {
           },
         }, icon('locate'), t('school.show')),
         h('button', { class: 'ops-tool is-orange', onclick: () => ctx.requestSearch(kid) }, icon('search'), t('school.search.btn'))),
-      h('p', { class: 'ops-foot' }, t('school.search.hint')));
+      h('p', { class: 'ops-foot' }, t('school.search.hint')),
+      h('button', { class: 'btn btn-danger btn-block kid-rescue', onclick: () => ctx.callRescue(kid) }, icon('siren'), t('school.rescue.btn')));
   }
 
   async function beep(kid) {

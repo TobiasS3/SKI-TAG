@@ -498,7 +498,7 @@
 
 .kid-facts {
   display: grid;
-  grid-template-columns: 1fr 1.4fr 1fr;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   gap: 6px;
 }
 
@@ -894,4 +894,340 @@
     padding: 0;
     justify-content: center;
   }
+}
+
+/* ================================================================================
+   10.11.: Skischule in der Gast-Familie – Navy statt Schwarz, Orange für Aktionen.
+   Neu: Anwesenheit, Übergabe an die Eltern, Lernstufe, Nachrichten-Verlauf, Pistenrettung rufen.
+   ================================================================================ */
+:root:has(main.school) {
+  --night: #0b1226;
+  --ink: #0b1226;
+  --ink-2: #435070;
+  --ink-3: #5f6c8c;
+  --action: #182650;
+  --action-hover: #22346b;
+  --sun: #e5450d;
+  --sun-deep: #bf3607;
+  --sun-soft: #ffece3;
+  --line: #dde5f2;
+}
+
+.school {
+  --navy: #182650;
+  --ring: inset 0 0 0 3px var(--navy);
+}
+
+.school .kc,
+.school .pickup {
+  background: linear-gradient(135deg, #0b1226 0%, #182650 100%);
+}
+
+.school .pill-gather {
+  background: var(--navy);
+}
+
+/* --- Anwesenheit + Übergabe ------------------------------------------------------ */
+.ck,
+.ho {
+  margin-bottom: 14px;
+  padding: 4px 14px 10px;
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow: var(--ring), var(--shadow-1);
+}
+
+.ck summary,
+.ho-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.ck summary::-webkit-details-marker {
+  display: none;
+}
+
+.ck summary > svg {
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  color: var(--ink-3);
+  transform: rotate(90deg);
+  transition: transform 160ms var(--ease);
+}
+
+.ck[open] summary > svg {
+  transform: rotate(-90deg);
+}
+
+.ck-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--sun-soft);
+  color: var(--sun);
+}
+
+.ck-badge.is-done {
+  background: #e3f6ec;
+  color: #0b8450;
+}
+
+.ck-badge svg {
+  width: 22px;
+  height: 22px;
+}
+
+.ck-title {
+  display: grid;
+  gap: 1px;
+}
+
+.ck-title strong {
+  color: var(--sun);
+  font-family: var(--font-head);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.ck-title small {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.ck-near {
+  margin: 2px 0 10px;
+}
+
+.ck-list,
+.ho-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ck-row,
+.ho-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  border-top: 1px solid var(--line);
+}
+
+.ck-row .kid-avatar,
+.ho-row .kid-avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 0.95rem;
+}
+
+.ck-name,
+.ho-text {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+
+.ck-name strong,
+.ho-text strong {
+  font-weight: 700;
+}
+
+.ck-says {
+  color: var(--sun-deep);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.ck-says.is-absent {
+  color: var(--ink-3);
+}
+
+.ck-seg {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.ck-btn {
+  min-width: 58px;
+  min-height: 42px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--ice, #e8eef8);
+  color: var(--ink-2);
+  font-weight: 700;
+}
+
+.ck-btn.is-here[aria-pressed="true"] {
+  background: #0b8450;
+  color: #fff;
+}
+
+.ck-btn.is-absent[aria-pressed="true"] {
+  background: var(--sun);
+  color: #fff;
+}
+
+.ck-row.is-absent .ck-name strong {
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+
+.ho-text small {
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+}
+
+.ho-note {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--sun-deep) !important;
+  font-weight: 700;
+}
+
+.ho-note svg {
+  width: 14px;
+  height: 14px;
+}
+
+.ho-btn {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--navy);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 2px var(--navy);
+}
+
+.ho-btn.is-done {
+  background: #e3f6ec;
+  color: #0b8450;
+  box-shadow: none;
+}
+
+.ho-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.ho .ops-foot {
+  margin: 8px 0 0;
+}
+
+/* --- Nachrichten-Verlauf ---------------------------------------------------------- */
+.msg-log {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.msg-log li {
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--paper);
+  font-size: 0.9rem;
+}
+
+.msg-log li.is-student {
+  background: var(--sun-soft);
+}
+
+.msg-log li > .num {
+  flex: none;
+  color: var(--ink-3);
+  font-weight: 700;
+}
+
+.msg-log li > span:last-child {
+  display: grid;
+  gap: 1px;
+}
+
+/* --- Kind/Teilnehmer aufgeklappt: Lernstufe + Pistenrettung ------------------------ */
+.kid-levels {
+  margin: 4px 0 12px;
+}
+
+.kid-levels > small {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--ink-3);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.kid-levels ol {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kid-levels button {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  background: var(--ice, #e8eef8);
+  color: var(--ink-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.kid-levels button i {
+  height: 5px;
+  border-radius: 3px;
+  background: #c9d3e4;
+}
+
+.kid-levels button.is-done i {
+  background: #16b46b;
+}
+
+.kid-levels button.is-now {
+  background: var(--paper);
+  color: var(--navy);
+  box-shadow: inset 0 0 0 2px var(--navy);
+}
+
+.kid-levels button.is-now i {
+  background: var(--sun);
+}
+
+.kid.has-status .kid-status {
+  color: var(--sun-deep);
+  font-weight: 700;
+}
+
+.kid-rescue {
+  margin-top: 12px;
 }

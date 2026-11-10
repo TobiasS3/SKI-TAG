@@ -2,5 +2,7 @@
   {"code": "K7M2X9", "role": "guest", "chip": "CHIP-0042", "name": "Tobias", "group": "FAM-STROBL", "rental": "Hahnenkammbahn"},
   {"code": "L4N8P3", "role": "guest", "chip": "CHIP-0043", "name": "Lena", "group": "FAM-STROBL", "rental": "Hahnenkammbahn"},
   {"code": "BERG27", "role": "staff", "name": "Markus", "staff": "ST-01"},
-  {"code": "SKUL38", "role": "school", "name": "Anna", "school": "SKS-KITZ", "group": "BLAU", "chip": "CHIP-0201"}
+  {"code": "SKUL38", "role": "school", "name": "Anna", "school": "SKS-KITZ", "group": "BLAU", "chip": "CHIP-0201"},
+  {"code": "SKUL52", "role": "school", "name": "Max", "school": "SKS-KITZ", "group": "CARV", "chip": "CHIP-0204"},
+  {"code": "KURS41", "role": "guest", "chip": "CHIP-0221", "name": "Julia", "rental": "Ehrenbachhöhe", "course": {"school": "SKS-KITZ", "group": "CARV"}}
 ]

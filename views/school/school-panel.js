@@ -40,7 +40,7 @@ export function mountSchoolPanel(el, ctx) {
       const d = mine || !ctx.teacher ? null : geoDistance([ctx.teacher.lat, ctx.teacher.lng], [p.lat, p.lng]);
       where.textContent = `${g.teacher} · ${ctx.where(p)}${d != null ? ` · ${distance(d)}` : ''}`;
     });
-    const size = mine ? ctx.kids.length : g.size;
+    const size = mine ? ctx.kids.length : g.size ?? g.kids?.length ?? 0;
     return h('div', { class: 'team-row' },
       h('button', {
         class: 'team-main',

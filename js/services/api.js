@@ -426,6 +426,26 @@ export const api = {
     return () => source.close();
   },
 
+  /**
+   * Skikurs-Tag live (Lehrer und Schüler sehen dasselbe): cb({ checkin, handover, progress, status, msgs })
+   * group = Gruppe aus getSchool() mit id
+   */
+  watchCourseInfo(group, cb) {
+    if (config.fakeData) return stopLater(fakeOps().then((m) => m.watchCourseInfo(group, cb)));
+    const source = new EventSource(`${config.serverUrl}/schools/groups/${group.id}/day`);
+    source.onmessage = (msg) => cb(JSON.parse(msg.data));
+    return () => source.close();
+  },
+
+  /**
+   * Etwas am Kurstag ändern: action = 'checkin' | 'handover' | 'progress' | 'status' | 'msg'
+   * (Anwesenheit, Übergabe an Eltern, Lernstufe, Schüler meldet „komme später“, Nachricht)
+   */
+  async courseAction(groupId, action, data) {
+    if (config.fakeData) return (await fakeOps()).courseAction(groupId, action, data);
+    return fetch(`${config.serverUrl}/schools/groups/${groupId}/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  },
+
   /** Nachricht an alle Eltern der Gruppe (SMS/Push) */
   async messageParents(groupId, text) {
     if (config.fakeData) {

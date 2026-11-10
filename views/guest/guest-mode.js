@@ -13,7 +13,8 @@ import { load, save } from '../../js/core/storage.js';
 import { icon } from '../../js/components/icons.js';
 
 export const MODES = ['solo', 'group', 'all'];
-export const MODE_TABS = { solo: ['day', 'route'], group: ['group', 'route'], all: ['day', 'route', 'group'] };
+// course = Skikurs-Teilnehmer (kommt vom Code, nicht aus der Auswahl)
+export const MODE_TABS = { solo: ['day', 'route'], group: ['group', 'route'], all: ['day', 'route', 'group'], course: ['course', 'day', 'route'] };
 export const MODE_ICON = { solo: 'today', group: 'users', all: 'layers' };
 
 export function getMode() {
