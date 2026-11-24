@@ -1,8 +1,9 @@
-// Tab „Berg“ mit Umschalter Lifte | Pisten | Wetter:
+// Tab „Skigebiet“ mit Unterknöpfen Lifte · Pisten · Wetter · Wind · Lawinen (11.11.):
 //   Lifte:  läuft / Wind-Stopp / heute zu (mit Grund). Je Lift: gezeichnetes Bild (lift-art.js),
 //           Code wie am Schild, Böen an der Bergstation (lift-wind.js).
 //   Pisten: offen / gesperrt (mit Grund). Schild in Pistenfarbe mit Nummer, wie am Berg.
-//   Wetter: weather-card.js (Bergprofil, Wind, Lawinen …) – wird nur hier eingehängt.
+//   Wetter / Wind / Lawinen: weather-card.js (je ein Teil). Wind und Lawinen haben „Auf der Karte zeigen“.
+//   Wind zeigt darunter jeden Lift mit Böen an der Bergstation, stärkster zuerst.
 // Gäste sehen das sofort im Status-Tab, und ihre Routen weichen gesperrten Liften und Pisten aus.
 
 import { h, replace } from '../../js/utils/dom.js';
@@ -18,7 +19,10 @@ const TYPE_ORDER = ['cable_car', 'gondola', 'mixed_lift', 'chair_lift', 't-bar',
 const CLOSE_REASONS = ['wind', 'snow', 'revision'];
 const PISTE_REASONS = ['race', 'snow', 'wind', 'avalanche'];
 
-export function mountLiftControl(el, ctx, { weatherEl } = {}) {
+const MODES = ['lifts', 'pistes', 'weather', 'wind', 'aval'];
+const MODE_ICON = { lifts: 'gondola', pistes: 'piste', weather: 'partly', wind: 'wind', aval: 'avalanche' };
+
+export function mountLiftControl(el, ctx, { panes = {} } = {}) {
   const lifts = liftList(ctx.skimap).sort((a, b) =>
     TYPE_ORDER.indexOf(a.lift.type) - TYPE_ORDER.indexOf(b.lift.type) || a.lift.name.localeCompare(b.lift.name, 'de'));
   // Gleiche Piste in mehreren Abschnitten = ein Eintrag; sortiert nach Nummer
@@ -26,9 +30,10 @@ export function mountLiftControl(el, ctx, { weatherEl } = {}) {
     (parseInt(a.piste.ref, 10) || 999) - (parseInt(b.piste.ref, 10) || 999) || (a.piste.name || '').localeCompare(b.piste.name || '', 'de'));
   let status = null;
   let pStatus = null;
-  let mode = 'lifts'; // 'lifts' | 'pistes' | 'weather'
+  let mode = 'lifts'; // MODES
   let query = '';
   let asking = null; // Lift/Piste, bei dem gerade nach dem Grund für „zu“ gefragt wird
+  let opened = null; // aufgeklappte Zeile – nur dort stehen die Knöpfe (sonst 3 Knöpfe × jeder Lift = viel zu voll)
 
   const input = h('input', {
     class: 'ops-filter-input', type: 'search', placeholder: t('ops.lifts.filter'), 'aria-label': t('ops.lifts.filter'),
@@ -45,10 +50,10 @@ export function mountLiftControl(el, ctx, { weatherEl } = {}) {
     render();
   }
 
-  /** Umschalter oben: Lifte | Pisten | Wetter */
+  /** Unterknöpfe oben: Lifte · Pisten · Wetter · Wind · Lawinen */
   function modeSwitch() {
-    return h('div', { class: 'seg lc-mode is-three', role: 'group' },
-      ['lifts', 'pistes', 'weather'].map((m) => h('button', {
+    return h('div', { class: 'seg lc-mode is-five', role: 'group' },
+      MODES.map((m) => h('button', {
         class: 'seg-btn',
         'aria-pressed': String(m === mode),
         onclick: () => {
@@ -59,11 +64,11 @@ export function mountLiftControl(el, ctx, { weatherEl } = {}) {
           asking = null;
           render();
         },
-      }, icon(m === 'lifts' ? 'gondola' : m === 'pistes' ? 'piste' : 'partly'), t(m === 'weather' ? 'ops.tab.weather' : `status.${m}`))));
+      }, icon(MODE_ICON[m]), h('span', {}, t(`area.mode.${m}`)))));
   }
 
   function render() {
-    if (mode === 'weather') return replace(el, modeSwitch(), weatherEl);
+    if (panes[mode]) return replace(el, modeSwitch(), panes[mode]);
     if (mode === 'pistes') return renderPistesPage();
     if (!status) {
       replace(el, h('p', { class: 'muted' }, t('ops.lifts.none')));
@@ -74,12 +79,11 @@ export function mountLiftControl(el, ctx, { weatherEl } = {}) {
     const running = states.filter(isRunning).length;
     const hold = states.filter((s) => s.state === 'hold').length;
     const closed = states.filter((s) => s.state === 'closed').length;
-    replace(head,
-      h('div', { class: 'ops-stats' },
-        statBox(running, t('ops.lifts.running')),
-        statBox(hold, t('ops.lifts.hold'), hold ? 'is-warn' : ''),
-        statBox(closed, t('ops.lifts.closed'))),
-      h('p', { class: 'ops-foot' }, t('ops.lifts.hint')));
+    replace(head, summary([
+      [running, t('ops.lifts.running'), 'is-ok'],
+      [hold, t('ops.lifts.hold'), 'is-warn'],
+      [closed, t('ops.lifts.closed'), 'is-off'],
+    ]));
     input.placeholder = t('ops.lifts.filter');
     replace(el, modeSwitch(), head, input, list);
     renderList();
@@ -93,11 +97,10 @@ export function mountLiftControl(el, ctx, { weatherEl } = {}) {
     }
     const states = pistes.map((x) => pisteState(pStatus, x.piste));
     const open = states.filter((s) => s.open).length;
-    replace(head,
-      h('div', { class: 'ops-stats' },
-        statBox(open, t('ops.pistes.open')),
-        statBox(states.length - open, t('ops.pistes.closed'))),
-      h('p', { class: 'ops-foot' }, t('pistes.groomed', { time: pStatus.groomedAt || '–' }), ' · ', t('ops.pistes.hint')));
+    replace(head, summary([
+      [open, t('ops.pistes.open'), 'is-ok'],
+      [states.length - open, t('ops.pistes.closed'), 'is-off'],
+    ]));
     input.placeholder = t('ops.pistes.filter');
     replace(el, modeSwitch(), head, input, list);
     renderPistes();
@@ -123,12 +126,15 @@ export function mountLiftControl(el, ctx, { weatherEl } = {}) {
       ? `${t('ops.pistes.closedOne')}${s.reason ? ` · ${t(`pistes.reason.${s.reason}`)}` : ''}`
       : [s.groomed ? t('pistes.groomedShort') : null, s.note ? t(`pistes.note.${s.note}`) : null, `${(x.len / 1000).toFixed(1).replace('.', ',')} km`].filter(Boolean).join(' · ');
     const key = `p:${name}`;
-    return h('div', { class: `lc-row lc-piste is-${s.open ? 'open' : 'closed'}` },
-      h('span', { class: `lc-sign diff-${p.diff}`, 'aria-label': t(`diff.${p.diff}`) }, p.ref || ''),
-      h('span', { class: 'lc-text' },
-        h('strong', {}, p.name || t(`piste.unnamed.${p.diff}`)),
-        h('small', {}, line, changed ? h('em', {}, ` · ${t('ops.lifts.byYou')}`) : null)),
-      h('div', { class: 'lc-seg', role: 'group', 'aria-label': name },
+    const isOpen = opened === key;
+    return h('div', { class: `lc-row lc-piste is-${s.open ? 'open' : 'closed'}${isOpen ? ' is-expanded' : ''}` },
+      h('button', { class: 'lc-toggle', 'aria-expanded': String(isOpen), onclick: () => toggle(key, renderPistes) },
+        h('span', { class: `lc-sign diff-${p.diff}`, 'aria-label': t(`diff.${p.diff}`) }, p.ref || ''),
+        h('span', { class: 'lc-text' },
+          h('strong', {}, p.name || t(`piste.unnamed.${p.diff}`)),
+          h('small', {}, line, changed ? h('em', {}, ` · ${t('ops.lifts.byYou')}`) : null)),
+        h('span', { class: 'lc-pill' }, t(s.open ? 'ops.pistes.open' : 'ops.pistes.closedOne'))),
+      !isOpen ? null : h('div', { class: 'lc-seg', role: 'group', 'aria-label': name },
         ['open', 'closed'].map((m) => h('button', {
           class: `lc-btn is-${m}`,
           'aria-pressed': String((s.open ? 'open' : 'closed') === m),
@@ -174,15 +180,17 @@ export function mountLiftControl(el, ctx, { weatherEl } = {}) {
       : s.state === 'closed' ? `${t('lifts.state.closed')}${s.reason ? ` · ${t(`lifts.reason.${s.reason}`)}` : ''}`
         : `${t(isRunning(s) ? 'lifts.state.open' : s.state === 'later' ? 'ops.lifts.notYet' : 'lifts.state.done')} · ${s.open}–${s.close}`;
     const w = ctx.liftWind?.get(name);
-    return h('div', { class: `lc-row is-${mode}` },
-      h('span', { class: 'lc-art', title: x.lift.typeName || null, html: liftArt(x.lift.type) },
-        x.lift.code ? h('b', { class: 'lc-code' }, x.lift.code) : null),
-      h('span', { class: 'lc-text' },
-        h('strong', {}, name),
-        h('small', {}, line, changed ? h('em', {}, ` · ${t('ops.lifts.byYou')}`) : null)),
-      w ? h('span', { class: `lc-wind-val is-${w.level}`, title: t('ops.lifts.windTitle') },
-        h('b', { class: 'num' }, String(w.gusts)), h('small', {}, t('ops.lifts.gustUnit'))) : null,
-      h('div', { class: 'lc-seg', role: 'group', 'aria-label': name },
+    const isOpen = opened === name;
+    return h('div', { class: `lc-row is-${mode}${isOpen ? ' is-expanded' : ''}` },
+      h('button', { class: 'lc-toggle', 'aria-expanded': String(isOpen), onclick: () => toggle(name, renderList) },
+        h('span', { class: 'lc-art', title: x.lift.typeName || null, html: liftArt(x.lift.type) },
+          x.lift.code ? h('b', { class: 'lc-code' }, x.lift.code) : null),
+        h('span', { class: 'lc-text' },
+          h('strong', {}, name),
+          h('small', {}, line, changed ? h('em', {}, ` · ${t('ops.lifts.byYou')}`) : null)),
+        w ? h('span', { class: `lc-wind-val is-${w.level}`, title: t('ops.lifts.windTitle') },
+          h('b', { class: 'num' }, String(w.gusts)), h('small', {}, t('ops.lifts.gustUnit'))) : null),
+      !isOpen ? null : h('div', { class: 'lc-seg', role: 'group', 'aria-label': name },
         ['open', 'hold', 'closed'].map((m) => h('button', {
           class: `lc-btn is-${m}`,
           'aria-pressed': String(mode === m),
@@ -193,6 +201,13 @@ export function mountLiftControl(el, ctx, { weatherEl } = {}) {
         h('small', {}, t('ops.lifts.why')),
         CLOSE_REASONS.map((r) => h('button', { class: 'choice', onclick: () => set(name, 'closed', r) }, t(`lifts.reason.${r}`))),
         h('button', { class: 'choice', onclick: () => { asking = null; renderList(); } }, t('cancel'))) : null);
+  }
+
+  /** Zeile auf-/zuklappen – immer nur eine offen */
+  function toggle(key, redraw) {
+    opened = opened === key ? null : key;
+    asking = null;
+    redraw();
   }
 
   function ask(name) {
@@ -226,6 +241,11 @@ export function mountLiftControl(el, ctx, { weatherEl } = {}) {
   };
 }
 
-function statBox(n, label, cls = '') {
-  return h('div', { class: `ops-stat ${cls}` }, h('strong', { class: 'num' }, String(n)), h('small', {}, label));
+/** Tafel wie an der Talstation: große Zahlen in Signalfarbe, darunter ein Balken im Verhältnis – Nullen fallen weg */
+function summary(parts) {
+  const shown = parts.filter(([n]) => n > 0);
+  return h('div', { class: 'lc-board' },
+    h('div', { class: 'lc-board-nums' }, shown.map(([n, label, cls]) => h('span', { class: cls || null },
+      h('b', { class: 'num' }, String(n)), h('small', {}, label)))),
+    h('div', { class: 'lc-board-bar', 'aria-hidden': 'true' }, shown.map(([n, , cls]) => h('i', { class: cls || null, style: { flex: String(n) } }))));
 }

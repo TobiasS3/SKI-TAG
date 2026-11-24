@@ -6,17 +6,18 @@ navy Rand für das Wichtige, Orange = Aktion, Rot = Notruf, Grün = frei, Gelb =
 
 1. **Schichtbeginn** nach dem Login: Aufgabe und Station per Antippen (`shift-start.js`). Station = Ausgangspunkt
    für „Alarm an den nächsten freien Mitarbeiter“.
-2. **Kopf** (immer): Zustand (Dienst / Pause / Einsatz), Station (antippen = wechseln), Uhr, Menü.
-3. **Vier Tabs** (`pages.js`), unten am Handy, oben am großen Bildschirm:
+2. **Kopf** (immer): Zustand (Dienst / Pause / Einsatz), Station (antippen = wechseln), Uhr, **Zahnrad** (Einstellungen).
+3. **Fünf Tabs** (`pages.js`) – 11.11. nach Nutzer-Wunsch:
 
 | Tab | Inhalt |
 |---|---|
-| **Lage** | Status + Pause-Knopf, **Ihr Einsatz** (mit direktem nächsten Schritt), **Schlusskontrolle** (ab 30 min vor Betriebsschluss), offene Einsätze, **Heute am Berg** (Betriebszeit, Lawinen, Böen, Lifte, Pisten), neueste Meldungen |
-| **Einsätze** | alle offenen Einsätze mit Schritten 1-2-3, Vermisste Person (Mietbeleg), **Protokoll** + PDF |
-| **Berg** | Umschalter **Lifte \| Pisten \| Wetter** – Gäste sehen Änderungen sofort |
-| **Team** | Umschalter **Meldungen \| Kollegen** („Was passiert“, Meldung an alle, wer ist frei) |
+| **Start** | rote Leiste, solange ein Einsatz offen ist (antippen = Liste der Einsätze), Pause-Knopf, Schlusskontrolle, Wetter in einer Zeile, **wer im Dienst ist und wer nicht** |
+| **Arbeitstag** | meine Schicht, Arbeitsplatz + Wechseln, Vermisste Person, Meldung an alle, meine Einsätze heute, „Was passiert“ |
+| **Karte** | mit Liften. **Ebenen** ein/aus: Lift-Status, Wind, Lawinengefahr, markierte Gebiete (Auswahl merkt sich das Handy). **Markieren**: Ecken antippen → Gesperrt / Lawinengefahr / Achtung – alle sehen es bis Tagesende. Einsätze immer an. |
+| **Skigebiet** | Unterknöpfe **Lifte · Pisten · Wetter · Wind · Lawinen**. Lift-/Pisten-Knöpfe erst nach Antippen. Wind und Lawinen mit „Auf der Karte zeigen“ |
+| **Protokoll** | **Meine · Alle Einsätze · Andere** (Schichten der Kollegen, Schlusskontrolle, Markierungen), PDF. Ganz unten **Monatsbericht** (letzte 30 Tage: wo, was, Abtransport, Uhrzeit, je Tag – aktuell Testdaten) |
 
-**Karte nur auf Knopfdruck** – im Vollbild, mit Einsatz-Leiste unten.
+**Zahnrad** (wenig): Alarmton an/aus, Arbeitsplatz wechseln, Testen, Sprache, Abmelden.
 
 ## Einsatz
 Eingang → **Notruf für Sie** (Vollbild, Ton, 60 s) → Angenommen (Chip vibriert „Hilfe kommt“) → Vor Ort →
@@ -31,25 +32,27 @@ Am Abend jeden Abschnitt abfahren und frei melden. Die App zeigt **nur die Anzah
 keine Namen, keine Positionen. Bleibt am Ende ein Chip übrig: Kassa gleicht mit den Mietbelegen ab, ggf. Suchauftrag.
 
 ## Datenschutz
-Die Bergbahn sieht **keine Gäste-Chips** – nur Chips mit offenem SOS oder Suchauftrag. Kollegen nur in der Liste,
-auf der Karte nur unterwegs zu einem Einsatz. Nach dem Abschluss bleibt nur der Ort als Text.
+Die Bergbahn sieht **keine Gäste-Chips** – nur Chips mit offenem SOS oder Suchauftrag. Kollegen nur in der Liste (Start),
+auf der Karte nur unterwegs zu einem Einsatz – deshalb gibt es keine Ebene „Kollegen“. Nach dem Abschluss bleibt nur der Ort als Text.
 Durchgesetzt in `js/services/api.js` (`privacy()`), nicht nur in der Ansicht.
 
 | Datei | Inhalt |
 |---|---|
-| `staff-view.js` | Gerüst: Kopf, Tabs, Karte im Vollbild, Einsatz-Leiste, Live-Daten |
-| `pages.js` | Tab-Leiste + Seiten |
-| `lage.js` | Tab „Lage“ |
-| `sweep.js` | Schlusskontrolle (Karte auf der Lage) |
+| `staff-view.js` | Gerüst: Kopf, 5 Tabs, Karte als Tab, Einsatz-Leiste, Live-Daten, Zahnrad |
+| `pages.js` | Tab-Leiste + Seiten + Unterseiten (Einsätze, Vermisste Person, Monatsbericht) |
+| `lage.js` / `team.js` | Tab „Start“: rote Leiste, Status, Wetter-Zeile / Im Dienst – Nicht im Dienst |
+| `workday.js` | Tab „Arbeitstag“ |
+| `map-layers.js` | Tab „Karte“: Ebenen, Lift-Status, Wind, Lawinen, Gebiete markieren |
+| `sweep.js` | Schlusskontrolle (auf Start) |
 | `alarm-list.js` / `alarm-detail.js` | Einsätze, ein Einsatz aufgeklappt, Vollbild „Notruf für Sie“ |
 | `finish.js` | Einsatzbericht beim Abschließen |
-| `report.js` | Protokoll: Schicht, Einsatzberichte, PDF über Drucken |
+| `report.js` / `month-report.js` | Protokoll (Meine/Alle/Andere, PDF) / Monatsbericht |
 | `chip-list.js` | Vermisste Person: Mietbeleg → Suchauftrag |
-| `lift-control.js` | Tab „Berg“: Lifte, Pisten, Wetter umschalten |
-| `weather-card.js` / `lift-wind.js` / `lift-art.js` | Wetter & Lawinen, Wind je Lift, gezeichnete Lifte |
-| `team.js` / `ticker.js` | Tab „Team“: Kollegen, „Was passiert“ + Meldung an alle |
+| `lift-control.js` | Tab „Skigebiet“: Lifte, Pisten, Wetter, Wind, Lawinen |
+| `weather-card.js` / `lift-wind.js` / `lift-art.js` | Wetter/Wind/Lawinen (je ein Teil), Wind je Lift, gezeichnete Lifte |
+| `ticker.js` | „Was passiert“ + Meldung an alle (im Arbeitstag) |
 | `shift-start.js` | Schichtbeginn / Station wechseln |
-| `staff.css` → `tool.css` → `lage.css` | Grundaussehen → Bergbahn-Look → neue Teile (Lage, Schlusskontrolle, Bericht) |
+| `staff.css` → `tool.css` → `lage.css` → `tabs.css` | Grundaussehen → Bergbahn-Look → Lage/Bericht → 5 Tabs, Karte, Monatsbericht |
 
-**Zum Testen** (Code `BERG27`): Nach ~14 s kommt ein Notruf für Sie. Menü: „Test: Alarm auslösen“,
+**Zum Testen** (Code `BERG27`): Nach ~14 s kommt ein Notruf für Sie. Zahnrad → „Testen“: Alarm auslösen,
 „Test: Schlusskontrolle“. Gast-SOS in einem zweiten Tab (Code `K7M2X9`) landet ebenfalls hier.

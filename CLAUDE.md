@@ -84,6 +84,15 @@ Kartendaten aktuell: Skigebiet KitzSki (`data/skimap/kitzski.json`).
   **Skischule:** Lehrer (Anwesenheit, Übergabe an Eltern, Lernstufen, Pistenrettung rufen, Navy statt Schwarz) und
   **Schüler** = Gast-App mit Tab „Kurs“ (`views/guest/course.js`, Code `KURS41`; Lehrer dazu `SKUL52`). Siehe READMEs in
   `views/staff/` und `views/school/`. Wartet auf Abnahme durch den Nutzer.
+- **10.11.2026 abends (Zweig `bergbahn-ansicht`):** Nutzer fand Bergbahn „unübersichtlich, viel zu voll“, Skischule „schwach“ →
+  **Bergbahn nur noch 2 Tabs** (Einsätze · Berg), Vermisste Person / Team & Meldungen / Protokoll im Menü, Lift-Knöpfe erst nach Antippen,
+  Lage-Varianten A/B/C entfernt. **Skischul-Lehrer: Liste vorn** („5 von 5 da“), Karte nur auf Knopfdruck, morgens nur Anwesenheit,
+  unten Karte + Alle anpiepsen, Rest im Menü. Gast-Ansicht unverändert. Wartet auf Abnahme.
+- **11.11.2026 (Zweig `bergbahn-ansicht`):** Nutzer will nur noch Bergbahn besprechen (Skischule ruht). Bergbahn jetzt
+  **5 Tabs**: Start (rote Einsatz-Leiste, Pause, Wetter-Zeile, wer im Dienst ist / wer nicht) · Arbeitstag (mein Tag) ·
+  Karte (Ebenen Lift-Status/Wind/Lawinen/Gebiete ein-aus, Gebiete markieren) · Skigebiet (Lifte|Pisten|Wetter|Wind|Lawinen) ·
+  Protokoll (Meine|Alle Einsätze|Andere, unten Monatsbericht). Zahnrad oben mit wenigen Einstellungen. Siehe `views/staff/README.md`.
+  Monatsbericht nur aus Einsatzberichten (keine Pisten-Statistik der Gäste). Wartet auf Abnahme.
 - Lehre aus der Gast-Ansicht: keine Effekte, die dauernd laufen oder bei jedem Bild neu zeichnen (Akku/Lag am iPhone);
   Änderungen immer mit iPhone-Simulation + Touch testen, nicht nur mit Mausklicks
 - Fake-Server für Einsätze/Chips/Skikurs: `js/services/fake-ops.js` (Einsätze im localStorage → Tabs teilen sie)

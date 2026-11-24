@@ -7,8 +7,9 @@ import { h } from '../utils/dom.js';
 import { t, toggleLang } from '../core/i18n.js';
 import { icon } from './icons.js';
 
-export function createUserMenu({ initial, head = () => [], items = () => [], onLogout }) {
-  const button = h('button', { class: 'avatar-btn', 'data-i18n-label': 'top.menu', 'aria-expanded': 'false' }, initial);
+export function createUserMenu({ initial, trigger = null, label = 'top.menu', head = () => [], items = () => [], onLogout }) {
+  // trigger: eigenes Zeichen statt Anfangsbuchstabe (Bergbahn: Zahnrad = Einstellungen)
+  const button = h('button', { class: `avatar-btn${trigger ? ' is-icon' : ''}`, 'data-i18n-label': label, 'aria-expanded': 'false' }, trigger || initial);
   const menu = h('div', { class: 'menu', hidden: true, role: 'menu' });
   const el = h('div', { class: 'menu-wrap' }, button, menu);
 

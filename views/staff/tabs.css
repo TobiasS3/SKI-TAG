@@ -1,0 +1,1100 @@
+/* Bergbahn – 5 Tabs (11.11.): Start · Arbeitstag · Karte · Skigebiet · Protokoll, Zahnrad, Monatsbericht.
+   Gleiche Regeln wie tool.css: GEWÖLBT = antippbar, FLACH = Info. Rot nur für Notruf,
+   Grün = frei/läuft, Gelb = Warnung (Wind), Orange = Aktion. Kommt nach lage.css. */
+
+/* ------------------------------------------------------------------------------
+   Tab-Leiste: fünf Tabs – Beschriftung etwas kleiner, damit „Arbeitstag“ passt
+   ------------------------------------------------------------------------------ */
+.staff.tool .st-nav .sheet-tab span {
+  font-size: 0.78rem;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+/* Zahnrad oben statt Anfangsbuchstabe */
+.avatar-btn.is-icon {
+  display: grid;
+  place-items: center;
+}
+
+.avatar-btn.is-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* ------------------------------------------------------------------------------
+   Karte als Tab: Karte sichtbar, Inhalt weg, Tab-Leiste bleibt
+   ------------------------------------------------------------------------------ */
+/* Karte in eine eigene Ebene: sonst liegen Leaflets Ebenen (z-index 400+) über Kopf und Tab-Leiste */
+.staff .map {
+  isolation: isolate;
+}
+
+.staff.is-map .st-body {
+  visibility: visible;
+  background: transparent;
+  pointer-events: none;
+}
+
+.staff.is-map .st-content {
+  visibility: hidden;
+}
+
+.staff.is-map .st-nav {
+  pointer-events: auto;
+}
+
+.staff.is-map .st-map-controls,
+.staff.is-map.has-mission .st-map-controls {
+  bottom: calc(var(--safe-bottom, 0px) + var(--st-nav-h) + 28px);
+}
+
+.staff.is-map.has-mission .st-map-controls {
+  bottom: calc(var(--safe-bottom, 0px) + var(--st-nav-h) + 112px);
+}
+
+.staff.is-map .mission-bar {
+  bottom: calc(var(--safe-bottom, 0px) + var(--st-nav-h) + 24px) !important;
+}
+
+.staff .ml-btn .style-name {
+  font-size: 0.9rem;
+}
+
+.staff .ml-btn[aria-expanded="true"] {
+  background: var(--tl-ink);
+  color: #fff;
+}
+
+/* Beim Markieren: nur Karte + Leiste unten, Knöpfe weg */
+.staff.is-marking .st-map-controls,
+.staff.is-marking .mission-bar {
+  display: none !important;
+}
+
+.map.is-drawing,
+.map.is-drawing .leaflet-interactive {
+  cursor: crosshair;
+}
+
+@media (min-width: 900px) {
+  .staff.is-map .st-map-controls {
+    bottom: calc(var(--safe-bottom, 0px) + 24px);
+  }
+
+  .staff.is-map.has-mission .st-map-controls {
+    bottom: calc(var(--safe-bottom, 0px) + 112px);
+  }
+
+  .staff.is-map .mission-bar {
+    bottom: calc(var(--safe-bottom, 0px) + 24px) !important;
+  }
+}
+
+/* Ebenen-Fenster: unten über der Tab-Leiste */
+.ml-sheet,
+.ml-draw {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--safe-bottom, 0px) + var(--st-nav-h) + 24px);
+  z-index: 950;
+  border-radius: var(--tl-card-r, 16px);
+  background: var(--tl-surface, #fff);
+  color: var(--tl-ink);
+  box-shadow: 0 10px 30px rgba(11, 18, 38, 0.28), 0 2px 6px rgba(11, 18, 38, 0.16);
+}
+
+.staff:not(.is-map) .ml-sheet,
+.staff:not(.is-map) .ml-draw {
+  display: none;
+}
+
+.ml-sheet {
+  display: grid;
+  gap: 10px;
+  max-height: calc(100dvh - var(--st-top) - var(--st-nav-h) - 60px);
+  overflow-y: auto;
+  padding: 14px 14px 10px;
+}
+
+.ml-sheet[hidden],
+.ml-draw[hidden] {
+  display: none;
+}
+
+.ml-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ml-sheet-head h2 {
+  margin: 0;
+  font-family: var(--font-cond);
+  font-size: 1.35rem;
+}
+
+.ml-sheet-head .modal-close {
+  position: static;
+}
+
+.ml-always {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--tl-ink-2);
+  font-size: 0.92rem;
+}
+
+.ml-always svg {
+  width: 18px;
+  height: 18px;
+  color: var(--tl-red);
+}
+
+.ml-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ml-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 52px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--tl-r);
+  background: var(--dome-fill);
+  color: inherit;
+  text-align: left;
+  box-shadow: var(--dome);
+  font: inherit;
+  cursor: pointer;
+  transition: transform 90ms var(--ease), box-shadow 90ms var(--ease);
+}
+
+.ml-row:active {
+  transform: translateY(2px);
+  box-shadow: var(--dome-down);
+}
+
+.ml-ico {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--tl-ground-2);
+  color: var(--tl-ink-2);
+}
+
+.ml-ico svg {
+  width: 22px;
+  height: 22px;
+}
+
+.ml-row[aria-checked="true"] .ml-ico {
+  background: var(--tl-ink);
+  color: #fff;
+}
+
+.ml-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ml-text strong {
+  font-size: 1.05rem;
+}
+
+.ml-text small {
+  color: var(--tl-ink-3);
+  font-size: 0.85rem;
+  line-height: 1.3;
+}
+
+/* Schalter */
+.ml-switch {
+  position: relative;
+  width: 52px;
+  height: 30px;
+  border-radius: 999px;
+  background: #c9cfd9;
+  transition: background 140ms var(--ease);
+}
+
+.ml-switch i {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(11, 18, 38, 0.3);
+  transition: transform 160ms var(--ease);
+}
+
+.ml-row[aria-checked="true"] .ml-switch {
+  background: var(--tl-green);
+}
+
+.ml-row[aria-checked="true"] .ml-switch i {
+  transform: translateX(22px);
+}
+
+/* Zeichnen */
+.ml-draw {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+}
+
+.ml-draw p {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+
+.ml-draw strong {
+  font-family: var(--font-cond);
+  font-size: 1.2rem;
+}
+
+.ml-draw small {
+  color: var(--tl-ink-2);
+}
+
+.ml-draw-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.3fr;
+  gap: 8px;
+}
+
+.ml-draw-btns .btn {
+  min-height: 48px;
+}
+
+/* Art des Gebiets wählen */
+.ml-kinds {
+  display: grid;
+  gap: 10px;
+}
+
+.ml-kind {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--tl-r, 12px);
+  background: var(--dome-fill, #fff);
+  color: var(--tl-ink, #10182b);
+  text-align: left;
+  box-shadow: var(--dome);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ml-kind i {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+}
+
+.ml-kind.is-closed i { background: repeating-linear-gradient(45deg, #0b1226 0 5px, #5f6c8c 5px 10px); }
+.ml-kind.is-aval i { background: #f08a24; }
+.ml-kind.is-caution i { background: #f5b400; }
+
+.ml-kind span {
+  display: grid;
+  gap: 2px;
+}
+
+.ml-kind strong {
+  font-size: 1.1rem;
+}
+
+.ml-kind small {
+  color: #5d6679;
+}
+
+.ml-zone-info {
+  display: grid;
+  gap: 12px;
+}
+
+/* Karten-Zeichen: Lift-Status, Lawinenstufe, markierte Gebiete */
+.mk-lstat {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px;
+  width: auto !important;
+  height: auto !important;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: #fff;
+  color: #10182b;
+  font: 700 12px/1 var(--font-cond, sans-serif);
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgba(11, 18, 38, 0.3);
+  transform: translate(-50%, -50%);
+}
+
+.mk-lstat.is-hold { background: #f5b400; }
+.mk-lstat.is-closed { background: #5f6c8c; color: #fff; }
+.mk-lstat.is-open { background: #0b8450; color: #fff; }
+.mk-lstat.is-off { display: none !important; }
+
+/* Laufende Lifte erst beim Hineinzoomen */
+.map:not(.lifts-near) .mk-lstat.is-open {
+  display: none !important;
+}
+
+.mk-aval {
+  display: grid !important;
+  justify-items: center;
+  width: auto !important;
+  height: auto !important;
+  transform: translate(-50%, -50%);
+}
+
+.mk-aval b {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid #fff;
+  border-radius: 6px;
+  color: #10182b;
+  font: 700 17px/1 var(--font-cond, sans-serif);
+  box-shadow: 0 1px 5px rgba(11, 18, 38, 0.35);
+}
+
+.mk-aval span {
+  margin-top: 2px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #10182b;
+  font: 600 11px/1.2 var(--font-cond, sans-serif);
+}
+
+.mk-aval.lvl-1 b { background: #c9f06a; }
+.mk-aval.lvl-2 b { background: #ffe94d; }
+.mk-aval.lvl-3 b { background: #ff9a1f; }
+.mk-aval.lvl-4 b { background: #f02a2a; color: #fff; }
+.mk-aval.lvl-5 b { background: #8f0f0f; color: #fff; }
+
+.mk-zone {
+  width: auto !important;
+  height: auto !important;
+  transform: translate(-50%, -50%);
+}
+
+.mk-zone b {
+  display: block;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #fff;
+  color: #10182b;
+  font: 700 13px/1.1 var(--font-cond, sans-serif);
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgba(11, 18, 38, 0.3);
+}
+
+.mk-zone.is-closed b { background: #0b1226; color: #fff; }
+.mk-zone.is-aval b { background: #f08a24; }
+.mk-zone.is-caution b { background: #f5b400; }
+
+/* ------------------------------------------------------------------------------
+   Start
+   ------------------------------------------------------------------------------ */
+.lg > * + * {
+  margin-top: 14px;
+}
+
+/* Rote Leiste: offene Einsätze – antippbar, also gewölbt */
+.st-alarm-bar {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto 20px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 12px 12px 14px;
+  border: 0;
+  border-radius: var(--tl-card-r);
+  background: var(--tl-red, #d81f1f);
+  color: #fff;
+  text-align: left;
+  font: inherit;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 3px 0 #9e1414, 0 8px 18px rgba(170, 20, 20, 0.28);
+  cursor: pointer;
+  transition: transform 90ms var(--ease), box-shadow 90ms var(--ease);
+}
+
+.st-alarm-bar:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25), 0 0 0 #9e1414;
+}
+
+.st-alarm-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.st-alarm-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.st-alarm-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.st-alarm-text strong {
+  overflow: hidden;
+  font-family: var(--font-cond);
+  font-size: 1.3rem;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st-alarm-text small {
+  color: #ffe1e1;
+  font-size: 0.95rem;
+}
+
+.st-alarm-n {
+  font-family: var(--font-cond);
+  font-size: 1.9rem;
+  font-weight: 700;
+}
+
+.st-alarm-bar > svg {
+  width: 20px;
+  height: 20px;
+  opacity: 0.85;
+}
+
+/* Nichts los: flach, keine Fläche */
+.st-calm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 6px 2px 2px;
+  color: var(--tl-ink-2);
+  font-weight: 600;
+}
+
+.st-calm svg {
+  width: 22px;
+  height: 22px;
+  color: var(--tl-green);
+}
+
+.lg .vb-status {
+  margin-bottom: 0;
+}
+
+/* Wetter in einer Zeile – antippbar */
+.st-wx {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 18px;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--tl-card-r);
+  background: var(--dome-fill);
+  color: var(--tl-ink);
+  text-align: left;
+  font: inherit;
+  box-shadow: var(--dome);
+  cursor: pointer;
+  transition: transform 90ms var(--ease), box-shadow 90ms var(--ease);
+}
+
+.st-wx:active {
+  transform: translateY(2px);
+  box-shadow: var(--dome-down);
+}
+
+.st-wx-item {
+  display: grid;
+  grid-template-columns: 22px auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 6px;
+  min-width: 0;
+}
+
+.st-wx-item svg {
+  grid-row: 1;
+  width: 22px;
+  height: 22px;
+  color: var(--tl-ink-2);
+}
+
+.st-wx-item b {
+  font-family: var(--font-cond);
+  font-size: 1.45rem;
+  line-height: 1;
+}
+
+.st-wx-item small {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  color: var(--tl-ink-3);
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st-wx-item.is-warn b { color: var(--tl-yellow-ink, #7a5200); }
+.st-wx-item.is-warn svg { color: #c99400; }
+.st-wx-item.is-stop b,
+.st-wx-item.is-stop svg { color: var(--tl-red); }
+
+.st-wx-aval b {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  font-size: 1.2rem;
+}
+
+.st-wx-aval.lvl-1 b { background: #c9f06a; }
+.st-wx-aval.lvl-2 b { background: #ffe94d; }
+.st-wx-aval.lvl-3 b { background: #ff9a1f; }
+.st-wx-aval.lvl-4 b { background: #f02a2a; color: #fff; }
+.st-wx-aval.lvl-5 b { background: #8f0f0f; color: #fff; }
+
+.st-wx > svg {
+  width: 18px;
+  height: 18px;
+  color: var(--tl-ink-3);
+}
+
+/* Team */
+.st-team {
+  padding-top: 6px;
+}
+
+.st-team .ops-h-count {
+  align-items: baseline;
+}
+
+.st-team-free {
+  margin-left: auto;
+  color: var(--tl-green);
+  font-family: var(--font);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.st-team-off-h {
+  margin-top: 22px;
+}
+
+.team-list.is-off .team-avatar {
+  background: #cfd5de;
+  color: var(--tl-ink-2);
+}
+
+.team-list.is-off .team-text strong {
+  color: var(--tl-ink-2);
+}
+
+.staff.tool .team-state.is-off {
+  display: none; /* steht schon in der Überschrift „Nicht im Dienst“ */
+}
+
+/* ------------------------------------------------------------------------------
+   Arbeitstag
+   ------------------------------------------------------------------------------ */
+.wd-top > * + * {
+  margin-top: 18px;
+}
+
+.wd .ops-h {
+  margin-top: 22px;
+}
+
+.wd-shift .ops-h {
+  margin-top: 0;
+}
+
+.wd-station {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--tl-r);
+  background: var(--dome-fill);
+  color: var(--tl-ink);
+  text-align: left;
+  font: inherit;
+  box-shadow: var(--dome);
+  cursor: pointer;
+}
+
+.wd-station:active {
+  transform: translateY(2px);
+  box-shadow: var(--dome-down);
+}
+
+.wd-station > svg {
+  width: 22px;
+  height: 22px;
+  color: var(--tl-ink-2);
+}
+
+.wd-station span {
+  display: grid;
+  min-width: 0;
+}
+
+.wd-station small {
+  color: var(--tl-ink-3);
+  font-size: 0.85rem;
+}
+
+.wd-station strong {
+  overflow: hidden;
+  font-family: var(--font-cond);
+  font-size: 1.2rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wd-station-change {
+  color: var(--tl-orange);
+  font-weight: 700;
+}
+
+.wd-quick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.wd-quick-btn {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  min-height: 84px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: var(--tl-card-r);
+  background: var(--dome-fill);
+  color: var(--tl-ink);
+  text-align: left;
+  font: 700 1.02rem/1.2 var(--font);
+  box-shadow: var(--dome);
+  cursor: pointer;
+}
+
+.wd-quick-btn:active {
+  transform: translateY(2px);
+  box-shadow: var(--dome-down);
+}
+
+.wd-quick-btn svg {
+  width: 24px;
+  height: 24px;
+  color: var(--tl-orange);
+}
+
+.wd-mine-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--tl-line);
+}
+
+.wd-mine-list li {
+  border-bottom: 1px solid var(--tl-line);
+}
+
+.wd-mine-list button {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 2px;
+  border: 0;
+  background: none;
+  color: var(--tl-ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.wd-mine-list .num {
+  color: var(--tl-ink-2);
+  font-weight: 700;
+}
+
+.wd-mine-list strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------------------
+   Skigebiet: fünf Unterknöpfe – Zeichen über dem Wort
+   ------------------------------------------------------------------------------ */
+.staff.tool .lc-mode.is-five {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.staff.tool .lc-mode.is-five .seg-btn {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-height: 58px;
+  padding: 6px 2px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.staff.tool .lc-mode.is-five .seg-btn svg {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+}
+
+.area-map-btn {
+  margin-top: 14px;
+  min-height: 56px;
+}
+
+.area-wind-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.area-wind-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 36px;
+  align-items: baseline;
+  gap: 6px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--tl-line);
+}
+
+.area-wind-list li:last-child {
+  border-bottom: 0;
+}
+
+.area-wind-list span {
+  display: grid;
+  min-width: 0;
+}
+
+.area-wind-list span small {
+  color: var(--tl-ink-3);
+  font-size: 0.82rem;
+}
+
+.area-wind-list b {
+  font-family: var(--font-cond);
+  font-size: 1.35rem;
+  text-align: right;
+}
+
+.area-wind-list > li > small {
+  color: var(--tl-ink-3);
+  font-size: 0.8rem;
+}
+
+.area-wind-list li.is-warn b { color: var(--tl-yellow-ink, #7a5200); }
+.area-wind-list li.is-stop b { color: var(--tl-red); }
+
+/* ------------------------------------------------------------------------------
+   Protokoll: Umschalter + Monatsbericht-Link ganz unten (flach, aber antippbar erkennbar)
+   ------------------------------------------------------------------------------ */
+.rep-wrap > .lc-mode {
+  margin-bottom: 14px;
+}
+
+.rep-month-link {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  margin-top: 28px;
+  padding: 10px 14px;
+  border: 0;
+  border-top: 1px solid #cfd5de;
+  background: none;
+  color: var(--tl-ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.rep-month-link svg {
+  width: 22px;
+  height: 22px;
+  color: var(--tl-ink-2);
+}
+
+.rep-month-link span {
+  display: grid;
+  gap: 1px;
+}
+
+.rep-month-link small {
+  color: var(--tl-ink-3);
+}
+
+/* ------------------------------------------------------------------------------
+   Monatsbericht
+   ------------------------------------------------------------------------------ */
+.mr > * + * {
+  margin-top: 14px;
+}
+
+.mr-range {
+  margin: 0;
+  color: var(--tl-ink-2);
+  font-weight: 600;
+}
+
+.mr-heads {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--tl-line);
+  border-bottom: 1px solid var(--tl-line);
+}
+
+.mr-heads div {
+  display: grid;
+  gap: 2px;
+  padding: 0 6px;
+}
+
+.mr-heads div + div {
+  border-left: 1px solid var(--tl-line);
+}
+
+.mr-heads dd {
+  order: 1;
+  margin: 0;
+  font-family: var(--font-cond);
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.mr-heads dt {
+  order: 2;
+  color: var(--tl-ink-3);
+  font-size: 0.78rem;
+}
+
+.mr-card {
+  padding: 14px;
+  border-radius: var(--tl-card-r);
+  background: var(--tl-surface);
+}
+
+.mr-card .ops-h {
+  margin: 0;
+}
+
+.mr-sub {
+  margin: 2px 0 0;
+  color: var(--tl-ink-3);
+  font-size: 0.88rem;
+}
+
+.mr-bars {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mr-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30px 40px;
+  grid-template-areas: "label n pct" "track track track";
+  align-items: baseline;
+  row-gap: 4px;
+  column-gap: 6px;
+}
+
+.mr-bar-label {
+  grid-area: label;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mr-bars b {
+  grid-area: n;
+  text-align: right;
+  font-family: var(--font-cond);
+  font-size: 1.1rem;
+}
+
+.mr-bars small {
+  grid-area: pct;
+  color: var(--tl-ink-3);
+  text-align: right;
+  font-size: 0.82rem;
+}
+
+.mr-bar-track {
+  grid-area: track;
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--tl-ground-2);
+}
+
+.mr-bar-track i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--tl-board-2, #1b2c5e);
+}
+
+.mr-tip {
+  min-height: 1.3em;
+  margin: 10px 0 6px;
+  color: var(--tl-ink);
+  font-weight: 700;
+}
+
+.mr-cols {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  align-items: end;
+  gap: 4px;
+  height: 140px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid #c9cfd9;
+}
+
+.is-days .mr-cols {
+  gap: 2px;
+}
+
+.mr-cols li {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  height: 100%;
+}
+
+.mr-col {
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.mr-col i {
+  display: block;
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  background: var(--tl-board-2, #1b2c5e);
+}
+
+.mr-col.is-on i {
+  background: var(--tl-orange);
+}
+
+.mr-cols small {
+  padding-top: 4px;
+  color: var(--tl-ink-3);
+  text-align: center;
+  font-size: 0.75rem;
+  transform: translateY(calc(100% + 2px));
+  height: 0;
+}
+
+.mr-cols-wrap {
+  padding-bottom: 22px;
+}
+
+.mr-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--tl-r);
+  background: var(--tl-ground-2);
+  color: var(--tl-ink-2);
+}
+
+/* Fokus sichtbar für alle neuen Knöpfe */
+.st-alarm-bar:focus-visible,
+.st-wx:focus-visible,
+.wd-station:focus-visible,
+.wd-quick-btn:focus-visible,
+.ml-row:focus-visible,
+.ml-kind:focus-visible,
+.rep-month-link:focus-visible,
+.mr-col:focus-visible {
+  outline: 3px solid var(--tl-orange);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-switch,
+  .ml-switch i,
+  .st-alarm-bar,
+  .st-wx,
+  .ml-row {
+    transition: none;
+  }
+}

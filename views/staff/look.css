@@ -1,0 +1,1531 @@
+/* Bergbahn – Aussehen 12.11. (Nutzer: „Knöpfe sehen nach KI aus mit dem Glow-LED-Effekt, Tab-Leiste unten blau,
+   oben das Bergwetter mit cooler Grafik, Skigebiet alles weiß und verbuggt, weniger Text“).
+   Kommt als letzte Datei und gilt nur für .staff.tool.
+
+   Welt: Pistenplan-Blau und Schnee. Oben der Himmel über dem Kitzbüheler Horn, der vordere Hang geht in den
+   hellen Seitengrund über – der Inhalt „steht“ auf dem Berg. Unten die blaue Tab-Leiste.
+   Knöpfe flach und satt gefüllt, weicher Schatten mit Versatz, kein Leuchten, keine Verläufe auf Knöpfen,
+   kein Rand-Wulst. Farbe nur mit Bedeutung: Rot = Notruf, Grün = im Dienst / läuft, Gelb = Pause / Wind,
+   Orange = Hauptaktion, Blau = Marke und Navigation. */
+
+.staff.tool {
+  --sb-sky-1: #0c2f86;
+  --sb-sky-2: #2a66d9;
+  --sb-blue: #1648b8;
+  --sb-blue-ink: #0f3a94;
+  --sb-blue-soft: #e3ecfb;
+  --sb-ground: #edf2fa;
+  --sb-card: #ffffff;
+  --sb-line: #d8e0ed;
+  --sb-ink: #0b1631;
+  --sb-ink-2: #3b4865;
+  --sb-ink-3: #5c6884;
+  --sb-green: #0b8450;
+  --sb-green-soft: #e2f4ea;
+  --sb-yellow: #ffc21a;
+  --sb-yellow-soft: #fff4cf;
+  --sb-red: #d81f1f;
+  --sb-orange: #e5450d;
+  --sb-shadow: 0 2px 6px rgba(15, 42, 110, 0.08), 0 8px 20px -12px rgba(15, 42, 110, 0.25);
+  --sb-r: 14px;
+
+  /* alte „gewölbte“ Bausteine flach stellen */
+  --dome: var(--sb-shadow);
+  --dome-down: none;
+  --dome-fill: #fff;
+  --tl-ground: var(--sb-ground);
+  --tl-surface: #fff;
+  --st-nav-h: 68px;
+
+  background: var(--sb-ground);
+  color: var(--sb-ink);
+}
+
+.staff.tool ::selection {
+  background: var(--sb-blue);
+  color: #fff;
+}
+
+.staff.tool :focus-visible {
+  outline: 3px solid var(--sb-orange);
+  outline-offset: 2px;
+}
+
+/* Laden: nur der blaue Grund – nichts blitzt auf, bevor „Hallo“ kommt */
+.staff.tool.is-booting {
+  background: var(--sb-sky-1);
+}
+
+.staff.tool.is-booting > * {
+  visibility: hidden;
+}
+
+.ss.is-instant {
+  animation: none;
+}
+
+/* ================================================================================
+   Kopf: Zustand · Arbeitsplatz · Uhr · Zahnrad, darunter das Bergwetter
+   ================================================================================ */
+.hb {
+  position: relative;
+  z-index: 30;
+  flex: none;
+  padding: calc(var(--safe-top) + 8px) 0 0;
+  background: linear-gradient(180deg, var(--sb-sky-1) 0%, var(--sb-sky-2) 100%);
+  color: #fff;
+}
+
+.hb-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 14px 0 16px;
+}
+
+.hb-state {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px 0 9px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--sb-ink);
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+
+.hb-state svg {
+  width: 18px;
+  height: 18px;
+}
+
+.hb[data-state="free"] .hb-state { background: #fff; color: var(--sb-green); }
+.hb[data-state="break"] .hb-state { background: var(--sb-yellow); color: #3d2a00; }
+.hb[data-state="busy"] .hb-state { background: var(--sb-red); color: #fff; }
+.hb[data-state="off"] .hb-state { background: rgba(255, 255, 255, 0.16); color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.5); }
+
+.hb-station {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  color: #fff;
+  font-family: var(--font-cond, var(--font));
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-align: left;
+}
+
+.hb-station span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hb-station svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  opacity: 0.75;
+  transform: rotate(90deg);
+}
+
+.hb-clock {
+  flex: none;
+  font-family: var(--font-cond, var(--font));
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.staff.tool .hb .avatar-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35);
+}
+
+/* --- Bergwetter mit Panorama --------------------------------------------------------- */
+.hb-wx {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: 8px;
+  width: 100%;
+  min-height: 100px;
+  padding: 0 16px;
+  color: #fff;
+  text-align: left;
+}
+
+.hb-panorama {
+  position: absolute;
+  inset: auto 0 0;
+  height: 58px;
+  pointer-events: none;
+}
+
+.hb-panorama svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hb-panorama .hp-far { fill: rgba(255, 255, 255, 0.22); }
+.hb-panorama .hp-snow { fill: rgba(255, 255, 255, 0.55); }
+.hb-panorama .hp-near { fill: var(--sb-ground); }
+.hb-panorama .hp-cap { fill: #fff; }
+.hb-panorama .hp-tower { fill: none; stroke: var(--sb-ground); stroke-width: 1.6; stroke-linecap: round; }
+
+.hb-temp {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  align-items: center;
+  justify-content: start;
+}
+
+.hb-cond {
+  grid-row: 1;
+  display: grid;
+  place-items: center;
+}
+
+.hb-cond svg {
+  width: 34px;
+  height: 34px;
+  stroke-width: 1.8;
+}
+
+.hb-temp > b {
+  grid-row: 1;
+  font-family: var(--font-cond, var(--font));
+  font-size: 2.7rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.hb-peak {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  margin-top: 2px;
+}
+
+.hb-peak strong {
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.hb-peak small {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #d6e3ff;
+}
+
+.hb-temp.is-empty small {
+  color: #d6e3ff;
+}
+
+.hb-facts {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.hb-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: rgba(8, 28, 84, 0.42);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #e6eeff;
+}
+
+.hb-fact b {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.hb-fact svg {
+  width: 18px;
+  height: 18px;
+}
+
+.hb-fact.is-warn { background: var(--sb-yellow); color: #3d2a00; }
+.hb-fact.is-warn b { color: #3d2a00; }
+.hb-fact.is-stop { background: var(--sb-red); }
+
+.hb-aval i {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  font-style: normal;
+  font-weight: 800;
+  color: #1a1a1a;
+}
+
+.hb-aval.lvl-1 i { background: #c9f06a; }
+.hb-aval.lvl-2 i { background: #ffe94d; }
+.hb-aval.lvl-3 i { background: #ff9a1f; }
+.hb-aval.lvl-4 i { background: #f02a2a; color: #fff; }
+.hb-aval.lvl-5 i { background: #8f0f0f; color: #fff; }
+
+/* --- rote Einsatz-Leiste, sitzt auf dem Hang ---------------------------------------- */
+.hb-alarm-slot {
+  padding: 0 12px 6px;
+  background: var(--sb-ground);
+}
+
+/* Auf dem Tab „Einsätze“ steht die Liste selbst da – die rote Leiste wäre doppelt */
+.staff.tool[data-tab="alarms"] .hb-alarm-slot {
+  display: none;
+}
+
+.hb-alarm-slot:empty {
+  display: none;
+}
+
+.hb-alarm {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--sb-r);
+  background: var(--sb-red);
+  color: #fff;
+  text-align: left;
+  box-shadow: 0 6px 16px -6px rgba(170, 16, 16, 0.55);
+}
+
+.hb-alarm:active {
+  transform: scale(0.985);
+}
+
+.hb-alarm-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.hb-alarm-icon svg { width: 24px; height: 24px; }
+
+.hb-alarm-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.hb-alarm-text strong {
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hb-alarm-text small {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #ffe1e1;
+}
+
+.hb-alarm-n {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--sb-red);
+  font-weight: 800;
+}
+
+.hb-alarm > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+/* Karte: nur die obere Zeile, das Wetter macht der Karte Platz */
+.staff.tool.is-map .hb {
+  padding-bottom: 6px;
+  background: var(--sb-sky-1);
+}
+
+.staff.tool.is-map .hb-wx,
+.staff.tool.is-map .hb-alarm-slot {
+  display: none;
+}
+
+/* ================================================================================
+   Tab-Leiste unten: blau, aktiver Tab als weiße Kapsel
+   ================================================================================ */
+.staff.tool .st-nav {
+  min-height: var(--st-nav-h);
+  padding: 6px 6px calc(var(--safe-bottom, 0px) + 6px);
+  border-top: 0;
+  background: var(--sb-blue);
+  box-shadow: 0 -6px 18px -10px rgba(10, 30, 90, 0.5);
+}
+
+.staff.tool .st-nav .sheet-tab {
+  gap: 3px;
+  min-height: 56px;
+  padding: 4px 0 6px;
+  border-radius: 12px;
+  color: #c9d8fb;
+  font-weight: 700;
+}
+
+.staff.tool .st-nav .sheet-tab svg {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 999px;
+  transition: background-color 160ms var(--ease), color 160ms var(--ease);
+}
+
+.staff.tool .st-nav .sheet-tab span {
+  font-size: 0.8rem;
+}
+
+.staff.tool .st-nav .sheet-tab[aria-selected="true"] {
+  color: #fff;
+}
+
+.staff.tool .st-nav .sheet-tab[aria-selected="true"] svg {
+  box-sizing: content-box;
+  width: 24px;
+  padding: 3px 18px;
+  margin: -3px 0;
+  background: #fff;
+  color: var(--sb-blue);
+}
+
+.staff.tool .st-nav .sheet-tab[aria-selected="true"]::before {
+  display: none;
+}
+
+.staff.tool .st-nav .sheet-badge {
+  top: 4px;
+  left: calc(50% + 14px);
+  background: var(--sb-red);
+  box-shadow: 0 0 0 2px var(--sb-blue);
+}
+
+/* ================================================================================
+   Knöpfe: flach, satt, weicher Schatten – kein Leuchten, kein Wulst
+   ================================================================================ */
+.staff.tool .btn,
+.de .btn {
+  border: 0;
+  border-radius: 12px;
+  background: var(--sb-ink);
+  color: #fff;
+  box-shadow: 0 4px 12px -4px rgba(11, 22, 49, 0.45);
+  font-weight: 750;
+  transition: transform 90ms var(--ease), background-color 120ms;
+}
+
+.staff.tool .btn:hover,
+.de .btn:hover {
+  background: #1a2a52;
+}
+
+.staff.tool .btn:active,
+.de .btn:active {
+  transform: scale(0.97);
+  box-shadow: none;
+}
+
+.staff.tool .btn-sun,
+.de .btn-sun,
+.staff.tool .ss .btn-big.ss-go,
+.ss .btn-big.ss-go {
+  background: var(--sb-orange);
+  color: #fff;
+  box-shadow: 0 6px 16px -6px rgba(197, 55, 10, 0.6);
+}
+
+.staff.tool .btn-sun:hover,
+.de .btn-sun:hover {
+  background: #cf3c08;
+}
+
+.staff.tool .btn-danger {
+  background: var(--sb-red);
+  box-shadow: 0 6px 16px -6px rgba(170, 16, 16, 0.55);
+}
+
+.staff.tool .btn-danger:hover {
+  background: #c01818;
+}
+
+.staff.tool .tl-btn,
+.staff.tool .btn-quiet,
+.de .btn-quiet,
+.staff.tool .choice,
+.staff.tool .tk-more,
+.staff.tool .tk-sort {
+  border: 1.5px solid var(--sb-line);
+  background: #fff;
+  color: var(--sb-ink);
+  box-shadow: none;
+}
+
+.staff.tool .btn-quiet:hover,
+.de .btn-quiet:hover {
+  background: #f5f8fd;
+}
+
+.staff.tool .tl-btn:active,
+.staff.tool .btn-quiet:active,
+.staff.tool .choice:active,
+.staff.tool .tk-more:active {
+  transform: scale(0.97);
+  background: var(--sb-blue-soft);
+  box-shadow: none;
+}
+
+.staff.tool .team-call {
+  border: 1.5px solid var(--sb-line);
+  background: #fff;
+  color: var(--sb-green);
+  box-shadow: none;
+}
+
+.staff.tool .team-call:active {
+  transform: scale(0.94);
+  background: var(--sb-green-soft);
+  box-shadow: none;
+}
+
+/* Umschalter: helle Rinne, gewählter Teil weiß mit blauer Schrift */
+.staff.tool .seg,
+.staff.tool .lc-seg {
+  padding: 4px;
+  border-radius: 14px;
+  background: #dce4f1;
+  box-shadow: none;
+}
+
+.staff.tool .seg-btn,
+.staff.tool .lc-btn {
+  border-radius: 10px;
+  background: transparent;
+  color: var(--sb-ink-2);
+  box-shadow: none;
+  font-weight: 700;
+}
+
+.staff.tool .seg-btn:active,
+.staff.tool .lc-btn:active {
+  transform: scale(0.97);
+  box-shadow: none;
+}
+
+.staff.tool .seg-btn[aria-pressed="true"] {
+  transform: none;
+  background: #fff;
+  color: var(--sb-blue);
+  box-shadow: 0 2px 6px rgba(15, 42, 110, 0.14);
+}
+
+.staff.tool .lc-btn[aria-pressed="true"] {
+  transform: none;
+  box-shadow: none;
+}
+
+.staff.tool .tk-filter,
+.staff.tool .tk-tag {
+  border: 1.5px solid var(--sb-line);
+  background: #fff;
+  box-shadow: none;
+}
+
+.staff.tool .tk-filter[aria-pressed="true"],
+.staff.tool .tk-tag[aria-pressed="true"] {
+  transform: none;
+  border-color: var(--sb-blue);
+  background: var(--sb-blue);
+  box-shadow: none;
+}
+
+/* Leuchtpunkte und LED-Punkte gibt es nicht mehr – Zustand steht als Wort mit Farbe */
+.staff.tool .va-dot,
+.staff.tool .tl-led {
+  display: none;
+}
+
+/* ================================================================================
+   Grund, Karten-Flächen, Überschriften
+   ================================================================================ */
+.staff.tool .st-body {
+  background: var(--sb-ground);
+}
+
+/* Karte: Fläche durchsichtig, sonst liegt der helle Grund über der Karte (12.11.: „bei der Karte sieht man nix“) */
+.staff.tool.is-map .st-body {
+  background: transparent;
+}
+
+.staff.tool .st-pane > * > .ops-h:first-child,
+.staff.tool .st-pane > .ops-h:first-child {
+  margin-top: 6px;
+}
+
+.staff.tool .st-content {
+  padding: 12px 14px 32px;
+}
+
+.staff.tool .wxp-card,
+.staff.tool .lc-area,
+.staff.tool .ops-list,
+.staff.tool .tk-list,
+.staff.tool .rep-list,
+.staff.tool .team-list {
+  border: 0;
+  border-radius: var(--sb-r);
+  background: var(--sb-card);
+  box-shadow: var(--sb-shadow);
+}
+
+.staff.tool .ops-h {
+  margin: 26px 2px 10px;
+  color: var(--sb-ink);
+  font-size: 1.15rem;
+}
+
+.staff.tool .ops-h .num {
+  color: var(--sb-blue);
+}
+
+/* ================================================================================
+   Arbeitstag
+   ================================================================================ */
+.staff.tool .wd-duty {
+  margin-top: 4px;
+}
+
+.wd-duty-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.wd-duty-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 104px;
+  padding: 12px 4px;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--sb-ink-2);
+  box-shadow: var(--sb-shadow);
+  font-size: 0.95rem;
+  font-weight: 800;
+  transition: transform 90ms var(--ease), background-color 160ms var(--ease), color 160ms var(--ease);
+}
+
+.wd-duty-btn:active {
+  transform: scale(0.96);
+}
+
+.wd-duty-btn:disabled {
+  opacity: 0.5;
+}
+
+.wd-duty-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--sb-ground);
+}
+
+.wd-duty-icon svg {
+  width: 28px;
+  height: 28px;
+  stroke-width: 2.2;
+}
+
+.wd-duty-btn.is-free .wd-duty-icon { color: var(--sb-green); }
+.wd-duty-btn.is-break .wd-duty-icon { color: #9a6a00; }
+.wd-duty-btn.is-off .wd-duty-icon { color: var(--sb-ink-3); }
+
+.wd-duty-btn[aria-pressed="true"] {
+  color: #fff;
+  box-shadow: 0 8px 20px -10px rgba(11, 22, 49, 0.6);
+}
+
+.wd-duty-btn[aria-pressed="true"] .wd-duty-icon {
+  background: rgba(255, 255, 255, 0.22);
+  color: inherit;
+}
+
+.wd-duty-btn.is-free[aria-pressed="true"] { background: var(--sb-green); }
+.wd-duty-btn.is-break[aria-pressed="true"] { background: var(--sb-yellow); color: #3d2a00; }
+.wd-duty-btn.is-off[aria-pressed="true"] { background: #46536f; }
+
+.wd-duty-hint {
+  margin: 10px 4px 0;
+  color: var(--sb-ink-2);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.wd-duty.is-busy .wd-duty-hint {
+  color: var(--sb-red);
+}
+
+.staff.tool .wd-station {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  margin-top: 14px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: var(--sb-r);
+  background: #fff;
+  box-shadow: var(--sb-shadow);
+  text-align: left;
+}
+
+.staff.tool .wd-station > svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: var(--sb-blue);
+}
+
+.staff.tool .wd-station > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.staff.tool .wd-station small {
+  color: var(--sb-ink-3);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.staff.tool .wd-station strong {
+  overflow: hidden;
+  font-size: 1.05rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.staff.tool .wd-station-change {
+  flex: none;
+  color: var(--sb-blue);
+  font-weight: 800;
+}
+
+.wd-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 10px;
+  padding: 10px 4px;
+  border-radius: var(--sb-r);
+  background: var(--sb-blue-soft);
+}
+
+.wd-strip > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.wd-strip > div + div {
+  border-left: 1px solid #c6d5f2;
+}
+
+.wd-strip b {
+  font-family: var(--font-cond, var(--font));
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--sb-blue-ink);
+}
+
+.wd-strip small {
+  color: var(--sb-ink-3);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.staff.tool .wd-quick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.staff.tool .wd-quick-btn {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--sb-r);
+  background: #fff;
+  box-shadow: var(--sb-shadow);
+  color: var(--sb-ink);
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: left;
+}
+
+.staff.tool .wd-quick-btn:active {
+  transform: scale(0.97);
+}
+
+.wd-quick-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #fde9e0;
+  color: var(--sb-orange);
+}
+
+.wd-quick-btn.is-msg .wd-quick-icon {
+  background: var(--sb-blue-soft);
+  color: var(--sb-blue);
+}
+
+.wd-quick-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.wd-middle > .sw {
+  margin-top: 16px;
+}
+
+/* Kollegen kompakter */
+.staff.tool .st-team .team-row {
+  min-height: 60px;
+}
+
+.staff.tool .team-avatar {
+  border-radius: 50%;
+  background: var(--sb-blue-soft);
+  color: var(--sb-blue-ink);
+}
+
+.staff.tool .team-row.is-busy .team-avatar { background: #fde3e3; color: var(--sb-red); }
+.staff.tool .team-row.is-break .team-avatar { background: var(--sb-yellow-soft); color: #7a5200; }
+
+/* Arbeitstag abschließen: der letzte, große Schritt des Tages */
+.wd-end {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 76px;
+  margin-top: 28px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: var(--sb-ink);
+  color: #fff;
+  text-align: left;
+  box-shadow: 0 10px 24px -12px rgba(11, 22, 49, 0.7);
+}
+
+.wd-end:active {
+  transform: scale(0.98);
+}
+
+.wd-end-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--sb-orange);
+}
+
+.wd-end-icon svg { width: 24px; height: 24px; }
+
+.wd-end-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.wd-end-text strong {
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.wd-end-text small {
+  color: #b9c6e4;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.wd-end > svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+/* ================================================================================
+   Schichtbeginn: gleicher Himmel wie der Kopf
+   ================================================================================ */
+.ss {
+  background: linear-gradient(180deg, #0c2f86 0%, #1e56c4 100%);
+}
+
+.ss .ss-chip {
+  border: 0;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  box-shadow: none;
+}
+
+.ss .ss-chip[aria-pressed="true"] {
+  background: #fff;
+  color: var(--sb-ink, #0b1631);
+}
+
+.ss-later {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 6px;
+  color: #dbe6ff;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ================================================================================
+   Arbeitstag abschließen → Erklärung → Tagesprotokoll
+   ================================================================================ */
+.de {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  background: #edf2fa;
+  color: #0b1631;
+  animation: de-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.de.is-closing {
+  animation: de-out 200ms ease-in both;
+}
+
+@keyframes de-in {
+  from { opacity: 0; transform: translateY(24px); }
+}
+
+@keyframes de-out {
+  to { opacity: 0; transform: translateY(16px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .de, .de.is-closing { animation: none; }
+}
+
+.de-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: calc(var(--safe-top, 0px) + 8px) 10px 4px;
+}
+
+.de-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 10px 0 4px;
+  color: #1648b8;
+  font-weight: 800;
+}
+
+.de-back svg { width: 22px; height: 22px; }
+
+.de-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 18px 24px;
+}
+
+.de-foot {
+  flex: none;
+  padding: 12px 18px calc(var(--safe-bottom, 0px) + 14px);
+  background: #fff;
+  box-shadow: 0 -8px 24px -16px rgba(11, 22, 49, 0.4);
+}
+
+.de-foot .btn-block { width: 100%; }
+
+.de-later {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 4px;
+  color: #3b4865;
+  font-weight: 700;
+}
+
+.de-hero {
+  padding: 8px 0 6px;
+}
+
+.de-hero-icon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 18px;
+  background: #e5450d;
+  color: #fff;
+  box-shadow: 0 10px 22px -10px rgba(197, 55, 10, 0.7);
+}
+
+.de-hero-icon svg { width: 32px; height: 32px; }
+
+.de-title {
+  margin: 16px 0 8px;
+  font-family: var(--font-cond, var(--font));
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.de-lead {
+  margin: 0;
+  color: #3b4865;
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+
+.de-steps {
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: de;
+}
+
+.de-steps li {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  padding: 0 0 20px;
+}
+
+/* Linie zwischen den Schritten: so sieht man die Reihenfolge */
+.de-steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 48px;
+  bottom: 4px;
+  left: 23px;
+  width: 2px;
+  background: #c6d5f2;
+}
+
+.de-step-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #fff;
+  color: #1648b8;
+  box-shadow: 0 2px 6px rgba(15, 42, 110, 0.12);
+}
+
+.de-steps li:last-child .de-step-icon {
+  background: #0b8450;
+  color: #fff;
+}
+
+.de-step-icon svg { width: 24px; height: 24px; }
+
+.de-steps strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.de-steps small {
+  display: block;
+  margin-top: 2px;
+  color: #3b4865;
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.de-why {
+  display: flex;
+  gap: 10px;
+  margin: 4px 0 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #e3ecfb;
+  color: #0f3a94;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.de-why svg { flex: none; width: 22px; height: 22px; }
+
+.de-sheet-head p {
+  margin: 0;
+  color: #3b4865;
+  font-weight: 600;
+}
+
+/* Tagesleiste */
+.de-line {
+  margin: 18px 0 0;
+  padding: 16px 14px 12px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(15, 42, 110, 0.08);
+}
+
+.de-line-bar {
+  position: relative;
+  height: 28px;
+  border-radius: 8px;
+  background: #e8edf5;
+  overflow: hidden;
+}
+
+.de-line-bar i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.de-line-bar i.is-on { background: #0b8450; }
+.de-line-bar i.is-break { background: #ffc21a; }
+.de-line-bar i.is-off { background: #c3cbd9; }
+
+.de-line-alarm {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 6px;
+  margin-left: -3px;
+  border-radius: 3px;
+  background: #d81f1f;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.de-line-ticks {
+  position: relative;
+  height: 18px;
+  margin-top: 4px;
+  color: #5c6884;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.de-line-ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.de-legend {
+  display: flex;
+  gap: 14px;
+  margin-top: 6px;
+  color: #3b4865;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.de-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
+.de-legend .is-on::before { background: #0b8450; }
+.de-legend .is-break::before { background: #ffc21a; }
+.de-legend .is-alarm::before { background: #d81f1f; }
+
+.de-nums {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 12px;
+  padding: 12px 4px;
+  border-radius: 16px;
+  background: #0b1631;
+  color: #fff;
+}
+
+.de-nums > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.de-nums > div + div { border-left: 1px solid #26345a; }
+
+.de-nums b {
+  font-family: var(--font-cond, var(--font));
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.de-nums small {
+  color: #a9b7d8;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.de-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 28px 0 4px;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.de-h svg { width: 22px; height: 22px; color: #1648b8; }
+
+.de-hint {
+  margin: 0 0 10px;
+  color: #3b4865;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.de-log {
+  margin: 0;
+  padding: 4px 14px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(15, 42, 110, 0.08);
+  list-style: none;
+}
+
+.de-log li {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 8px;
+  padding: 11px 0;
+  border-bottom: 1px solid #e3e9f3;
+  font-weight: 600;
+}
+
+.de-log li:last-child { border-bottom: 0; }
+
+.de-log li .num {
+  color: #5c6884;
+  font-weight: 800;
+}
+
+.de-log li.is-alarm span:last-child {
+  color: #b31515;
+  font-weight: 800;
+}
+
+.de-note {
+  display: block;
+  width: 100%;
+  min-height: 120px;
+  padding: 14px;
+  border: 2px solid #c6d5f2;
+  border-radius: 14px;
+  background: #fff;
+  color: #0b1631;
+  font: inherit;
+  font-size: 1rem;
+  resize: vertical;
+}
+
+.de-note:focus {
+  border-color: #1648b8;
+  outline: none;
+}
+
+.de-foot-hint {
+  margin: 8px 0 0;
+  color: #5c6884;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.de-done {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+
+.de-done > svg {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border-radius: 50%;
+  background: #0b8450;
+  color: #fff;
+  box-sizing: border-box;
+}
+
+.de-done strong { display: block; font-size: 1.1rem; font-weight: 800; }
+.de-done small { display: block; color: #3b4865; font-weight: 600; }
+
+.de-foot-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* ================================================================================
+   Skigebiet: Umschalter als Reihe großer Symbole, Zahlen als Tafel, Bereiche mit blauem Kopf
+   ================================================================================ */
+.staff.tool .lc-mode.is-five {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0;
+  background: none;
+}
+
+.staff.tool .lc-mode.is-five .seg-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 68px;
+  padding: 8px 0;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--sb-ink-2);
+  box-shadow: var(--sb-shadow);
+  font-size: 0.78rem;
+}
+
+.staff.tool .lc-mode.is-five .seg-btn svg {
+  width: 24px;
+  height: 24px;
+  color: var(--sb-blue);
+}
+
+.staff.tool .lc-mode.is-five .seg-btn[aria-pressed="true"] {
+  background: var(--sb-blue);
+  color: #fff;
+}
+
+.staff.tool .lc-mode.is-five .seg-btn[aria-pressed="true"] svg {
+  color: #fff;
+}
+
+.lc-board {
+  margin: 14px 0 12px;
+  padding: 14px 16px 12px;
+  border-radius: var(--sb-r);
+  background: var(--sb-ink);
+  color: #fff;
+}
+
+.lc-board-nums {
+  display: flex;
+  gap: 18px;
+}
+
+.lc-board-nums > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.lc-board-nums b {
+  font-family: var(--font-cond, var(--font));
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.lc-board-nums small {
+  margin-top: 2px;
+  color: #a9b7d8;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.lc-board-nums .is-ok b { color: #3fd68b; }
+.lc-board-nums .is-warn b { color: var(--sb-yellow); }
+.lc-board-nums .is-off b { color: #ff7a7a; }
+
+.lc-board-bar {
+  display: flex;
+  gap: 3px;
+  height: 10px;
+  margin-top: 12px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.lc-board-bar i { display: block; min-width: 4px; }
+.lc-board-bar .is-ok { background: #3fd68b; }
+.lc-board-bar .is-warn { background: var(--sb-yellow); }
+.lc-board-bar .is-off { background: #ff7a7a; }
+
+.staff.tool .lc-summary {
+  display: none;
+}
+
+.staff.tool .ops-filter-input {
+  width: 100%;
+  min-height: 50px;
+  margin-bottom: 12px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--sb-r);
+  background: #fff;
+  box-shadow: var(--sb-shadow);
+  color: var(--sb-ink);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.staff.tool .lc-area {
+  padding: 0 14px 4px;
+  overflow: hidden;
+}
+
+.staff.tool .lc-area > .ops-h {
+  margin: 0 -14px 4px;
+  padding: 12px 14px;
+  background: var(--sb-blue);
+  color: #fff;
+  font-size: 1.02rem;
+}
+
+.staff.tool .lc-area > .ops-h .num {
+  margin-left: 6px;
+  color: #c9d8fb;
+}
+
+/* Zeilen: Text darf schrumpfen, das Schild rechts bleibt – vorher lag „Offen“ über dem Namen */
+.staff.tool .lc-row .lc-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  text-align: left;
+}
+
+.staff.tool .lc-row .lc-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.staff.tool .lc-row .lc-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.staff.tool .lc-row .lc-text small {
+  overflow: hidden;
+  color: var(--sb-ink-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.staff.tool .lc-pill {
+  position: static;
+  flex: none;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.staff.tool .lc-piste.is-open .lc-pill { background: var(--sb-green-soft); color: var(--sb-green); }
+.staff.tool .lc-piste.is-closed .lc-pill { background: #fde3e3; color: var(--sb-red); }
+
+.staff.tool .lc-sign {
+  flex: none;
+}
+
+/* ================================================================================
+   Karte: weniger Schilder, damit man die Einsätze sieht
+   ================================================================================ */
+.staff.tool .map:not(.wind-near) .mk-lift .mk-code {
+  display: none;
+}
+
+/* Weit draußen: nur Einsätze, gestoppte/gesperrte Lifte und Orte – Liftnummern und Gipfel erst beim Hineinzoomen */
+.staff.tool .map:not(.wind-near) .mk-peak,
+.staff.tool .map:not(.wind-near) .mk-lstat.is-open,
+.staff.tool .map:not(.wind-near) .mk-lstat.is-off {
+  display: none;
+}

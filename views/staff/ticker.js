@@ -52,7 +52,8 @@ export function mountTicker(el, ctx) {
   const tools = h('div', { class: 'tk-tools' }, h('label', { class: 'tk-search-wrap' }, icon('search'), searchIn), sortSel);
   const list = h('ol', { class: 'tk-list' });
   const more = h('button', { class: 'tk-more', onclick: () => { showAll = !showAll; renderList(); } });
-  replace(el, head, composer, tools, filters, list, more, datalist);
+  // Suche + Sortierung nicht mehr zeigen (10.11.: „viel zu voll“) – Filter-Knöpfe reichen, Neueste zuerst
+  replace(el, head, composer, filters, list, more, datalist);
 
   // --- Kopf + Meldung schreiben -----------------------------------------------------------
   function renderHead() {

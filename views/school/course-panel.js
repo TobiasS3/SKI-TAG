@@ -1,4 +1,9 @@
-// Tab „Kurs“ – der Kurstag in der Reihenfolge, in der er passiert:
+// Kurstag – in Teilen (part), weil die Lehrer-Ansicht ihn nicht mehr als einen vollen Tab zeigt:
+//   part 'now'   oben über der Liste: nur, was gerade dran ist – Anwesenheit (bis alle abgehakt sind),
+//                beim Kinderkurs ab 45 min vor Schluss die Übergabe. Sonst nichts.
+//   part 'msg'   Nachrichten (Unterseite aus dem Menü)
+//   part 'plan'  Abholung/Kursende + Tagesplan (Unterseite aus dem Menü)
+// Inhalt:
 //   1. Anwesenheit   am Sammelplatz abhaken (wer einen Chip in der Nähe hat, mit einem Tipp)
 //   2. Tagesplan     mit „Jetzt“-Markierung
 //   3. Übergabe      Kinderkurs: jedes Kind an die Eltern übergeben und abhaken (Aufsichtspflicht).
@@ -21,7 +26,7 @@ const QUICK_KIDS = ['fun', 'onTime', 'late', 'gloves'];
 const QUICK_ADULTS = ['wait', 'lunch', 'lateAdults', 'end'];
 const HANDOVER_SOON_S = 45 * 60;
 
-export function mountCourse(el, ctx) {
+export function mountCourse(el, ctx, { part = 'now', onPhase = () => {} } = {}) {
   const g = ctx.group;
   const adult = !!g.adult;
   let sending = false;
@@ -30,17 +35,15 @@ export function mountCourse(el, ctx) {
   function render() {
     const now = clockNow();
     const left = (todayAt(g.pickup.time) - now) / 1000;
-    const handoverFirst = !adult && left < HANDOVER_SOON_S;
-    replace(el,
-      endCard(left),
-      handoverFirst ? handover() : null,
-      attendance(),
-      h('h3', { class: 'ops-h' }, t('school.plan')),
-      plan(now),
-      !adult && !handoverFirst ? handover() : null,
-      messages(),
-      h('button', { class: 'btn btn-quiet btn-block ops-export', onclick: exportList }, icon('download'), t('school.attendance')),
-      h('p', { class: 'ops-foot' }, t('school.attendance.hint')));
+    if (part === 'msg') return replace(el, messages());
+    if (part === 'plan') return replace(el, endCard(left), plan(now));
+    // „Jetzt“: Übergabe kurz vor Schluss (Kinder), sonst Anwesenheit, solange noch jemand offen ist
+    const c = ctx.course.checkin;
+    const openCheckin = ctx.kids.some((k) => !c[k.chip]);
+    const handoverNow = !adult && left < HANDOVER_SOON_S;
+    const phase = handoverNow ? 'handover' : openCheckin ? 'checkin' : 'day';
+    replace(el, phase === 'handover' ? handover() : phase === 'checkin' ? attendance() : null);
+    onPhase(phase);
   }
 
   // --- Abholung / Kursende mit Countdown ------------------------------------------------------
@@ -143,7 +146,6 @@ export function mountCourse(el, ctx) {
     const msgs = ctx.course.msgs.slice(-6).reverse();
     const quick = adult ? QUICK_ADULTS : QUICK_KIDS;
     return h('section', { class: 'msg-wrap' },
-      h('h3', { class: 'ops-h' }, t(adult ? 'school.msg.titleAdults' : 'school.msg.title')),
       h('section', { class: 'msg-card' },
         h('p', { class: 'msg-lead' }, icon('message'), t(adult ? 'school.msg.leadAdults' : 'school.msg.lead', { n: ctx.kids.length })),
         h('div', { class: 'msg-quick' }, quick.map((q) => h('button', {
@@ -199,6 +201,7 @@ export function mountCourse(el, ctx) {
   timer = setInterval(refresh, 30000);
   return {
     update: refresh,
+    exportList,
     destroy: () => clearInterval(timer),
   };
 }

@@ -16,7 +16,7 @@ export const roleId = (r) => ROLE_OF[r] || r;
  * Vollbild öffnen. mode: 'start' (Dienstbeginn, kein Schließen) | 'change' (Station wechseln).
  * onDone({ role, station, pos }) – Promise; danach geht das Bild zu.
  */
-export function openShiftStart(page, ctx, { mode = 'start', onDone, onLogout }) {
+export function openShiftStart(page, ctx, { mode = 'start', instant = false, onDone, onLater, onLogout }) {
   const lifts = liftList(ctx.skimap);
   const info = ctx.shiftInfo?.[ctx.me.id];
   let role = ROLES.includes(info?.role) ? info.role : roleId(ctx.me.role);
@@ -79,7 +79,7 @@ export function openShiftStart(page, ctx, { mode = 'start', onDone, onLogout }) 
     return t(hour < 11 ? 'ops.shift.morning' : hour < 17 ? 'ops.shift.day' : 'ops.shift.evening', { name: ctx.session.name || ctx.me.name });
   })();
 
-  const el = h('div', { class: `ss is-${mode}`, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ss-title' },
+  const el = h('div', { class: `ss is-${mode}${instant ? ' is-instant' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ss-title' },
     h('div', { class: 'ss-card' },
       h('div', { class: 'ss-head' },
         h('img', { class: 'ss-logo', src: 'assets/images/logo.svg', alt: '', width: 40, height: 40 }),
@@ -94,7 +94,9 @@ export function openShiftStart(page, ctx, { mode = 'start', onDone, onLogout }) 
       stationRow,
       h('div', { class: 'ss-search' }, icon('search'), search),
       results),
-    h('div', { class: 'ss-foot' }, go));
+    h('div', { class: 'ss-foot' }, go,
+      // Abgemeldet bleiben: man sieht alles, bekommt aber keine Notrufe – einmelden später im Arbeitstag
+      mode === 'start' && onLater ? h('button', { class: 'ss-later', onclick: () => { close(); onLater(); } }, t('ops.shift.later')) : null));
 
   function close() {
     el.classList.add('is-closing');

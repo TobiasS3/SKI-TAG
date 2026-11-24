@@ -1,4 +1,4 @@
-// Tab „Wetter“ – was der Betrieb heute wissen muss, als Bilder statt Zahlenkolonnen:
+// Skigebiet › Wetter / Wind / Lawinen – was der Betrieb heute wissen muss, als Bilder statt Zahlenkolonnen:
 //   Bergprofil   Tal → Gipfel: die Stationen sitzen in ihrer echten Höhe, mit Temperatur und Wetter;
 //                die Nullgradgrenze als Linie quer über den Berg.
 //   Wind         Windrose (woher), Wind + Böen, Skala mit den Grenzen 50 (prüfen) und 70 km/h (Stillstand)
@@ -15,20 +15,23 @@ export const GUST_WARN = 50; // km/h – Sessellifte und Gondeln prüfen
 const GUST_STOP = 70;        // km/h – wie in lift-wind.js
 const DIR_DEG = { N: 0, NO: 45, NE: 45, O: 90, E: 90, SO: 135, SE: 135, S: 180, SW: 225, W: 270, NW: 315 };
 
-export function mountWeather(el, ctx) {
+/**
+ * parts: welche Teile – 'weather' (Bergprofil, Heute, Schnee/Sicht, Tage), 'wind', 'aval'.
+ * extra(w): wird darunter angehängt (Skigebiet: Wind je Lift, „Auf der Karte zeigen“).
+ */
+export function mountWeather(el, ctx, { part = 'weather', extra = () => null } = {}) {
   function render() {
     const w = ctx.weather;
     if (!w) {
       replace(el, h('div', { class: 'wxp-loading' }, h('span'), h('span'), h('span')));
       return;
     }
+    const body = part === 'wind' ? [wind(w)]
+      : part === 'aval' ? [avalanche(w.avalanche)]
+        : [profile(w), w.hourly?.length ? hours(w.hourly) : null, facts(w), w.days?.length > 1 ? days(w.days) : null];
     replace(el,
-      profile(w),
-      wind(w),
-      w.hourly?.length ? hours(w.hourly) : null,
-      avalanche(w.avalanche),
-      facts(w),
-      w.days?.length > 1 ? days(w.days) : null,
+      ...body,
+      extra(w),
       h('p', { class: 'ops-foot' }, w.fallback ? t('weather.fallback') : t('ops.wx.source')));
   }
 

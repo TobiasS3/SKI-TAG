@@ -2,16 +2,21 @@
 // Kein Ausziehbereich über der Karte: Die Bergbahner kennen das Gebiet, die Karte kommt nur auf Knopfdruck.
 // Am Handy steht die Tab-Leiste unten (Daumen, Handschuhe), am großen Bildschirm oben über dem Inhalt.
 //
-//   const pages = createPages({ tabs: [{ id: 'lage', label: 'ops.tab.alarms', icon: 'siren' }, …], onChange });
-//   pages.body('lage').append(…);  pages.open('team');  pages.badge('lage', true);
+// Unterseiten (extras) haben keinen Tab – sie kommen aus dem Menü und haben oben einen Zurück-Knopf.
+//
+//   const pages = createPages({ tabs: [{ id: 'alarms', label: 'ops.tab.alarms', icon: 'siren' }, …],
+//                               extras: [{ id: 'team', label: 'ops.tab.team' }], onChange });
+//   pages.body('alarms').append(…);  pages.open('team');  pages.badge('alarms', true);
 
 import { h, slideIn } from '../../js/utils/dom.js';
+import { t } from '../../js/core/i18n.js';
 import { icon } from '../../js/components/icons.js';
 
-export function createPages({ tabs, onChange = () => {} }) {
+export function createPages({ tabs, extras = [], onChange = () => {} }) {
   const bodies = {};
   const buttons = {};
   let current = null;
+  let lastTab = tabs[0].id; // dorthin führt „Zurück“ aus einer Unterseite
 
   const nav = h('nav', { class: 'st-nav sheet-tabs', role: 'tablist', style: { '--tabs': tabs.length } },
     tabs.map((tab) => {
@@ -32,7 +37,21 @@ export function createPages({ tabs, onChange = () => {} }) {
         class: `st-pane st-pane-${tab.id}`, role: 'tabpanel', id: `pane-${tab.id}`, 'aria-labelledby': `tab-${tab.id}`, hidden: true,
       });
       return bodies[tab.id];
+    }),
+    extras.map((x) => {
+      const inner = h('div', { class: 'st-sub-body' });
+      const pane = h('section', { class: `st-pane st-sub st-pane-${x.id}`, id: `pane-${x.id}`, hidden: true },
+        h('header', { class: 'st-sub-head' },
+          h('button', { class: 'st-sub-back', onclick: () => open(lastTab) }, icon('back'), h('span', {}, t('route.back'))),
+          h('h2', { 'data-i18n': x.label })),
+        inner);
+      bodies[x.id] = inner;
+      bodies[`${x.id}:pane`] = pane;
+      return pane;
     }));
+
+  const paneOf = (id) => bodies[`${id}:pane`] || bodies[id];
+  const isTab = (id) => tabs.some((x) => x.id === id);
 
   function open(id) {
     if (current === id) {
@@ -41,14 +60,18 @@ export function createPages({ tabs, onChange = () => {} }) {
     }
     const from = tabs.findIndex((x) => x.id === current);
     const to = tabs.findIndex((x) => x.id === id);
+    const prev = current;
     current = id;
-    if (from >= 0) slideIn(bodies[id], to > from ? 1 : -1);
-    tabs.forEach((tab, i) => {
-      const active = tab.id === id;
-      buttons[tab.id].setAttribute('aria-selected', String(active));
-      bodies[tab.id].hidden = !active;
-      if (active) nav.style.setProperty('--tab-index', i);
+    if (isTab(id)) lastTab = id;
+    if (prev) slideIn(paneOf(id), isTab(id) && from >= 0 ? (to > from ? 1 : -1) : isTab(id) ? -1 : 1);
+    [...tabs, ...extras].forEach((x) => {
+      const active = x.id === id;
+      paneOf(x.id).hidden = !active;
+      if (buttons[x.id]) buttons[x.id].setAttribute('aria-selected', String(active));
     });
+    const i = tabs.findIndex((x) => x.id === id);
+    nav.classList.toggle('is-sub', i < 0);
+    if (i >= 0) nav.style.setProperty('--tab-index', i);
     content.scrollTop = 0;
     onChange(id);
   }

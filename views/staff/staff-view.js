@@ -1,13 +1,14 @@
 // Bergbahn-Ansicht – eine Ansicht für alle Mitarbeiter (Pistenrettung, Liftpersonal, Pistendienst).
 // Reagieren statt Beobachten:
 //   Schichtbeginn → Aufgabe und Station (shift-start.js)
-//   Kopf (immer): Zustand, Station, Uhr, Menü
-//   Vier Tabs (pages.js):
-//     Lage      Was muss ich jetzt tun? Status/Pause, mein Einsatz, Schlusskontrolle, Einsätze, Heute am Berg
-//     Einsätze  alle offenen Einsätze (Bericht beim Abschließen), Vermisste Person, Protokoll + PDF
-//     Berg      Lifte | Pisten | Wetter umschalten
-//     Team      Meldungen | Kollegen
-//   Karte nur auf Knopfdruck – dann im Vollbild, mit der Einsatz-Leiste unten.
+//   Kopf (immer, hero.js): Zustand, Station, Uhr, Zahnrad · Bergwetter am Kitzbüheler Horn · rote Einsatz-Leiste
+//   Vier Tabs (pages.js) – 12.11. nach Nutzer-Wunsch, Leiste unten blau:
+//     Arbeitstag  Start-Seite: Im Dienst / Pause / Abgemeldet, Arbeitsplatz, Kollegen, Meldungen,
+//                 ganz unten „Arbeitstag abschließen“ → Tagesprotokoll (workday.js, day-end.js)
+//     Einsätze    offene und erledigte Einsätze von heute (alarm-list.js)
+//     Karte       mit Liften; Ebenen Lifte/Wind/Lawinen/Gebiete ein-aus, Gebiete markieren (map-layers.js)
+//     Skigebiet   Lifte · Pisten · Wetter · Wind · Lawinen (lift-control.js, weather-card.js)
+//   Unterseiten mit Zurück (aus dem Zahnrad): Vermisste Person, Protokoll aller, Monatsbericht
 // DATENSCHUTZ: Gäste-Chips sind NICHT zu sehen – nur Chips mit offenem SOS oder Suchauftrag (api.js).
 // Neuer Alarm für Sie → Vollbild mit Annehmen / Weitergeben, sonst nach 60 s an den nächsten freien Mitarbeiter.
 
@@ -27,16 +28,18 @@ import { distance } from '../../js/utils/format.js';
 import { config } from '../../js/config.js';
 import { icon } from '../../js/components/icons.js';
 import { createUserMenu } from '../../js/components/user-menu.js';
-import { confirmModal } from '../../js/components/modal.js';
+import { confirmModal, infoModal } from '../../js/components/modal.js';
 import { toast } from '../../js/components/toast.js';
 import { createPages } from './pages.js';
 import { openShiftStart, roleId } from './shift-start.js';
 import { mountAlarmList } from './alarm-list.js';
 import { mountWeather } from './weather-card.js';
-import { mountLage } from './lage.js';
-import { mountTeam } from './team.js';
 import { mountReport } from './report.js';
-import { liftWinds } from './lift-wind.js';
+import { mountWorkday } from './workday.js';
+import { createHero } from './hero.js';
+import { openDayEnd } from './day-end.js';
+import { mountMapLayers } from './map-layers.js';
+import { mountMonthReport } from './month-report.js';
 import { createIncoming, minutesSince, isOpen, helpsWith, statusLine, fromMe } from './alarm-detail.js';
 import { mountLiftControl } from './lift-control.js';
 import { mountChipList } from './chip-list.js';
@@ -48,50 +51,39 @@ export async function mountStaff(root, session) {
 
   // --- Gerüst -------------------------------------------------------------------
   const mapEl = h('div', { class: 'map' });
-  // Tafel oben: Leuchtpunkt + Zustand, Station (antippen = wechseln), Uhr, Menü
-  const stateLed = h('i', { class: 'tl-led', 'aria-hidden': 'true' });
-  const stateText = h('span', {});
-  const stationBtn = h('button', { class: 'tl-station', onclick: () => changeStation() });
-  const clockValue = h('span', { class: 'tl-clock num' });
-  // Unten über der Tab-Leiste: „Karte“ (auf Einsätze und Lifte)
-  const mapBar = h('div', { class: 'tl-duty is-single' },
-    h('button', { class: 'tl-btn', onclick: () => ctx.showMap() }, icon('map'), h('span', { class: 'map-bar-label' })));
-
   const pages = createPages({
     tabs: [
-      { id: 'lage', label: 'ops.tab.lage', icon: 'home', badge: true },
-      { id: 'alarms', label: 'ops.tab.alarms', icon: 'siren', badge: true },
-      { id: 'berg', label: 'ops.tab.berg', icon: 'gondola' },
-      { id: 'team', label: 'ops.tab.team', icon: 'users' },
+      { id: 'day', label: 'st.tab.day', icon: 'clock', badge: true },
+      { id: 'alarms', label: 'st.tab.alarms', icon: 'siren', badge: true },
+      { id: 'map', label: 'st.tab.map', icon: 'map' },
+      { id: 'area', label: 'st.tab.area', icon: 'mountain' },
+    ],
+    extras: [
+      { id: 'chips', label: 'ops.chips.title' },
+      { id: 'log', label: 'st.log.title' },
+      { id: 'month', label: 'mr.title' },
     ],
     onChange: (id) => {
-      mapBar.hidden = id !== 'alarms' && id !== 'berg';
-      mapBar.querySelector('.map-bar-label').textContent = t(id === 'berg' ? 'ops.map.wind' : 'ops.map.show');
-      if (id === 'lage') lage?.refresh();
+      page.dataset.tab = id;
+      if (id === 'map') enterMap(); else leaveMap();
     },
   });
 
   const locateBtn = h('button', { class: 'icon-btn locate-btn', 'data-i18n-label': 'ops.locateMe', onclick: () => ctx.focus(ctx.myPos(), 15) }, icon('locate'));
-  const mapBack = h('button', { class: 'icon-btn style-btn map-back', onclick: () => hideMap() }, icon('back'), h('span', { class: 'style-name' }, t('ops.map.hide')));
 
+  // Zahnrad: nur wenige Grundeinstellungen (11.11., Nutzer: „ein paar, aber nicht zu viele oben“)
   const menu = createUserMenu({
-    initial: (session.name || '?')[0],
+    trigger: icon('settings'),
+    label: 'st.settings',
     head: () => [
       h('p', { class: 'menu-who' }, h('strong', {}, `${ctx.me.name} · ${myRoleLabel()}`), h('small', {}, myStation())),
-      h('div', { class: 'menu-duty' },
-        ['free', 'break'].map((s) => h('button', {
-          class: 'seg-btn', 'aria-pressed': String((ctx.staffState[ctx.me.id] || 'free') === s),
-          onclick: () => setDuty(s),
-        }, icon(s === 'free' ? 'shield' : 'pause'), t(`ops.duty.${s}`)))),
     ],
     items: () => [
-      ['locate', t('ops.shift.changeTitle'), () => changeStation()],
-      ['sound', t(ctx.muted ? 'ops.sound.on' : 'ops.sound.off'), () => { ctx.muted = !ctx.muted; save('opsMuted', ctx.muted); }],
-      ...(config.fakeData ? [
-        ['siren', t('ops.test.alarm'), testAlarm],
-        ['flag', t('sw.test'), () => { menu.close(); api.sweepAction('start'); ctx.openTab('lage'); }],
-        ['close', t('ops.test.reset'), resetDay],
-      ] : []),
+      [ctx.muted ? 'mute' : 'sound', t(ctx.muted ? 'st.set.soundOff' : 'st.set.soundOn'), toggleSound],
+      ['locate', t('ops.shift.changeTitle'), changeStation],
+      ['message', t('st.log.title'), () => { menu.close(); pages.open('log'); }],
+      ['trophy', t('mr.title'), () => { menu.close(); month.update(); pages.open('month'); }],
+      ...(config.fakeData ? [['flag', t('ops.test.menu'), openTests]] : []),
     ],
     onLogout: logout,
   });
@@ -99,17 +91,23 @@ export async function mountStaff(root, session) {
   // Eigener Einsatz, während die Karte offen ist: Ort, Status, nächster Schritt
   const missionBar = h('div', { class: 'mission-bar', hidden: true });
 
-  const board = h('header', { class: 'tl-board' },
-    h('div', { class: 'tl-board-row' },
-      h('div', { class: 'tl-id' }, h('span', { class: 'tl-state' }, stateLed, stateText), stationBtn),
-      clockValue,
-      menu.el));
+  // ctx gibt es erst nach dem Laden – der Kopf fragt es erst beim ersten update()
+  const hero = createHero(new Proxy({}, { get: (_, k) => ctx[k] }), {
+    menuEl: menu.el,
+    onStation: () => changeStation(),
+    onWeather: () => ctx.openTab('area', 'weather'),
+    onAlarms: (mine) => (mine ? ctx.selectAlarm(mine.id) : pages.open('alarms')),
+  });
+  const board = hero.el;
 
-  const page = h('main', { class: 'ops staff tool' },
+  const mapControls = h('div', { class: 'map-controls st-map-controls' }, locateBtn);
+  // is-booting: bis die ersten Daten da sind, ist nur der blaue Grund zu sehen – kein kurzes Aufblitzen
+  // der Ansicht vor „Hallo, wo arbeiten Sie heute?“
+  const page = h('main', { class: 'ops staff tool is-booting' },
     mapEl,
     board,
-    h('div', { class: 'st-body' }, pages.content, mapBar, pages.nav),
-    h('div', { class: 'map-controls st-map-controls' }, mapBack, locateBtn),
+    h('div', { class: 'st-body' }, pages.content, pages.nav),
+    mapControls,
     missionBar,
   );
   root.append(page);
@@ -121,6 +119,7 @@ export async function mountStaff(root, session) {
   const area = limitToArea(map, skimap);
   const me = staffList.find((s) => s.id === session.staff) || staffList[0];
   let mapMode = false;
+  let mapShown = false; // Karte schon einmal gezeigt (dann bleibt der Ausschnitt)
 
   const ctx = {
     session, page, map, skimap,
@@ -143,12 +142,10 @@ export async function mountStaff(root, session) {
     where: (pos) => placeLabel(pos) || t('ops.offPiste'),
     /** Ort eines Einsatzes – nach dem Abschluss gibt es keine Position mehr, nur noch den Text */
     placeOf: (a) => (a.pos ? ctx.where(a.pos) : a.place || t('ops.offPiste')),
-    /** Karte im Vollbild: ausgewählter Einsatz → dorthin, sonst alle offenen Einsätze mit mir, sonst das ganze Gebiet */
-    showMap() {
-      mapMode = true;
-      page.classList.add('is-map');
-      renderTop();
-      renderMission();
+    /** Tab „Karte“: ausgewählter Einsatz → dorthin, sonst alle offenen Einsätze mit mir, sonst das ganze Gebiet */
+    showMap(layer) {
+      layers?.show(layer);
+      if (!mapMode) pages.open('map');
       requestAnimationFrame(() => {
         map.invalidateSize();
         const sel = ctx.alarms.find((a) => a.id === ctx.selected && a.pos && isOpen(a));
@@ -174,26 +171,39 @@ export async function mountStaff(root, session) {
       await api.alarmAction(a.id, 'onsite');
       toast(t('ops.onsite.toast'), { icon: 'flag' });
     },
-    /** Tab öffnen; sub = Unterseite (Berg: lifts/pistes/weather, Team: compose) */
+    /** Tab öffnen; sub = Unterseite (Skigebiet: lifts/pistes/weather/wind/aval, Protokoll: mine/all/other) */
     openTab: (id, sub) => {
-      hideMap();
       pages.open(id);
-      if (id === 'berg') liftControl.show(sub);
-      if (id === 'team' && sub === 'compose') team.compose();
+      if (id === 'area') liftControl.show(sub);
+      if (id === 'log' && sub) report.show(sub);
     },
   };
 
-  function hideMap() {
+  function enterMap() {
+    if (mapMode) return;
+    mapMode = true;
+    page.classList.add('is-map');
+    renderMission();
+    requestAnimationFrame(() => {
+      map.invalidateSize();
+      // Erstes Mal über den Tab: das ganze Gebiet (showMap fliegt danach selbst zum Einsatz)
+      if (!mapShown) ctx.fit(area.main, 13.5);
+      mapShown = true;
+    });
+  }
+
+  function leaveMap() {
     if (!mapMode) return;
     mapMode = false;
     page.classList.remove('is-map');
-    renderTop();
+    layers?.leave();
     renderMission();
   }
 
   function mapPadding() {
     const top = board.getBoundingClientRect().bottom + 8;
-    const bottom = missionBar.hidden ? 90 : missionBar.offsetHeight + 40;
+    const nav = pages.nav.getBoundingClientRect();
+    const bottom = (innerHeight - nav.top) + (missionBar.hidden ? 20 : missionBar.offsetHeight + 24);
     return { paddingTopLeft: [30, top + 20], paddingBottomRight: [30, bottom] };
   }
 
@@ -203,31 +213,10 @@ export async function mountStaff(root, session) {
   const skiLayers = drawSkimap(map, skimap, { refined: true, noHuts: true, towns: TOWNS });
   cleanups.push(() => skiLayers.destroy());
 
-  // --- Wind je Lift an der Bergstation (Karte) ---------------------------------------------
-  // Pfeil zeigt, wohin der Wind weht; Zahl = Böen in km/h. Gelb ab 50, rot ab 70.
-  // Ruhige Lifte erst beim Hineinzoomen, Warnungen immer.
-  const windLayer = L.layerGroup().addTo(map);
-  const DIR_DEG = { N: 0, NO: 45, NE: 45, O: 90, E: 90, SO: 135, SE: 135, S: 180, SW: 225, W: 270, NW: 315 };
-  function drawWind() {
-    windLayer.clearLayers();
-    const winds = liftWinds(skimap, ctx.weather);
-    ctx.liftWind = winds;
-    for (const [name, w] of winds) {
-      if (!w.pos) continue;
-      const deg = ((DIR_DEG[w.dir] ?? 0) + 180) % 360; // Wind AUS Nordwest weht NACH Südost
-      L.marker(w.pos, {
-        pane: 'cabins',
-        interactive: false,
-        keyboard: false,
-        icon: L.divIcon({
-          className: `mk-wind is-${w.level}`,
-          html: `<svg class="mk-wind-arrow" viewBox="0 0 16 16" style="transform:rotate(${deg}deg)" aria-hidden="true"><path d="M8 1.5 13 9H9.6v5.5H6.4V9H3z" fill="currentColor"/></svg><b>${w.gusts}</b>`,
-          iconSize: null,
-        }),
-        title: name,
-      }).addTo(windLayer);
-    }
-  }
+  // --- Ebenen (Lifte, Wind, Lawinen, Gebiete) ------------------------------------------------
+  // Wind: Pfeil zeigt, wohin der Wind weht; Zahl = Böen. Ruhige Lifte erst beim Hineinzoomen, Warnungen immer.
+  const layers = mountMapLayers(map, ctx, { controls: mapControls, host: page });
+  cleanups.push(() => layers.destroy());
   const zoomClass = () => mapEl.classList.toggle('wind-near', map.getZoom() >= 14);
   map.on('zoomend', zoomClass);
   zoomClass();
@@ -332,10 +321,7 @@ export async function mountStaff(root, session) {
   /** Einsatz aufklappen. stay: auf der Karte bleiben (Marker angetippt) – sonst zur Lage. */
   function selectAlarm(id, { fly = true, stay = false } = {}) {
     ctx.selected = id;
-    if (!stay) {
-      hideMap();
-      pages.open('alarms');
-    }
+    if (!stay) pages.open('alarms');
     alarmList.update(true);
     drawAlarms();
     renderMission();
@@ -359,25 +345,52 @@ export async function mountStaff(root, session) {
   }
 
   // --- Seiten -----------------------------------------------------------------------------
-  const lageEl = h('div', { class: 'lg' });
   const alarmsEl = h('div', { class: 'lage-alarms' });
   const chipsEl = h('section', { class: 'more-chips' });
   const reportEl = h('section', { class: 'rep-wrap' });
+  const monthEl = h('section', { class: 'mr' });
+  const dayEl = h('div', { class: 'wd' });
   const weatherEl = h('section', { class: 'wxp' });
-  pages.body('lage').append(lageEl);
-  pages.body('alarms').append(alarmsEl,
-    h('h2', { class: 'ops-h' }, t('ops.chips.title')), chipsEl,
-    h('h2', { class: 'ops-h' }, t('ops.tab.report')), reportEl);
+  const windEl = h('section', { class: 'wxp' });
+  const avalEl = h('section', { class: 'wxp' });
+  pages.body('alarms').append(alarmsEl);
+  pages.body('day').append(dayEl);
+  pages.body('chips').append(chipsEl);
+  pages.body('log').append(reportEl);
+  pages.body('month').append(monthEl);
 
-  const lage = mountLage(lageEl, ctx, { setDuty, openTab: (id, sub) => ctx.openTab(id, sub) });
   const alarmList = mountAlarmList(alarmsEl, ctx);
-  const weather = mountWeather(weatherEl, ctx);
-  const liftControl = mountLiftControl(pages.body('berg'), ctx, { weatherEl });
-  const team = mountTeam(pages.body('team'), ctx);
+  const workday = mountWorkday(dayEl, ctx, {
+    changeStation: () => changeStation(),
+    setDuty,
+    myState: () => hero.myState(),
+    endDay,
+  });
+  const mapBtn = (layer) => h('button', { class: 'btn btn-block btn-quiet area-map-btn', onclick: () => ctx.showMap(layer) }, icon('map'), t('area.onMap'));
+  const weathers = [
+    mountWeather(weatherEl, ctx),
+    mountWeather(windEl, ctx, { part: 'wind', extra: () => [windList(), mapBtn('wind')] }),
+    mountWeather(avalEl, ctx, { part: 'aval', extra: () => mapBtn('aval') }),
+  ];
+  const weather = { update: () => weathers.forEach((w) => w.update()) };
+  const liftControl = mountLiftControl(pages.body('area'), ctx, { panes: { weather: weatherEl, wind: windEl, aval: avalEl } });
   const chipList = mountChipList(chipsEl, ctx);
-  const report = mountReport(reportEl, ctx);
-  cleanups.push(() => lage.destroy(), () => alarmList.destroy(), () => liftControl.destroy(), () => chipList.destroy(), () => report.destroy());
-  pages.open('lage');
+  const report = mountReport(reportEl, ctx, { openMonth: () => { month.update(); pages.open('month'); } });
+  report.show('all');
+  const month = mountMonthReport(monthEl, ctx);
+  cleanups.push(() => alarmList.destroy(), () => liftControl.destroy(), () => chipList.destroy(), () => report.destroy());
+  pages.open('day');
+
+  /** Skigebiet › Wind: jeder Lift mit Böen an der Bergstation, stärkster zuerst */
+  function windList() {
+    const rows = [...(ctx.liftWind || new Map())].sort((a, b) => b[1].gusts - a[1].gusts);
+    if (!rows.length) return null;
+    return h('section', { class: 'wxp-card area-wind' },
+      h('h2', { class: 'ops-h' }, t('area.wind.lifts')),
+      h('ol', { class: 'area-wind-list' }, rows.map(([name, w]) => h('li', { class: `is-${w.level}` },
+        h('span', {}, h('strong', {}, name), h('small', { class: 'num' }, `${Math.round(w.top)} m`)),
+        h('b', { class: 'num' }, String(w.gusts)), h('small', {}, t('ops.lifts.gustUnit'))))));
+  }
 
   // --- Neuer Alarm für mich: Vollbild -------------------------------------------------------
   const incoming = createIncoming(page, ctx, {
@@ -395,14 +408,26 @@ export async function mountStaff(root, session) {
 
   // --- Schichtbeginn ---------------------------------------------------------------------
   let shiftAsked = false;
-  function askShift() {
-    if (shiftAsked || ctx.staffSince?.[me.id]) return;
+  function askShift(force = false) {
+    if (!force && (shiftAsked || ctx.staffSince?.[me.id])) return;
     shiftAsked = true;
     openShiftStart(page, ctx, {
       mode: 'start',
+      instant: !force, // gleich nach dem Login: ohne Einblenden, damit nichts aufblitzt
       onDone: async (info) => {
         await api.startShift(me.id, info);
         toast(t('ops.shift.started', { station: info.station }), { icon: 'shield' });
+      },
+      onLater: () => toast(t('ops.shift.laterToast'), { icon: 'logout', ms: 5000 }),
+      onLogout: () => { endSession(); go('login'); },
+    });
+  }
+
+  /** Arbeitstag abschließen → Erklärung → Tagesprotokoll (day-end.js) */
+  function endDay() {
+    openDayEnd(page, ctx, {
+      onFinish: async () => {
+        if (ctx.staffSince?.[me.id] && ctx.staffState[me.id] !== 'off') await api.setStaffState(me.id, 'off');
       },
       onLogout: () => { endSession(); go('login'); },
     });
@@ -430,6 +455,7 @@ export async function mountStaff(root, session) {
       staffPos: data.staffPos, shiftInfo: data.shiftInfo, teamLog: data.teamLog, feed: data.feed, sweep: data.sweep,
     });
     askShift();
+    page.classList.remove('is-booting');
     notifyChanges(before);
     // Eigener Einsatz (auch als Verstärkung): einmal von selbst aufklappen – Aktionen sofort griffbereit
     const active = ctx.alarms.find((a) => helpsWith(a, me.id));
@@ -452,9 +478,8 @@ export async function mountStaff(root, session) {
     const sig = JSON.stringify(ctx.alarms.map((a) => [a.id, a.status, a.staff, a.log.length])
       .concat([ctx.staffState, ctx.staffSince, ctx.shiftInfo, ctx.feed.length, ctx.sweep]));
     const changed = sig !== lastSig;
-    lage.update(changed);
     alarmList.update(changed);
-    team.update(changed);
+    workday.update(changed);
     report.update(changed);
     lastSig = sig;
     renderTop();
@@ -526,34 +551,37 @@ export async function mountStaff(root, session) {
   api.getWeather().then((w) => {
     ctx.weather = w || null;
     ctx.wind = w?.wind || null;
-    drawWind();
+    layers.update();
     renderTop();
     weather.update();
     liftControl.update();
-    lage.update(true);
   }).catch(() => {});
 
   function renderTop() {
-    clockValue.textContent = clock(clockNow());
-    const st = ctx.alarms.find((a) => helpsWith(a, me.id)) ? 'busy' : ctx.staffState[me.id] === 'break' ? 'break' : 'free';
-    board.dataset.state = st;
-    const since = ctx.staffSince?.[me.id];
-    stateText.textContent = since && st !== 'busy' ? `${t(`ops.top.${st}`)} · ${t('ops.sit.since', { time: clock(new Date(since)) })}` : t(`ops.top.${st}`);
-    stationBtn.replaceChildren(h('strong', {}, myStation()), icon('chevron'));
-    stationBtn.setAttribute('aria-label', `${t('ops.shift.changeTitle')}: ${myStation()}`);
+    hero.update();
     const waiting = ctx.alarms.filter((a) => isOpen(a) && a.status === 'new').length;
-    pages.badge('alarms', waiting > 0);
-    // Schlusskontrolle läuft und ich habe noch keinen Abschnitt → Punkt auf „Lage“
+    // Punkt auf „Einsätze“: Notruf ohne Helfer · auf „Arbeitstag“: Schlusskontrolle läuft und ich habe noch keinen Abschnitt
     const sw = ctx.sweep;
-    pages.badge('lage', !!sw && sw.sectors.some((s) => s.status !== 'clear') && !sw.sectors.some((s) => s.by === me.id));
+    const sweepTodo = !!sw && sw.sectors.some((s) => s.status !== 'clear') && !sw.sectors.some((s) => s.by === me.id);
+    pages.badge('alarms', waiting > 0);
+    pages.badge('day', sweepTodo);
   }
   renderTop();
 
   // --- Menü-Aktionen ---------------------------------------------------------------------
+  function toggleSound() {
+    ctx.muted = !ctx.muted;
+    save('opsMuted', ctx.muted);
+    toast(t(ctx.muted ? 'st.set.soundOffToast' : 'st.set.soundOnToast'), { icon: ctx.muted ? 'mute' : 'sound' });
+  }
+
+  /** Dienst-Schalter: 'free' (im Dienst) · 'break' · 'off' (abgemeldet). Noch nie eingemeldet → erst Arbeitsplatz wählen. */
   async function setDuty(value) {
     menu.close();
+    if (value !== 'off' && !ctx.staffSince?.[me.id]) return askShift(true);
     await api.setStaffState(me.id, value);
-    toast(t(value === 'break' ? 'ops.duty.breakToast' : 'ops.duty.freeToast'), { icon: value === 'break' ? 'pause' : 'shield' });
+    const ic = { free: 'shield', break: 'pause', off: 'logout' }[value];
+    toast(t(`ops.duty.${value}Toast`), { icon: ic });
   }
 
   async function testAlarm() {
@@ -562,6 +590,20 @@ export async function mountStaff(root, session) {
     const e = edges[Math.floor(Math.random() * edges.length)];
     const chip = `CHIP-01${String(1 + Math.floor(Math.random() * 32)).padStart(2, '0')}`;
     await api.sendSOS(chip, e.coords[Math.floor(e.coords.length / 2)]);
+  }
+
+  // Nur mit Fake-Daten: die Test-Knöpfe gesammelt in einem Fenster statt drei Menüzeilen
+  function openTests() {
+    const run = (fn) => () => { close(); fn(); };
+    const btn = (name, label, fn) => h('button', { class: 'btn btn-block btn-quiet test-btn', onclick: run(fn) }, icon(name), label);
+    const close = infoModal({
+      label: t('ops.test.menu'), closeLabel: t('close'),
+      body: h('div', { class: 'test-list' },
+        h('h2', { class: 'title' }, t('ops.test.menu')),
+        btn('siren', t('ops.test.alarm'), testAlarm),
+        btn('flag', t('sw.test'), () => { api.sweepAction('start'); ctx.openTab('day'); }),
+        btn('close', t('ops.test.reset'), resetDay)),
+    });
   }
 
   function resetDay() {
@@ -581,10 +623,10 @@ export async function mountStaff(root, session) {
   cleanups.push(on('lang', () => {
     translate(page);
     renderTop();
-    lage.update(true);
     alarmList.update(true);
-    team.refresh();
+    workday.refresh();
     report.update(true);
+    month.update();
     weather.update();
     liftControl.update();
     chipList.update(true);

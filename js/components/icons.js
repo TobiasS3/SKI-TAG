@@ -44,6 +44,7 @@ const PATHS = {
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
   map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
   today: '<path d="M4 18h16"/><path d="M6 18c1-5 3-9 6-9s5 4 6 9"/><path d="M12 5V3"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.5"/>',
   layers: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
   fog: '<path d="M4 9h16M3 13h18M5 17h14M8 21h8"/><path d="M7 5.5A5 5 0 0 1 17 6"/>',
   rain: '<path d="M7 14h10.5a3.6 3.6 0 0 0 .3-7.2A5.5 5.5 0 0 0 7.2 8 3 3 0 0 0 7 14z"/><path d="m8 17-1 3M12 17l-1 3M16 17l-1 3"/>',

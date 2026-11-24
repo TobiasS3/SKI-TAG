@@ -9,449 +9,6 @@
 }
 
 /* ------------------------------------------------------------------------------
-   Lage: Status
-   ------------------------------------------------------------------------------ */
-.lg > * + * {
-  margin-top: 12px;
-}
-
-.lg-status {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 4px 12px;
-  padding: 14px 14px 14px 16px;
-  border-radius: var(--tl-card-r);
-  background: var(--tl-surface);
-  box-shadow: var(--tl-ring), 0 2px 8px rgba(16, 24, 43, 0.08);
-}
-
-.lg-status-dot {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--tl-green-2);
-  box-shadow: 0 0 0 5px rgba(22, 180, 107, 0.16);
-}
-
-.lg-status.is-break .lg-status-dot {
-  background: var(--tl-yellow);
-  box-shadow: 0 0 0 5px rgba(255, 194, 26, 0.22);
-}
-
-.lg-status.is-busy .lg-status-dot {
-  background: var(--tl-red);
-  box-shadow: 0 0 0 5px rgba(216, 31, 31, 0.16);
-}
-
-.lg-status-text {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.lg-status-text strong {
-  font-family: var(--font-cond);
-  font-size: 1.4rem;
-  font-weight: 700;
-  line-height: 1.1;
-  color: var(--tl-navy);
-}
-
-.lg-status-text small {
-  color: var(--tl-ink-2);
-  font-size: 0.875rem;
-  font-weight: 500;
-}
-
-.lg-status-text .lg-status-time {
-  color: var(--tl-ink-3);
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.lg-status-btn {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 52px;
-  margin-top: 10px;
-  border-radius: var(--tl-r);
-  background: var(--tl-surface);
-  color: var(--tl-navy);
-  font-size: 1.05rem;
-  font-weight: 700;
-  box-shadow: inset 0 0 0 2px #cfd5df;
-  transition: transform 90ms var(--ease);
-}
-
-.lg-status-btn:active {
-  transform: scale(0.98);
-}
-
-.lg-status-btn.is-go {
-  background: var(--tl-green);
-  color: #fff;
-  box-shadow: none;
-}
-
-.lg-status-btn svg {
-  width: 20px;
-  height: 20px;
-}
-
-/* ------------------------------------------------------------------------------
-   Lage: eigener Einsatz (rot) – der wichtigste Knopf der Seite
-   ------------------------------------------------------------------------------ */
-.lg-mission {
-  display: grid;
-  gap: 12px;
-  padding: 14px;
-  border-radius: var(--tl-card-r);
-  background: var(--tl-red);
-  color: #fff;
-  text-align: left;
-  box-shadow: 0 3px 0 #8f0f0f, 0 8px 18px rgba(216, 31, 31, 0.25);
-}
-
-.lg-mission.is-search {
-  background: var(--tl-orange);
-  box-shadow: 0 3px 0 var(--tl-orange-2), 0 8px 18px rgba(229, 69, 13, 0.25);
-}
-
-.lg-mission-main {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  color: inherit;
-  text-align: left;
-}
-
-.lg-mission-main > svg {
-  width: 18px;
-  height: 18px;
-  opacity: 0.8;
-}
-
-.lg-mission-go:active {
-  transform: translateY(2px);
-}
-
-.lg-mission-icon {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.18);
-}
-
-.lg-mission-icon svg {
-  width: 24px;
-  height: 24px;
-}
-
-.lg-mission-text {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.lg-kicker {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  opacity: 0.85;
-}
-
-.lg-mission-text strong {
-  overflow: hidden;
-  font-family: var(--font-cond);
-  font-size: 1.35rem;
-  font-weight: 700;
-  line-height: 1.1;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lg-mission-text small {
-  font-size: 0.875rem;
-  font-weight: 600;
-  opacity: 0.92;
-}
-
-.lg-mission-go {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 46px;
-  border-radius: var(--tl-r);
-  background: #fff;
-  color: var(--tl-red);
-  font-size: 1.05rem;
-  font-weight: 800;
-}
-
-.lg-mission.is-search .lg-mission-go {
-  color: var(--tl-orange-2);
-}
-
-.lg-mission-go svg {
-  width: 18px;
-  height: 18px;
-}
-
-/* ------------------------------------------------------------------------------
-   Lage: Abschnitte (Einsätze, Heute am Berg, Meldungen)
-   ------------------------------------------------------------------------------ */
-.lg-sec {
-  padding: 12px 14px 8px;
-  border: 1px solid #d9dee6;
-  border-radius: var(--tl-card-r);
-  background: var(--tl-surface);
-}
-
-.staff.tool .lg-sec > .ops-h {
-  margin: 0 0 4px;
-}
-
-.lg-rows,
-.lg-today,
-.lg-news {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.lg-rows li + li,
-.lg-today li + li,
-.lg-news li + li {
-  border-top: 1px solid var(--tl-line);
-}
-
-.lg-row,
-.lg-day-row,
-.lg-news-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 56px;
-  padding: 8px 0;
-  color: var(--tl-ink);
-  text-align: left;
-}
-
-.lg-row:active,
-.lg-day-row:active,
-.lg-news-row:active {
-  background: var(--tl-ground-2);
-}
-
-.lg-tag {
-  flex: none;
-  min-width: 52px;
-  padding: 4px 6px;
-  border-radius: 6px;
-  background: var(--tl-red);
-  color: #fff;
-  font-size: 0.75rem;
-  font-weight: 800;
-  text-align: center;
-}
-
-.lg-row.is-search .lg-tag {
-  background: var(--tl-orange);
-}
-
-.lg-row:not(.is-new) .lg-tag {
-  background: var(--tl-red-soft);
-  color: var(--tl-red);
-}
-
-.lg-row.is-search:not(.is-new) .lg-tag {
-  background: var(--tl-orange-soft);
-  color: var(--tl-orange-2);
-}
-
-.lg-row-text,
-.lg-news-text {
-  display: grid;
-  flex: 1;
-  gap: 1px;
-  min-width: 0;
-}
-
-.lg-row-text strong,
-.lg-news-text strong {
-  overflow: hidden;
-  font-size: 1rem;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lg-row-text small,
-.lg-news-text small,
-.lg-news-text span {
-  overflow: hidden;
-  color: var(--tl-ink-3);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lg-news-text span {
-  color: var(--tl-ink-2);
-  font-size: 0.875rem;
-}
-
-.lg-row-end {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 4px;
-  color: var(--tl-ink-2);
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-
-.lg-row-end svg,
-.lg-day-row > svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  color: var(--tl-ink-3);
-}
-
-.lg-calm {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 4px 0 6px;
-}
-
-.lg-calm svg {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  color: var(--tl-green);
-}
-
-.lg-calm span {
-  display: grid;
-  gap: 2px;
-}
-
-.lg-calm strong {
-  font-weight: 700;
-}
-
-.lg-calm small {
-  color: var(--tl-ink-3);
-  font-size: 0.8125rem;
-}
-
-/* Heute am Berg: Symbol · Name · Wert */
-.lg-day-icon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: var(--tl-ground-2);
-  color: var(--tl-navy);
-}
-
-.lg-day-icon svg {
-  width: 18px;
-  height: 18px;
-}
-
-.lg-day-label {
-  flex: none;
-  width: 72px;
-  color: var(--tl-ink-3);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.lg-day-value {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-  font-size: 1rem;
-  font-weight: 700;
-}
-
-.lg-day-value small,
-.lg-day-value b {
-  color: var(--tl-ink-3);
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.lg-day-value b {
-  color: var(--tl-navy);
-}
-
-.lg-day-row.is-warn .lg-day-icon {
-  background: var(--tl-yellow-soft);
-  color: var(--tl-yellow-ink);
-}
-
-.lg-day-row.is-warn .lg-day-value small {
-  color: var(--tl-yellow-ink);
-}
-
-.lg-aval {
-  display: inline-grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  color: #10182b;
-  font-weight: 800;
-}
-
-.lg-aval.lvl-1 { background: #ccff66; }
-.lg-aval.lvl-2 { background: #ffff00; }
-.lg-aval.lvl-3 { background: #ff9900; }
-.lg-aval.lvl-4 { background: #ff0000; color: #fff; }
-.lg-aval.lvl-5 { background: #800000; color: #fff; }
-
-.lg-news-time {
-  flex: none;
-  align-self: flex-start;
-  margin-top: 2px;
-  color: var(--tl-ink-3);
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-
-.lg-link {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 46px;
-  color: var(--tl-orange);
-  font-size: 0.9375rem;
-  font-weight: 700;
-}
-
-.lg-link svg {
-  width: 18px;
-  height: 18px;
-}
-
-/* ------------------------------------------------------------------------------
    Schlusskontrolle
    ------------------------------------------------------------------------------ */
 .sw {
@@ -921,38 +478,10 @@
 }
 
 /* ==============================================================================
-   Lage – drei Varianten zum Aussuchen (A Ruhig · B Liste · C Tafel)
+   Tab „Einsätze“ oben: eine Statuszeile (Bereit / Pause), sonst nichts
    ============================================================================== */
-.lg-switch {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: -4px 0 4px;
-  overflow-x: auto;
-  color: var(--tl-ink-3);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.lg-switch button {
-  flex: none;
-  min-height: 34px;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: var(--tl-surface);
-  color: var(--tl-ink-2);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  box-shadow: inset 0 0 0 1px #cfd5df;
-}
-
-.lg-switch button[aria-pressed="true"] {
-  background: var(--tl-orange);
-  color: #fff;
-  box-shadow: none;
-}
-
 .va-dot {
+  flex: none;
   width: 14px;
   height: 14px;
   border-radius: 50%;
@@ -960,104 +489,13 @@
 }
 
 .is-break > .va-dot { background: var(--tl-yellow); }
-.is-busy > .va-dot { background: var(--tl-red); }
 
-/* --- A „Ruhig“: viel Luft, ein Zustand, eine Zeile ------------------------------- */
-.va-status {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding: 44px 16px 36px;
-  text-align: center;
-}
-
-.va-status .va-dot {
-  width: 22px;
-  height: 22px;
-  box-shadow: 0 0 0 8px rgba(22, 180, 107, 0.15);
-}
-
-.va-status.is-break .va-dot { box-shadow: 0 0 0 8px rgba(255, 194, 26, 0.22); }
-.va-status.is-busy .va-dot { box-shadow: 0 0 0 8px rgba(216, 31, 31, 0.15); }
-
-.va-status strong {
-  margin-top: 8px;
-  font-family: var(--font-cond);
-  font-size: 2.4rem;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--tl-navy);
-}
-
-.va-status small {
-  color: var(--tl-ink-2);
-  font-size: 1rem;
-}
-
-.va-pause {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 52px;
-  margin-top: 18px;
-  padding: 0 28px;
-  border-radius: 999px;
-  color: var(--tl-navy);
-  font-size: 1.05rem;
-  font-weight: 700;
-  box-shadow: inset 0 0 0 2px var(--tl-navy);
-}
-
-.va-pause.is-go,
-.vb-pause.is-go,
-.vc-pause.is-go {
-  background: var(--tl-green);
-  color: #fff;
-  box-shadow: none;
-}
-
-.va-pause svg,
-.vb-pause svg,
-.vc-pause svg {
-  width: 20px;
-  height: 20px;
-}
-
-.va-calm {
-  margin: 8px 0 0;
-  color: var(--tl-ink-3);
-  font-size: 0.9375rem;
-  text-align: center;
-}
-
-.va-line {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 100%;
-  min-height: 52px;
-  border-top: 1px solid #d4d9e2;
-  color: var(--tl-ink-2);
-  font-size: 1rem;
-  font-weight: 700;
-}
-
-.va-line.is-hot {
-  color: var(--tl-red);
-}
-
-.va-line svg {
-  width: 16px;
-  height: 16px;
-}
-
-/* --- B „Liste“: keine Kästen, nur Linien ------------------------------------------ */
 .vb-status {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 6px 2px 16px;
+  padding: 4px 2px 16px;
+  margin-bottom: 4px;
   border-bottom: 1px solid #d4d9e2;
 }
 
@@ -1065,12 +503,14 @@
   display: grid;
   flex: 1;
   gap: 1px;
+  min-width: 0;
 }
 
 .vb-text strong {
   font-family: var(--font-cond);
   font-size: 1.5rem;
   font-weight: 700;
+  line-height: 1.1;
   color: var(--tl-navy);
 }
 
@@ -1084,120 +524,125 @@
   flex: none;
   align-items: center;
   gap: 6px;
-  min-height: 46px;
-  padding: 0 16px;
+  min-height: 48px;
+  padding: 0 18px;
   border-radius: 999px;
   color: var(--tl-navy);
   font-weight: 700;
   box-shadow: inset 0 0 0 2px var(--tl-navy);
 }
 
-.lg[data-variant="b"] .lg-sec {
-  padding: 0;
-  border: 0;
-  background: none;
-}
-
-.lg[data-variant="b"] .lg-row {
-  min-height: 64px;
-}
-
-/* --- C „Tafel“: dunkel wie die Anzeige an der Talstation -------------------------- */
-.lg[data-variant="c"] {
+.vb-pause.is-go {
+  background: var(--tl-green);
   color: #fff;
+  box-shadow: none;
 }
 
-/* Die ganze Seite wird zur Tafel, solange „Lage“ offen ist */
-.staff.tool .st-content:has(> .st-pane-lage:not([hidden]) .lg[data-variant="c"]) {
-  background: #0b1226;
+.vb-pause svg {
+  width: 18px;
+  height: 18px;
 }
 
-.lg[data-variant="c"] .lg-switch {
-  color: #8f9cbc;
-}
-
-.vc-status {
+/* ==============================================================================
+   Unterseiten aus dem Menü (Vermisste Person, Team, Protokoll): Zurück + Titel
+   ============================================================================== */
+.st-sub-head {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 12px 0 18px;
+  gap: 10px;
+  margin: -4px 0 14px;
 }
 
-.vc-led {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #35d07f;
-}
-
-.vc-status.is-break .vc-led { background: var(--tl-yellow); }
-.vc-status.is-busy .vc-led { background: #ff4040; }
-
-.vc-status strong {
-  flex: 1;
-  font-family: var(--font-cond);
-  font-size: 1.6rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.vc-pause {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 46px;
-  padding: 0 16px;
-  border-radius: 999px;
-  background: #fff;
-  color: #0b1226;
-  font-weight: 700;
-}
-
-.vc-board {
+.st-sub-head h2 {
   margin: 0;
-  padding: 0;
-  list-style: none;
+  font-family: var(--font-cond);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--tl-navy);
 }
 
-.vc-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "label value" "small value";
+.st-sub-back {
+  display: flex;
   align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 14px 0 8px;
+  border-radius: 999px;
+  background: var(--tl-surface);
+  color: var(--tl-navy);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px #cfd5df;
+}
+
+.st-sub-back svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Auf einer Unterseite ist kein Tab gewählt */
+.staff.tool .st-nav.is-sub .sheet-tab[aria-selected] {
+  color: inherit;
+}
+
+/* ==============================================================================
+   Berg: Lift-/Pistenzeilen zeigen nur den Zustand – Knöpfe erst nach Antippen
+   ============================================================================== */
+.staff.tool .lc-row {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 0;
+}
+
+.lc-toggle {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
   width: 100%;
-  min-height: 84px;
-  padding: 10px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-  color: #fff;
+  min-height: 60px;
+  padding: 8px 0;
+  color: inherit;
   text-align: left;
 }
 
-.vc-label {
-  grid-area: label;
-  color: #b6c2dd;
+.lc-piste .lc-toggle {
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+}
+
+.staff.tool .lc-row.is-expanded {
+  padding-bottom: 14px;
+}
+
+.lc-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--tl-green-soft, #e3f5ec);
+  color: var(--tl-green);
   font-size: 0.8125rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
-.vc-row small {
-  grid-area: small;
-  color: #8f9cbc;
-  font-size: 0.875rem;
-  font-weight: 600;
+.lc-piste.is-closed .lc-pill {
+  background: #fde8e8;
+  color: var(--tl-red);
 }
 
-.vc-value {
-  grid-area: value;
-  font-family: var(--font-cond);
-  font-size: 3rem;
-  font-weight: 700;
-  line-height: 1;
+.lc-summary {
+  margin: 4px 0 12px;
+  color: var(--tl-ink-2, #3a4357);
+  font-size: 0.9375rem;
 }
 
-.vc-row.is-sos .vc-value { color: #ff5a4f; }
-.vc-row.is-warn .vc-value { color: var(--tl-yellow); }
+.lc-summary b {
+  color: var(--tl-navy);
+  font-weight: 800;
+}
 
-.lg[data-variant="c"] .lg-mission { margin-bottom: 8px; }
+.lc-summary .is-warn b {
+  color: #b77900;
+}
+
+/* Fenster „Testen“ (nur mit Fake-Daten): drei Knöpfe untereinander */
+.test-list { display: grid; gap: 10px; }
+.test-list .title { margin: 0 0 6px; }
+.test-btn { justify-content: flex-start; gap: 12px; }

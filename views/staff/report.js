@@ -1,6 +1,8 @@
 // Tab „Protokoll“: füllt sich von selbst – niemand muss nach dem Einsatz etwas aufschreiben.
-//   Meine Schicht: Dienstbeginn, jede Pause mit Dauer, eigene Einsätze.
-//   Einsatzberichte: Zeiten (Reaktion, Anfahrt, Dauer), Helfer, Ergebnis, Verlauf – plus kurze Notiz.
+// Umschalter (11.11.): Meine · Alle Einsätze · Andere. Ganz unten, nicht sofort sichtbar: Monatsbericht.
+//   Meine:  Meine Schicht (Dienstbeginn, jede Pause mit Dauer) + meine Einsatzberichte
+//   Alle:   alle Einsatzberichte von heute: Zeiten (Reaktion, Anfahrt, Dauer), Helfer, Ergebnis, Verlauf – plus Notiz
+//   Andere: Schichten der Kollegen, Schlusskontrolle, markierte Gebiete
 //   Als PDF: über die Druckfunktion des Handys („Als PDF sichern“) – geht auf iPhone, Samsung und PC.
 // Keine Gesundheitsdaten (DSGVO): Ergebnis nur als Auswahl, Notizen bitte ohne Diagnosen.
 
@@ -11,27 +13,86 @@ import { clock, isoDay, now as clockNow } from '../../js/utils/time.js';
 import { icon } from '../../js/components/icons.js';
 import { toast } from '../../js/components/toast.js';
 import { isOpen } from './alarm-detail.js';
+import { todaysZones } from './map-layers.js';
 
 const NOTE_MAX = 200;
 
-export function mountReport(el, ctx) {
+const MODES = ['mine', 'all', 'other'];
+
+export function mountReport(el, ctx, { openMonth } = {}) {
   const expanded = new Set(); // aufgeklappte Berichte bleiben beim Neuzeichnen offen
   let writing = null;         // Einsatz, bei dem gerade eine Notiz geschrieben wird
   let live = [];
+  let mode = 'mine';
 
   function build() {
     live = [];
-    const reports = [...ctx.alarms].sort((a, b) => b.at - a.at);
+    const isMine = (a) => a.staff === ctx.me.id || a.backup === ctx.me.id;
+    const reports = [...ctx.alarms].filter((a) => mode === 'all' || isMine(a)).sort((a, b) => b.at - a.at);
     replace(el,
-      shiftBlock(),
-      h('h3', { class: 'ops-h ops-h-count' }, t('rep.alarms'), reports.length ? h('span', { class: 'num' }, String(reports.length)) : null),
-      reports.length ? h('p', { class: 'ops-foot rep-sum' }, summaryText(reports).split(' · ').slice(1).join(' · ')) : null,
-      reports.length
-        ? h('div', { class: 'rep-list' }, reports.map(report))
-        : h('p', { class: 'muted rep-empty' }, t('rep.none')),
-      h('button', { class: 'btn btn-block rep-pdf', onclick: () => printReport(ctx) }, icon('download'), t('rep.pdf')),
-      h('p', { class: 'ops-foot' }, t('rep.pdf.hint')),
+      h('div', { class: 'seg lc-mode is-three', role: 'group' }, MODES.map((m) => h('button', {
+        class: 'seg-btn', 'aria-pressed': String(m === mode), onclick: () => show(m),
+      }, t(`rep.mode.${m}`)))),
+      mode === 'other' ? others() : [
+        mode === 'mine' ? shiftBlock() : null,
+        h('h3', { class: 'ops-h ops-h-count' }, t(mode === 'mine' ? 'rep.alarms.mine' : 'rep.alarms'), reports.length ? h('span', { class: 'num' }, String(reports.length)) : null),
+        reports.length ? h('p', { class: 'ops-foot rep-sum' }, summaryText(reports).split(' · ').slice(1).join(' · ')) : null,
+        reports.length
+          ? h('div', { class: 'rep-list' }, reports.map(report))
+          : h('p', { class: 'muted rep-empty' }, t('rep.none')),
+        h('button', { class: 'btn btn-block rep-pdf', onclick: () => printReport(ctx) }, icon('download'), t('rep.pdf')),
+        h('p', { class: 'ops-foot' }, t('rep.pdf.hint')),
+      ],
+      // Monatsbericht: bewusst ganz unten und flach – nicht sofort sichtbar
+      openMonth ? h('button', { class: 'rep-month-link', onclick: openMonth },
+        icon('trophy'), h('span', {}, h('strong', {}, t('mr.title')), h('small', {}, t('mr.link.sub'))), icon('chevron')) : null,
     );
+  }
+
+  function show(m) {
+    if (m === mode) return;
+    mode = m;
+    writing = null;
+    build();
+    run();
+  }
+
+  // --- Andere: Schichten der Kollegen, Schlusskontrolle, markierte Gebiete --------------------------
+  function others() {
+    const log = ctx.teamLog || [];
+    const people = ctx.staff.filter((s) => s.id !== ctx.me.id && log.some((e) => e.id === s.id));
+    const zones = todaysZones();
+    const sw = ctx.sweep;
+    return [
+      h('h3', { class: 'ops-h ops-h-count' }, t('rep.other.shifts'), h('span', { class: 'num' }, String(people.length))),
+      people.length ? h('div', { class: 'rep-list' }, people.map((s) => {
+        const mine = log.filter((e) => e.id === s.id).sort((a, b) => a.at - b.at);
+        const start = mine.find((e) => e.value === 'start');
+        const breaks = mine.filter((e) => e.value === 'break').length;
+        const helped = ctx.alarms.filter((a) => (a.staff === s.id || a.backup === s.id) && a.acceptedAt).length;
+        return h('details', { class: 'rep' },
+          h('summary', {},
+            h('span', { class: 'rep-time num' }, start ? clock(new Date(start.at)) : '–'),
+            h('span', { class: 'rep-title' },
+              h('strong', {}, s.name),
+              h('small', {}, [ctx.shiftInfo?.[s.id]?.station || start?.station || s.station,
+                t(helped === 1 ? 'rep.other.alarm1' : 'rep.other.alarms', { n: helped }), breaks ? t('rep.other.breaks', { n: breaks }) : null].filter(Boolean).join(' · '))),
+            icon('chevron')),
+          h('ol', { class: 'ops-log rep-body' }, mine.map((e) => h('li', {},
+            h('span', { class: 'num' }, clock(new Date(e.at))),
+            h('span', {}, t(`rep.other.${e.value}`, { station: e.station || '' }))))));
+      })) : h('p', { class: 'muted' }, t('rep.other.none')),
+      h('h3', { class: 'ops-h' }, t('rep.other.sweep')),
+      sw ? h('ol', { class: 'ops-log' }, sw.sectors.map((x) => h('li', {},
+        h('span', { class: 'num' }, x.at ? clock(new Date(x.at)) : '–'),
+        h('span', {}, `${x.name} · ${t(`rep.other.sweep.${x.status}`)}${x.by ? ` · ${ctx.staffName(x.by)}` : ''}`))))
+        : h('p', { class: 'muted' }, t('rep.other.sweep.none')),
+      h('h3', { class: 'ops-h ops-h-count' }, t('rep.other.zones'), zones.length ? h('span', { class: 'num' }, String(zones.length)) : null),
+      zones.length ? h('ol', { class: 'ops-log' }, zones.map((z) => h('li', {},
+        h('span', { class: 'num' }, clock(new Date(z.at))),
+        h('span', {}, [t(`ml.kind.${z.kind}`), z.place, z.by].filter(Boolean).join(' · ')))))
+        : h('p', { class: 'muted' }, t('rep.other.zones.none')),
+    ];
   }
 
   // --- Meine Schicht -----------------------------------------------------------------
@@ -46,7 +107,7 @@ export function mountReport(el, ctx) {
     live.push(() => {
       const s = shiftOf(ctx);
       vals.start.textContent = s.start ? clock(new Date(s.start)) : '–';
-      vals.duty.textContent = s.start ? duration(clockNow().getTime() - s.start - s.breakMs) : '–';
+      vals.duty.textContent = s.start ? duration(s.onMs) : '–';
       vals.breaks.textContent = s.pauses.length ? `${duration(s.breakMs)} · ${s.pauses.length}×` : '–';
       vals.mine.textContent = String(s.mine.length);
       replace(pauses, s.pauses.map((p) => h('li', {},
@@ -137,6 +198,7 @@ export function mountReport(el, ctx) {
       if (rebuild) build();
       run();
     },
+    show,
     destroy() {},
   };
 }
@@ -147,21 +209,25 @@ export function mountReport(el, ctx) {
 export function shiftOf(ctx) {
   const log = ctx.shift || [];
   const start = log.find((e) => e.value === 'start')?.at ?? ctx.staffSince?.[ctx.me.id] ?? null;
-  const pauses = [];
-  let open = null;
+  // Abschnitte des Tages: on (im Dienst) · break (Pause) · off (abgemeldet) – für Dienstzeit und die Tagesleiste
+  const segments = [];
+  let cur = null;
+  const kind = (v) => (v === 'break' ? 'break' : v === 'off' ? 'off' : 'on');
   for (const e of log) {
-    if (e.value === 'break' && !open) open = { from: e.at, to: null };
-    else if (e.value === 'free' && open) {
-      open.to = e.at;
-      pauses.push(open);
-      open = null;
-    }
+    const k = kind(e.value);
+    if (cur && cur.kind === k) continue;
+    if (cur) cur.to = e.at;
+    cur = { kind: k, from: e.at, to: null };
+    segments.push(cur);
   }
-  if (open) pauses.push(open);
   const nowMs = clockNow().getTime();
-  const breakMs = pauses.reduce((s, p) => s + ((p.to ?? nowMs) - p.from), 0);
+  const pauses = segments.filter((x) => x.kind === 'break');
+  const len = (x) => (x.to ?? nowMs) - x.from;
+  const breakMs = pauses.reduce((s, p) => s + len(p), 0);
+  const onMs = segments.filter((x) => x.kind === 'on').reduce((s, p) => s + len(p), 0);
+  const offMs = segments.filter((x) => x.kind === 'off').reduce((s, p) => s + len(p), 0);
   const mine = ctx.alarms.filter((a) => (a.staff === ctx.me.id || a.backup === ctx.me.id) && a.acceptedAt);
-  return { start, pauses, breakMs, mine };
+  return { start, pauses, breakMs, onMs, offMs, segments, mine };
 }
 
 /** 40 s · 6 min · 1 h 05 */
@@ -210,7 +276,7 @@ function personText(a) {
  * Tagesprotokoll drucken bzw. „Als PDF sichern“. Ein eigenes, schlichtes Blatt wird kurz in die Seite gehängt;
  * beim Drucken ist nur dieses sichtbar (@media print in staff.css).
  */
-export function printReport(ctx) {
+export function printReport(ctx, { note = '' } = {}) {
   const s = shiftOf(ctx);
   const day = new Date().toLocaleDateString(document.documentElement.lang || 'de', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const alarms = [...ctx.alarms].sort((a, b) => a.at - b.at);
@@ -240,6 +306,7 @@ export function printReport(ctx) {
         row(t('rep.onsite'), a.onsiteAt ? `${clock(new Date(a.onsiteAt))}${a.acceptedAt ? ` (${t('rep.drive', { t: duration(a.onsiteAt - a.acceptedAt) })})` : ''}` : '–'),
         row(t('rep.done'), a.doneAt ? `${clock(new Date(a.doneAt))} (${t('rep.total', { t: duration(a.doneAt - a.at) })})` : '–'))),
       h('ol', {}, a.log.map((e) => h('li', {}, `${clock(new Date(e.at))}  ${t(`ops.log.${e.key}`, { ...e.vars, outcome: e.vars.outcome ? t(`ops.outcome.${e.vars.outcome}`) : '' })}`))))) : h('p', {}, t('rep.none')),
+    note ? [h('h2', {}, t('de.note')), h('p', { class: 'print-note' }, note)] : null,
     h('footer', {}, t('rep.print.foot', { time: clock(clockNow()) })));
 
   function row(k, v) {

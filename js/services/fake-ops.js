@@ -111,9 +111,12 @@ addEventListener('storage', (e) => {
 /** Hat dieser Mitarbeiter gerade einen Einsatz? */
 const busy = (id) => state.alarms.some((a) => (a.staff === id || a.backup === id) && (a.status === 'accepted' || a.status === 'onsite'));
 
+/** Im Dienst = Schicht begonnen (Kollegen ohne Schichtbeginn bekommen keine Alarme) */
+const onDuty = (id) => !!state.staffSince?.[id] && state.staffState[id] !== 'off'; // 'off' = abgemeldet
+
 /** Nächster freier Mitarbeiter (nicht in Pause, nicht im Einsatz, noch nicht gefragt). Pistenrettung zuerst. */
 function nearestFree(pos, skip = []) {
-  const free = staffList.filter((s) => !skip.includes(s.id) && !busy(s.id) && state.staffState[s.id] !== 'break');
+  const free = staffList.filter((s) => !skip.includes(s.id) && onDuty(s.id) && !busy(s.id) && state.staffState[s.id] !== 'break');
   const role = (s) => state.shiftInfo?.[s.id]?.role || s.role;
   const rank = (s) => distance(pos, base(s.id)) * (['Pistenrettung', 'rescue'].includes(role(s)) ? 1 : 1.6);
   return free.sort((a, b) => rank(a) - rank(b))[0] || null;
@@ -283,14 +286,14 @@ function simulateSweep(me) {
   const startedReal = sw.startedReal ??= real;
   for (const s of sw.sectors) {
     if (s.status === 'open' && s !== mine && Math.random() < 0.12) {
-      const free = staffList.find((x) => x.id !== me && !busy(x.id) && state.staffState[x.id] !== 'break'
+      const free = staffList.find((x) => x.id !== me && onDuty(x.id) && !busy(x.id) && state.staffState[x.id] !== 'break'
         && !sw.sectors.some((y) => y.by === x.id && y.status === 'checking'));
       if (free) {
         Object.assign(s, { status: 'checking', by: free.id, at: now().getTime(), claimedReal: real });
         changed = true;
       }
     } else if (s.status === 'open' && s === mine && real - startedReal > 60000 && Math.random() < 0.05) {
-      const free = staffList.find((x) => x.id !== me && !busy(x.id) && !sw.sectors.some((y) => y.by === x.id && y.status === 'checking'));
+      const free = staffList.find((x) => x.id !== me && onDuty(x.id) && !busy(x.id) && !sw.sectors.some((y) => y.by === x.id && y.status === 'checking'));
       if (free) {
         Object.assign(s, { status: 'checking', by: free.id, at: now().getTime(), claimedReal: real });
         changed = true;
