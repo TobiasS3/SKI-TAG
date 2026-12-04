@@ -285,6 +285,9 @@ function demoCodes(input, onPick) {
     ['K7M2X9', 'role.guest'],
     ['BERG27', 'role.staff'],
     ['SKUL38', 'role.school'],
+    ['BURO42', 'role.office'],
+    ['ELT211', 'role.parent'],
+    ['PRIV55', 'role.private'],
   ];
   return h('details', { class: 'login-demo' },
     h('summary', { 'data-i18n': 'login.demo' }),

@@ -1,0 +1,142 @@
+/* Auswahl- und Formular-Fenster (js/components/choice.js) */
+
+.modal-choice .title {
+  margin-bottom: var(--sp-1);
+}
+
+.modal-choice .muted {
+  margin-bottom: var(--sp-4);
+}
+
+.choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.choice-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 12px;
+  border-radius: var(--r-m);
+  background: var(--ice);
+  text-align: left;
+  transition: background var(--t-fast), transform var(--t-fast);
+}
+
+.choice-row:hover:not(:disabled) {
+  background: #e7e7eb;
+}
+
+.choice-row:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.choice-row:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.choice-row > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--ink-3);
+}
+
+.choice-dot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: var(--c, var(--ink));
+  color: #fff;
+}
+
+.choice-dot svg {
+  width: 20px;
+  height: 20px;
+}
+
+.choice-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.choice-text small {
+  color: var(--ink-3);
+}
+
+.choice-tag {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: var(--r-pill);
+  background: var(--paper);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+/* --- Formular ------------------------------------------------------------------ */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+}
+
+.form-field {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.form-field.is-half {
+  grid-column: span 1;
+}
+
+.form-field > span {
+  font-size: var(--fs-s);
+  font-weight: 650;
+  color: var(--ink-2);
+}
+
+.form-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-s);
+  background: var(--ice);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font: inherit;
+  font-size: 16px; /* iPhone zoomt sonst beim Antippen */
+  color: var(--ink);
+}
+
+.form-input:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--sky);
+  background: var(--paper);
+}
+
+.form-error {
+  grid-column: 1 / -1;
+  min-height: 1.2em;
+  margin: 0;
+  font-size: var(--fs-s);
+  font-weight: 700;
+  color: var(--sun-deep);
+}
+
+.form-grid .modal-actions {
+  grid-column: 1 / -1;
+}

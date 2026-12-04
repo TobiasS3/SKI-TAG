@@ -895,3 +895,239 @@
     justify-content: center;
   }
 }
+
+/* ================================================================================
+   Gruppe wechseln (normale Skischule) – im aufgeklappten Kind
+   ================================================================================ */
+.kid-move {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--sky-soft);
+  text-align: left;
+  color: var(--ink);
+}
+
+.kid-move > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--sky-deep);
+}
+
+.kid-move > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.kid-move small {
+  color: var(--ink-2);
+}
+
+.kid-move:hover {
+  background: #dfe8ff;
+}
+
+/* ================================================================================
+   Tab „Ausleihe“ (Privatlehrer): geliehene Chips, Rückgabe bis …
+   ================================================================================ */
+.loan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border-radius: 22px;
+  background: var(--paper);
+  box-shadow: var(--shadow-1);
+}
+
+.loan + .loan {
+  margin-top: var(--sp-3);
+}
+
+.loan-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.loan-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: #fff;
+}
+
+.loan.is-done .loan-icon {
+  background: var(--ok);
+}
+
+.loan-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.loan-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.loan-text small {
+  color: var(--ink-3);
+}
+
+.loan-text strong {
+  font-family: var(--font-head);
+  font-size: var(--fs-l);
+  line-height: 1.15;
+}
+
+.loan-left {
+  flex: none;
+  padding: 6px 10px;
+  border-radius: var(--r-pill);
+  background: var(--ice);
+  font-weight: 800;
+}
+
+.loan-left.is-soon {
+  background: var(--sun-soft);
+  color: var(--sun-deep);
+}
+
+.loan-left.is-late {
+  background: var(--ink);
+  color: #fff;
+}
+
+.loan-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.loan-stats > span {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--ice);
+}
+
+.loan-stats strong {
+  font-size: 1.3rem;
+  line-height: 1.1;
+}
+
+.loan-stats small {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--ink-3);
+}
+
+.loan-chips {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.loan-chip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 0;
+}
+
+.loan-chip + .loan-chip {
+  border-top: 1px solid var(--line);
+}
+
+.loan-chip-nr {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.loan-chip.is-free .loan-chip-nr {
+  background: var(--ice);
+  color: var(--ink-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.loan-chip.is-back .loan-chip-nr {
+  background: rgba(22, 180, 107, 0.14);
+  color: #0d7a48;
+}
+
+.loan-chip-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.loan-chip-who small {
+  color: var(--ink-3);
+}
+
+.loan-chip > svg {
+  width: 20px;
+  height: 20px;
+  color: var(--ok);
+}
+
+.loan-where {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--fs-s);
+  color: var(--ink-2);
+}
+
+.loan-where svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+
+.loan-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: var(--sp-6) var(--sp-4);
+  text-align: center;
+  color: var(--ink-2);
+}
+
+.loan-empty > svg {
+  width: 30px;
+  height: 30px;
+  color: var(--ink-3);
+}
+
+/* Suchauftrag statt SOS (Büro, Eltern): orange statt rot */
+.school-sos.is-search {
+  background: #ff8a00;
+}

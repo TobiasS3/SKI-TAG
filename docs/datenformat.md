@@ -9,8 +9,11 @@ Nur `js/services/api.js` weiß, woher sie kommen.
 { "code": "K7M2X9", "role": "guest", "chip": "CHIP-0042", "name": "Tobias", "group": "FAM-STROBL" }
 ```
 
-- `role`: `guest` | `staff` | `school` – bestimmt die Ansicht
-- Bergbahn: `staff` = eigene Mitarbeiter-ID (`"ST-01"`), Skischule: `school` + `group` (`"SKS-KITZ"`, `"BLAU"`)
+- `role`: `guest` | `staff` | `school` (Skilehrer) | `office` (Skischul-Büro) | `parent` (Eltern & Schüler) | `private` (Privatlehrer) – bestimmt die Ansicht
+- Bergbahn: `staff` = eigene Mitarbeiter-ID (`"ST-01"`), Skischule: `school` + `group` (`"SKS-KITZ"`, `"BLAU"`),
+  Eltern: `school` + `student` (`"S-0211"`)
+- Der echte Server sagt `teacher` statt `school` und schickt ein `token` mit – `api.js` übersetzt das
+  und schickt das Token danach bei jeder Anfrage mit (`Authorization: Bearer …`)
 - Codes: 6 Zeichen, Großbuchstaben + Zahlen. Zugang gilt bis Mitternacht.
 
 ## Chip-Position (laufend)
@@ -123,3 +126,36 @@ Daten © OpenStreetMap-Mitwirkende (ODbL).
 ```
 
 Siehe `docs/bildnachweis.md`.
+
+## Skischule – `school.json`
+
+Zwei Arten (`type`):
+- `school` – normale Skischule (z. B. Element3): eigene Chips (`chips`) und Ladestationen (`stations`), behält sie.
+  Schüler können zwischen den Gruppen wechseln.
+- `private` – Privatlehrer: leiht Chips am Automaten (`loans`) und muss sie am Abend zurückgeben.
+
+```json
+{
+  "SKS-KITZ": {
+    "type": "school", "name": "Skischule Hahnenkamm", "phone": "…", "office": "Büro Talstation …",
+    "stations": [{ "id": "LS-1", "name": "Ladestation Büro", "place": "…", "slots": 24 }],
+    "chips": [{ "chip": "CHIP-0251", "status": "charging", "station": "LS-1", "battery": 82 }],
+    "groups": {
+      "BLAU": {
+        "name": "Bambini Blau", "teacher": "Anna", "teacherChip": "CHIP-0201", "color": "#2f6dff",
+        "radius": 120, "pickup": { "time": "15:30", "place": "…" }, "plan": [ … ],
+        "kids": [{ "student": "S-0211", "chip": "CHIP-0211", "name": "Emma", "age": 6, "parent": { "name": "…", "phone": "…" } }]
+      }
+    }
+  }
+}
+```
+
+- Chip-`status`: `assigned` (am Berg) | `charging` (in der Ladestation) | `free` | `lost` (vermisst)
+- Der Server nennt die Kinder `students` – `api.js` macht daraus `kids`
+- Privatlehrer: `loans: [{ id, since, place, returnBy, status: open | partly | returned, chips: [{ chip, role?, returned? }] }]`
+
+Server-Endpunkte dafür (mit dem Server abgestimmt, Fake in `js/services/fake-school.js`):
+`GET /schools/:id`, `GET /schools/:id/chips`, `GET /schools/:id/stations`, `GET /schools/:id/stream`,
+`POST /schools/:id/students`, `POST /students/:sid/move`, `PUT /students/:sid/chip`,
+`GET /students/:sid`, `GET /students/:sid/stream`, `GET /loans?teacher=`, `POST /loans/:id/students`, `POST /loans/:id/return`.

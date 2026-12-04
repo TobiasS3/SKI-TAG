@@ -82,7 +82,7 @@ export function mountCourse(el, ctx) {
   async function send(text) {
     if (sending) return;
     sending = true;
-    await api.messageParents(ctx.groupId, text);
+    await api.messageParents(ctx.groupId, text, `${ctx.session.name} (${ctx.group.name})`);
     sending = false;
     toast(t('school.msg.sent', { n: ctx.kids.length }), { icon: 'message' });
   }

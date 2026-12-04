@@ -157,6 +157,9 @@ export function mountKids(el, ctx) {
           },
         }, icon('locate'), t('school.show')),
         h('button', { class: 'ops-tool is-orange', onclick: () => ctx.requestSearch(kid) }, icon('search'), t('school.search.btn'))),
+      // Normale Skischule: Kind kann in eine andere Gruppe wechseln (z. B. zu schnell für die Anfänger)
+      ctx.isPrivate || !kid.student ? null : h('button', { class: 'kid-move', onclick: () => ctx.moveKid(kid) },
+        icon('users'), h('span', {}, h('strong', {}, t('school.move.btn')), h('small', {}, t('school.move.hint')))),
       h('p', { class: 'ops-foot' }, t('school.search.hint')));
   }
 

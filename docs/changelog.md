@@ -1,5 +1,33 @@
 # Changelog
 
+## 2026-12-04 – Skischulen: Büro, Eltern, Privatlehrer, Gruppenwechsel
+
+Zwei Arten von Skischulen: **normale Skischulen** (z. B. Element3) haben eigene Chips und Ladestationen und behalten sie,
+**Privatlehrer** leihen Chips am Automaten und geben sie am Abend zurück.
+
+**Skischul-Büro** (Code `BURO42`)
+- Karte mit allen Gruppen live: Lehrer als Gruppen-Abzeichen, Kinder als Punkte in der Gruppenfarbe
+- **Gruppen:** je Gruppe beisammen/gesamt, Abholung, aufklappen → Kinder mit Abstand zum Lehrer und Akku
+- **Schüler:** suchen, neu anlegen (Gruppe, Chip aus dem Bestand, Eltern, Hinweis) → Eltern-Code zum Aufschreiben
+- **Gruppe wechseln** und **Chip tauschen**
+- **Chips:** am Berg / lädt / frei / vermisst, Ladestationen mit belegten und vollen Plätzen
+
+**Skilehrer** (Code `SKUL38`, neu `SKUL39` Jakob)
+- Kind aufklappen → **Gruppe wechseln**. Kommt ein Kind dazu oder geht es weg, merkt die Ansicht das sofort
+
+**Eltern & Schüler** (Code `ELT211`, Name Emma)
+- Wo ist das Kind, bei der Gruppe oder etwas abseits, Lehrer anrufen, Abholung, Tagesplan, Nachrichten vom Lehrer
+- Wechselt das Kind die Gruppe, zieht die Ansicht mit
+
+**Privatlehrer** (Code `PRIV55`)
+- Gleiche Kursansicht wie die Skilehrer, Tab **Ausleihe** statt Skischule: geliehene Chips, freien Chip einem
+  Schüler geben, Rückgabe bis … mit Countdown, Chips zurückgeben
+
+**Technik**
+- `api.js` spricht mit dem echten Server (mit Token), Fake-Daten in `js/services/fake-school.js` (Tabs teilen sie)
+- Fake-Skikurs fährt für alle Gruppen, Kinder kommen jede Sekunde frisch aus dem Speicher (Gruppenwechsel live)
+- Neue Bausteine: Auswahl- und Formular-Fenster (`js/components/choice.js`), Gruppe wählen (`pick-group.js`)
+
 ## 2026-11-08 – Gast-Ansicht fertig (verkaufsbereit)
 
 **Route**
