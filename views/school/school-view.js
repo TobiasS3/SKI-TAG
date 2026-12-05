@@ -4,6 +4,10 @@
 //
 // Kein Notruf aus Versehen: Hängt ein Kind hinten, wird es zuerst nur angepiepst (Vibration am Chip).
 // Erst wenn das nicht hilft, kann die Bergbahn um eine Suche gebeten werden.
+//
+// Zwei Arten: Skilehrer einer normalen Skischule (Rolle „school“, Tab „Skischule“ mit allen Gruppen,
+// Kinder können die Gruppe wechseln) und Privatlehrer (Rolle „private“, Tab „Ausleihe“: geliehene Chips
+// zurückgeben). Die Kinderliste kommt live vom Server – schiebt das Büro ein Kind um, merkt man das sofort.
 
 import { h, reducedMotion, isWide } from '../../js/utils/dom.js';
 import { t, translate, getLang } from '../../js/core/i18n.js';
@@ -11,6 +15,7 @@ import { on } from '../../js/core/events.js';
 import { endSession } from '../../js/core/session.js';
 import { go } from '../../js/core/router.js';
 import { api } from '../../js/services/api.js';
+import { config } from '../../js/config.js';
 import { loadSkimap, chipPlace } from '../../js/services/slopes.js';
 import { createMap, limitToArea } from '../../js/map/map.js';
 import { drawSkimap } from '../../js/map/layers.js';
@@ -26,11 +31,14 @@ import { toast } from '../../js/components/toast.js';
 import { mountKids } from './kids-panel.js';
 import { mountCourse } from './course-panel.js';
 import { mountSchoolPanel } from './school-panel.js';
+import { mountLoan } from './loan-panel.js';
+import { pickGroup } from '../../js/components/pick-group.js';
 
 const AWAY_AFTER_S = 6; // so lange außerhalb des Kreises, bis das Kind als „hängt hinten“ gilt
 
 export async function mountSchool(root, session) {
   const cleanups = [];
+  const isPrivate = session.role === 'private';
 
   // --- Gerüst -------------------------------------------------------------------
   const mapEl = h('div', { class: 'map' });
@@ -49,7 +57,9 @@ export async function mountSchool(root, session) {
     tabs: [
       { id: 'kids', label: 'school.tab.kids', icon: 'users', badge: true },
       { id: 'course', label: 'school.tab.course', icon: 'clock' },
-      { id: 'school', label: 'school.tab.school', icon: 'cap' },
+      isPrivate
+        ? { id: 'loan', label: 'school.tab.loan', icon: 'battery', badge: true }
+        : { id: 'school', label: 'school.tab.school', icon: 'cap' },
     ],
   });
 
@@ -64,7 +74,7 @@ export async function mountSchool(root, session) {
     head: () => [
       h('p', { class: 'menu-who' }, h('strong', {}, `${session.name} · ${ctx.group.name}`), h('small', {}, ctx.school.name)),
     ],
-    items: () => [
+    items: () => isPrivate ? [] : [
       ['phone', t('school.callOffice'), () => { location.href = `tel:${ctx.school.phone.replace(/\s/g, '')}`; }],
     ],
     onLogout: logout,
@@ -92,11 +102,15 @@ export async function mountSchool(root, session) {
   const map = createMap(mapEl);
   const [skimap, school] = await Promise.all([loadSkimap(), api.getSchool(session.school)]);
   const area = limitToArea(map, skimap);
-  const group = school.groups[session.group];
+  // Privatlehrer: Der Server legt je Ausleihe eine eigene Gruppe an – die neueste mit Ausleihe nehmen
+  const groupId = session.group && school.groups[session.group]
+    ? session.group
+    : Object.keys(school.groups).filter((id) => !isPrivate || school.groups[id].loan).pop() || Object.keys(school.groups)[0];
+  const group = school.groups[groupId];
 
   const ctx = {
     session, page, map, sheet, skimap, school, group,
-    groupId: session.group,
+    groupId,
     kids: group.kids,
     live: new Map(),       // chip → letzte Position
     teacher: null,         // eigene Position
@@ -129,6 +143,15 @@ export async function mountSchool(root, session) {
       navigator.vibrate?.(60);
     },
     requestSearch: (kid) => requestSearch(kid),
+    isPrivate,
+    /** Kind in eine andere Gruppe geben (nur normale Skischulen) */
+    moveKid: async (kid) => {
+      const to = await pickGroup({ school: ctx.school, current: ctx.groupId, kid });
+      if (!to) return;
+      const res = await api.moveStudent(kid.student, to);
+      if (!res.ok) return toast(res.error || t('error.generic'), { icon: 'alert' });
+      toast(t('school.moved', { name: kid.name, group: ctx.school.groups[to].name }), { icon: 'check', ms: 4000 });
+    },
   };
 
   function mapPadding() {
@@ -164,7 +187,7 @@ export async function mountSchool(root, session) {
   }
 
   let meMk = null;
-  const ring = L.circle(group.start, {
+  const ring = L.circle(group.start || config.resort.center, {
     radius: group.radius, color: '#2f6dff', weight: 2, dashArray: '6 8', fillColor: '#2f6dff', fillOpacity: 0.06, interactive: false,
   }).addTo(map);
   const kidMarkers = new Map();
@@ -222,7 +245,7 @@ export async function mountSchool(root, session) {
 
   // --- Live-Daten ------------------------------------------------------------------------
   let lastAwayKey = '';
-  cleanups.push(api.watchCourse(school, session.group, ({ teacher, kids, others }) => {
+  cleanups.push(api.watchCourse(school, groupId, ({ teacher, kids, others }) => {
     ctx.teacher = teacher;
     ctx.others = others;
     const tp = [teacher.lat, teacher.lng];
@@ -359,8 +382,40 @@ export async function mountSchool(root, session) {
   // --- Tabs -----------------------------------------------------------------------------
   const kidsPanel = mountKids(sheet.body('kids'), ctx);
   const course = mountCourse(sheet.body('course'), ctx);
-  const schoolPanel = mountSchoolPanel(sheet.body('school'), ctx);
+  const schoolPanel = isPrivate ? mountLoan(sheet.body('loan'), ctx) : mountSchoolPanel(sheet.body('school'), ctx);
   cleanups.push(() => kidsPanel.destroy(), () => course.destroy(), () => schoolPanel.destroy());
+
+  // --- Kinderliste live: Gruppenwechsel, neue Schüler, zurückgegebene Chips ------------------
+  cleanups.push(api.watchSchool(session.school, (fresh) => {
+    const g = fresh?.groups[ctx.groupId];
+    if (!g) return;
+    const before = new Set(ctx.kids.map((k) => k.student));
+    const after = new Set(g.kids.map((k) => k.student));
+    const came = g.kids.filter((k) => !before.has(k.student));
+    const left = ctx.kids.filter((k) => !after.has(k.student));
+    ctx.school = fresh;
+    ctx.group = g;
+    ctx.kids = g.kids;
+    for (const k of left) {
+      kidMarkers.get(k.chip)?.remove();
+      kidMarkers.delete(k.chip);
+      ctx.live.delete(k.chip);
+      ctx.away.delete(k.chip);
+      if (ctx.selected === k.chip) ctx.selected = null;
+    }
+    if (came.length) {
+      navigator.vibrate?.(40);
+      toast(t('school.joined', { names: came.map((k) => k.name).join(', ') }), { icon: 'users', ms: 5000 });
+    }
+    if (left.length && !isPrivate) {
+      const to = left.map((k) => Object.values(fresh.groups).find((x) => x.kids.some((y) => y.student === k.student))?.name);
+      toast(t('school.left', { names: left.map((k) => k.name).join(', '), group: to.filter(Boolean)[0] || '–' }), { icon: 'users', ms: 5000 });
+    }
+    kidsPanel.update(true);
+    course.update();
+    schoolPanel.update(true);
+    renderTop();
+  }));
 
   async function logout() {
     const ok = await confirmModal({ title: t('logout.title'), text: t('school.logout.text'), ok: t('logout.ok'), cancel: t('cancel') });

@@ -8,6 +8,7 @@
 @import "components/buttons.css";
 @import "components/toast.css";
 @import "components/modal.css";
+@import "components/choice.css";
 @import "components/panel.css";
 @import "components/map.css";
 @import "components/markers.css";
@@ -19,3 +20,5 @@
 @import "../views/guest/mode.css";
 @import "../views/staff/staff.css";
 @import "../views/school/school.css";
+@import "../views/office/office.css";
+@import "../views/parent/parent.css";

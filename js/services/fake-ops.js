@@ -11,6 +11,7 @@ import { now, isoDay } from '../utils/time.js';
 import { distance } from '../map/geo.js';
 import { nearestNode } from './slopes.js';
 import { simulateChip } from './fake-chip.js';
+import { rosterNow } from './fake-school.js';
 
 const OFFER_S = 60;          // so lange hat ein Mitarbeiter Zeit zum Annehmen, dann der Nächste
 const COLLEAGUE_ACCEPT_S = 7; // Kollegen (nicht du) nehmen nach ein paar Sekunden an
@@ -251,37 +252,61 @@ export function signal(chips) {
 /**
  * Skikurs live: Lehrer fährt, Kinder fahren in einer Schlange hinterher (gleiche Spur, etwas versetzt).
  * Ein Kind (drifter) fällt nach einer Weile zurück – bis es angepiepst wird.
+ * Die Kinder kommen jede Sekunde frisch aus fake-school.js – wechselt ein Kind die Gruppe, fährt es
+ * ab dann beim neuen Lehrer mit.
  * cb({ teacher, kids: [{ chip, lat, lng, … }], others: { gruppenId: { lat, lng, … } } })
  */
 export function watchCourse(school, groupId, cb) {
-  const group = school.groups[groupId];
-  const history = []; // Positionen des Lehrers, eine pro Sekunde
-  let teacher = null;
-  const others = {};
-  const started = Date.now();
-  const lag = new Map(group.kids.map((k, i) => [k.chip, 0.25 + i * 0.12])); // Abstand in Sekunden-Schritten
+  return runCourses(school, (all) => {
+    const mine = all[groupId];
+    if (!mine) return;
+    const others = {};
+    for (const [id, g] of Object.entries(all)) if (id !== groupId) others[id] = g.teacher;
+    cb({ teacher: mine.teacher, kids: mine.kids, students: mine.kids, others });
+  });
+}
 
-  const sims = [simulateChip({ seed: hash(group.teacherChip), start: nearestNode(group.start), mode: group.mode }, (p) => {
-    teacher = { chip: group.teacherChip, ...p };
-    history.push(teacher);
-    if (history.length > 40) history.shift();
-  })];
+/** Ganze Skischule live (Büro): cb({ gruppenId: { teacher, kids: [...] } }) jede Sekunde */
+export function watchSchoolLive(school, cb) {
+  return runCourses(school, cb);
+}
+
+/** Ein Schüler live (Eltern): cb({ kid, teacher, groupId }) – sucht ihn jede Sekunde in allen Gruppen */
+export function watchStudent(school, sid, cb) {
+  return runCourses(school, (all) => {
+    for (const [groupId, g] of Object.entries(all)) {
+      const kid = g.kids.find((k) => k.student === sid);
+      if (kid) return cb({ kid, teacher: g.teacher, groupId });
+    }
+    cb({ kid: null, teacher: null, groupId: null });
+  });
+}
+
+function runCourses(school, cb) {
+  const started = Date.now();
+  const groups = {}; // id → { history, teacher, lag }
+  const sims = [];
   for (const [id, g] of Object.entries(school.groups)) {
-    if (id === groupId) continue;
+    const st = { history: [], teacher: null, lag: new Map() };
+    groups[id] = st;
     sims.push(simulateChip({ seed: hash(g.teacherChip), start: nearestNode(g.start), mode: g.mode }, (p) => {
-      others[id] = { chip: g.teacherChip, ...p };
+      st.teacher = { chip: g.teacherChip, ...p };
+      st.history.push(st.teacher);
+      if (st.history.length > 40) st.history.shift();
     }));
   }
 
-  function kidAt(kid, i) {
+  function kidAt(st, kid, i) {
     // Hängt das Kind hinterher? Nach 35 s fällt der „drifter“ zurück, nach dem Anpiepsen holt er auf.
-    let l = lag.get(kid.chip);
+    const home = 0.25 + i * 0.12;
+    let l = st.lag.get(kid.chip) ?? (kid.movedAt && Date.now() - kid.movedAt < 3000 ? 12 : home);
     const target = kid.drifter && (Date.now() - started) / 1000 > 35 && !(recalls.get(kid.chip) > started + 35000)
       ? 8.5
-      : 0.25 + i * 0.12;
+      : home;
     l += (target - l) * (target > l ? 0.06 : 0.12);
-    lag.set(kid.chip, l);
+    st.lag.set(kid.chip, l);
     // Position auf der Spur des Lehrers, l Schritte zurück
+    const { history, teacher } = st;
     const idx = Math.max(0, history.length - 1 - l);
     const a = history[Math.floor(idx)];
     const b = history[Math.min(history.length - 1, Math.floor(idx) + 1)];
@@ -295,6 +320,7 @@ export function watchCourse(school, groupId, cb) {
     ];
     return {
       chip: kid.chip,
+      student: kid.student,
       lat: a.lat + (b.lat - a.lat) * f + wob[0],
       lng: a.lng + (b.lng - a.lng) * f + wob[1],
       alt: Math.round(a.alt + (b.alt - a.alt) * f),
@@ -306,10 +332,16 @@ export function watchCourse(school, groupId, cb) {
     };
   }
 
-  const timer = setInterval(() => {
-    if (!teacher) return;
-    cb({ teacher, kids: group.kids.map(kidAt), others: { ...others } });
-  }, 1000);
+  const tick = () => {
+    const out = {};
+    for (const [id, st] of Object.entries(groups)) {
+      if (!st.teacher) continue;
+      const kids = (rosterNow(school.id || school.key, id) || school.groups[id].kids || []).filter((k) => k.chip);
+      out[id] = { teacher: st.teacher, kids: kids.map((k, i) => kidAt(st, k, i)) };
+    }
+    if (Object.keys(out).length) cb(out);
+  };
+  const timer = setInterval(tick, 1000);
   return () => {
     clearInterval(timer);
     sims.forEach((s) => s.stop());

@@ -10,6 +10,16 @@ am Chip), erst danach die Bergbahn um eine **Suche** bitten. Kein Notruf aus Ver
 | `kids-panel.js` | Tab „Gruppe“: Durchzählen, alle anpiepsen, Kinder mit Eltern-Telefon und Hinweisen |
 | `course-panel.js` | Tab „Kurs“: Abholung, Tagesplan, Nachricht an alle Eltern, Anwesenheitsliste (CSV) |
 | `school-panel.js` | Tab „Skischule“: alle Gruppen live, Büro anrufen, Unfall-Hinweis |
+| `loan-panel.js` | Tab „Ausleihe“ (nur Privatlehrer): geliehene Chips, Schüler eintragen, Rückgabe bis … |
 | `school.css` | Aussehen nur dieser Ansicht |
 
 **Zum Testen** (Code `SKUL38`): Nach ~35 s fällt Felix zurück – Banner oben, „Anpiepsen“ holt ihn zurück.
+
+**Zwei Arten von Lehrern:**
+- **Normale Skischule** (z. B. Element3, Code `SKUL38` Anna, `SKUL39` Jakob): Die Skischule hat eigene Chips und
+  Ladestationen. Kinder können die **Gruppe wechseln** (Kind aufklappen → „Gruppe wechseln“, oder im Büro).
+  Kommt ein Kind dazu oder geht es weg, merkt die Ansicht das sofort (Meldung oben).
+- **Privatlehrer** (Code `PRIV55` Max, Rolle `private`): einzelner Lehrer, leiht die Chips am Automaten und
+  **muss sie zurückgeben**. Statt „Skischule“ gibt es den Tab „Ausleihe“.
+
+Zum Testen des Gruppenwechsels zwei Tabs öffnen: Büro (`BURO42`) und Lehrer (`SKUL38`) – oder Lehrer und Eltern (`ELT211`).

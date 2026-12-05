@@ -44,7 +44,7 @@ Kartendaten aktuell: Skigebiet KitzSki (`data/skimap/kitzski.json`).
 
 ## Ordnerstruktur
 - `index.html`, `manifest.json`, `service-worker.js` – Einstieg + PWA (Service Worker muss im Root liegen)
-- `views/login|staff|guest/` – **alles, was nur eine Ansicht betrifft** (JS + CSS zusammen)
+- `views/login|staff|guest|school|office|parent/` – **alles, was nur eine Ansicht betrifft** (JS + CSS zusammen)
 - `css/` – gemeinsames Aussehen: `main.css` importiert alles; `base/` (Variablen, Reset), `components/`
 - `js/` – gemeinsame Logik (ES-Module), Start in `app.js`
   - `core/` – Router, Code-Login (`auth`), Ablauf am Tagesende (`session`), State, Events, Storage
@@ -81,6 +81,12 @@ Kartendaten aktuell: Skigebiet KitzSki (`data/skimap/kitzski.json`).
 - Lehre aus der Gast-Ansicht: keine Effekte, die dauernd laufen oder bei jedem Bild neu zeichnen (Akku/Lag am iPhone);
   Änderungen immer mit iPhone-Simulation + Touch testen, nicht nur mit Mausklicks
 - Fake-Server für Einsätze/Chips/Skikurs: `js/services/fake-ops.js` (Einsätze im localStorage → Tabs teilen sie)
+- **4.12.2026 (Zweig `skischul-ansichten`):** Skischulen ausgebaut. Zwei Arten: **normale Skischule** (z. B. Element3,
+  eigene Chips + Ladestationen, behält sie, Schüler wechseln Gruppen) und **Privatlehrer** (leiht Chips am Automaten,
+  gibt sie zurück). Neue Ansichten **Skischul-Büro** (`views/office/`, `BURO42`), **Eltern & Schüler** (`views/parent/`,
+  `ELT211` + Emma), **Privatlehrer** (`views/school/` mit Tab „Ausleihe“, `PRIV55`). Gruppenwechsel beim Lehrer und im Büro.
+  Fake-Daten für Schüler/Bestand/Ausleihe in `js/services/fake-school.js`. Die Server-API (Lukas, Repo `skitag-software`,
+  `server/API.md`) ist abgestimmt; `api.js` schickt beim echten Server ein Token mit.
 
 ## Arbeitsweise
 - Lieber bestehenden Code schrittweise erweitern statt alles neu schreiben
