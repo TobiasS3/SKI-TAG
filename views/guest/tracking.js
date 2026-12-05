@@ -18,9 +18,12 @@ import { playDayStart } from './day-start.js';
 import { confirmDayStop } from './day-stop.js';
 import { checkChallenges, challengeCard, compareCard, explorerCard, hutPassCard, familyCard } from './day-challenges.js';
 
-const KEY = () => `day-${isoDay()}`;
+/** „Mein Tag“ gehört zu einem Chip: Wer sich am selben Tag mit einem anderen Chip anmeldet, fängt neu an
+ *  (sonst landet ein neuer Gast in der Abschlussansicht des vorigen). */
+export const dayKey = (chip) => `day-${isoDay()}${chip ? `-${chip}` : ''}`;
 
 export function mountTracking(el, ctx) {
+  const KEY = () => dayKey(ctx.session?.chip);
   let day = { ...emptyDay(), ...load(KEY(), {}) };
   if (!Array.isArray(day.runs)) day = emptyDay(); // gespeichert mit älterer Version
   const track = createTrack(ctx.map);

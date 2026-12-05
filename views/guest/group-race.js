@@ -5,6 +5,7 @@
 // Eigene Werte kommen aus „Mein Tag“, die der anderen aus ihren Chip-Signalen (gleiche Auswertung).
 // Echt liefert später der Server die Tageswerte jeder Person – hier rechnet die App sie selbst.
 
+import { dayKey } from './tracking.js';
 import { h, replace } from '../../js/utils/dom.js';
 import { t, getLang } from '../../js/core/i18n.js';
 import { load, save } from '../../js/core/storage.js';
@@ -36,7 +37,7 @@ export function mountRace(ctx, groupId, members) {
 
   /** Eigene Werte: aus „Mein Tag“ (nur wenn aufgezeichnet wird oder wurde) */
   const mine = () => {
-    const d = load(`day-${isoDay()}`, null);
+    const d = load(dayKey(ctx.session?.chip), null);
     return d && d.status !== 'idle' && Array.isArray(d.runs) ? d : null;
   };
 
