@@ -1,9 +1,13 @@
 // Einstellungen der App – hier wird nur umgeschaltet, nicht programmiert.
 
 export const config = {
-  // true = Daten aus data/fake/, false = echter Server (gibt's noch nicht)
+  // true = Daten aus data/fake/, false = echter Server
   fakeData: true,
-  serverUrl: 'https://api.skitag.example', // Platzhalter
+  // Testgelände: Codes, die es in den Fake-Daten nicht gibt (z. B. vom Automaten oder der Ausgabe-Seite),
+  // prüft die App beim echten Server. Passt er, läuft die ganze Sitzung gegen den Server und man sieht den
+  // simulierten Chip. Die Test-Codes bleiben bei den Fake-Daten.
+  hybrid: true,
+  serverUrl: 'https://lukasnas.tailde7e0d.ts.net:8443',
 
   // Wetter und Lawinenbericht live aus dem Internet (auch wenn die Chips noch Fake sind)
   liveWeather: true,
@@ -32,3 +36,11 @@ export const config = {
 
   defaultLang: 'de',
 };
+
+// Sitzung vom echten Server (Testgelände): nach dem Neuladen gleich wieder gegen den Server
+try {
+  const s = JSON.parse(localStorage.getItem('skitag.session') || 'null');
+  if (config.hybrid && s?.echt && Date.now() < s.expiresAt) config.fakeData = false;
+} catch {
+  /* ohne Speicher: Fake-Daten */
+}

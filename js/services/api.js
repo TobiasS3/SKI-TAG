@@ -97,28 +97,43 @@ function loanOf(l, myChip) {
   };
 }
 
-export const api = {
-  /**
-   * Code + Name prüfen → { role, name, chip, group }, 'name' (Code gibt's, Name passt nicht) oder null
-   */
-  async login(code, name) {
-    if (config.fakeData) {
-      const codes = await getJSON('data/fake/codes.json');
-      // Eltern-Codes, die das Büro heute vergeben hat, kommen aus dem Fake-Skischul-Speicher
-      const user = codes.find((c) => c.code === code) || (await (await fakeSchool()).codeLogin(code));
-      // Test-Codes nehmen jeden Namen – so heißt man beim Testen, wie man will (z. B. „Noah B“).
-      // Der echte Server prüft den Namen gegen den Mietbeleg.
-      return user ? { ...user, name: cleanName(name) } : null;
-    }
+/** Login beim echten Server → Benutzer, 'name' (Name passt nicht zum Code) oder null */
+async function serverLogin(code, name) {
+  try {
     const res = await fetch(`${config.serverUrl}/login`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...authHeaders(config.serverUrl) },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ code, name }),
     });
     if (res.status === 403) return 'name';
     if (!res.ok) return null;
     const user = await res.json();
     return { ...user, role: VIEW_OF_ROLE[user.role] || user.role };
+  } catch {
+    return null; // Server nicht erreichbar
+  }
+}
+
+export const api = {
+  /**
+   * Code + Name prüfen → { role, name, chip, group }, 'name' (Code gibt's, Name passt nicht) oder null
+   */
+  async login(code, name) {
+    if (config.hybrid) config.fakeData = true; // jede Anmeldung fängt bei den Test-Codes an
+    if (config.fakeData) {
+      const codes = await getJSON('data/fake/codes.json');
+      // Eltern-Codes, die das Büro heute vergeben hat, kommen aus dem Fake-Skischul-Speicher
+      const user = codes.find((c) => c.code === code) || (await (await fakeSchool()).codeLogin(code));
+      // Test-Codes nehmen jeden Namen – so heißt man beim Testen, wie man will (z. B. „Noah B“).
+      // Der echte Server prüft den Namen gegen den Mietbeleg.
+      if (user) return { ...user, name: cleanName(name) };
+      if (!config.hybrid) return null;
+      // Testgelände: kein Test-Code → beim echten Server fragen; passt er, bleibt die Sitzung dort
+      const echt = await serverLogin(code, name);
+      if (echt && echt !== 'name') config.fakeData = false;
+      return echt && echt !== 'name' ? { ...echt, echt: true } : echt;
+    }
+    return serverLogin(code, name);
   },
 
   /** Pisten, Lifte, Hütten + Netz (aus OpenStreetMap, siehe tools/build-skimap.py) */
