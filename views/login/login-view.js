@@ -286,7 +286,6 @@ function demoCodes(input, onPick) {
     ['BERG27', 'role.staff'],
     ['SKUL38', 'role.school'],
     ['BURO42', 'role.office'],
-    ['ELT211', 'role.parent'],
     ['PRIV55', 'role.private'],
   ];
   return h('details', { class: 'login-demo' },

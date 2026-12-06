@@ -1,4 +1,4 @@
-// Tab „Schüler“: alle Schüler der Skischule suchen, neu anlegen (mit Chip und Eltern-Code),
+// Tab „Schüler“: alle Schüler der Skischule suchen, neu anlegen (mit Chip und Eltern-Telefon für den Notfall),
 // Gruppe wechseln und Chip tauschen.
 
 import { h, replace } from '../../js/utils/dom.js';
@@ -6,7 +6,6 @@ import { t } from '../../js/core/i18n.js';
 import { api } from '../../js/services/api.js';
 import { icon } from '../../js/components/icons.js';
 import { toast } from '../../js/components/toast.js';
-import { infoModal } from '../../js/components/modal.js';
 import { chooseModal, formModal } from '../../js/components/choice.js';
 
 export function mountStudents(el, ctx) {
@@ -140,21 +139,7 @@ export function mountStudents(el, ctx) {
       },
     });
     if (!data || !created) return;
-    showCode(created);
-  }
-
-  /** Eltern-Code einmal groß zeigen – den schreibt das Büro auf den Beleg oder schickt ihn per SMS */
-  function showCode(s) {
-    infoModal({
-      label: t('office.code.title'),
-      closeLabel: t('close'),
-      body: h('div', { class: 'os-code' },
-        h('span', { class: 'os-code-icon' }, icon('check')),
-        h('h2', { class: 'title' }, t('office.code.title')),
-        h('p', { class: 'muted' }, t('office.code.text', { name: s.name })),
-        h('p', { class: 'os-code-box num' }, s.parentCode),
-        h('small', { class: 'muted' }, t('office.code.hint', { name: s.name }))),
-    });
+    toast(t('office.new.done', { name: created.name, group: ctx.school.groups[data.group].name }), { icon: 'check', ms: 5000 });
   }
 
   const run = () => live.forEach((fn) => fn());

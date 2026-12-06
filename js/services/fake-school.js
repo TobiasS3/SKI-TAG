@@ -20,7 +20,7 @@ async function ready() {
   if (!state) state = load(key(), null);
   if (!state) {
     const schools = await fetch('data/fake/school.json').then((r) => r.json());
-    state = { schools, messages: {}, codes: {} };
+    state = { schools, messages: {} };
     persist(false);
   }
   return state;
@@ -81,7 +81,7 @@ export async function moveStudent(sid, toGroup) {
 
 /**
  * Neuer Schüler (Büro). data: { name, age, level, note, parent: { name, phone }, group, chip }
- * → { ok, student } mit student.parentCode (6 Zeichen, für die Eltern-Ansicht)
+ * → { ok, student }
  */
 export async function addStudent(schoolId, data) {
   await ready();
@@ -102,11 +102,9 @@ export async function addStudent(schoolId, data) {
     note: data.note || undefined,
   };
   group.kids = [...(group.kids || []), student];
-  const code = parentCode(student);
-  state.codes[code] = { role: 'parent', school: schoolId, student: student.student, name: student.name };
   if (data.chip) setStock(school, data.chip, { status: 'assigned', station: null });
   persist();
-  return { ok: true, student: { ...student, parentCode: code } };
+  return { ok: true, student };
 }
 
 /** Chip tauschen oder abnehmen (chip = null). Alter Chip geht in die Ladestation. */
@@ -121,32 +119,6 @@ export async function setStudentChip(sid, chip) {
   if (chip) setStock(found.school, chip, { status: 'assigned', station: null });
   persist();
   return { ok: true };
-}
-
-/** Eltern-Code für einen Schüler (Test: aus Name + Nummer, echt vergibt ihn der Server). */
-function parentCode(student) {
-  const base = `${student.name.replace(/[^a-z]/gi, '').toUpperCase()}XXX`.slice(0, 3);
-  return `${base}${student.student.slice(-3)}`;
-}
-
-/** Login mit einem Eltern-Code, den das Büro heute vergeben hat */
-export async function codeLogin(code) {
-  const c = (await ready()).codes[code];
-  return c ? { ...c } : null;
-}
-
-export async function getStudent(sid) {
-  await ready();
-  const found = findStudent(sid);
-  if (!found) return null;
-  const { school, schoolId, groupId, group, kid } = found;
-  return {
-    ...copy(kid),
-    school: { id: schoolId, name: school.name, phone: school.phone, office: school.office, type: school.type },
-    groupId,
-    group: { name: group.name, level: group.level, radius: group.radius, teacher: group.teacher, teacherChip: group.teacherChip, phone: group.phone, color: group.color, pickup: group.pickup, plan: group.plan || [] },
-    messages: state.messages[groupId] || [],
-  };
 }
 
 const allStudents = (school) => Object.values(school.groups).flatMap((g) => g.kids || []);

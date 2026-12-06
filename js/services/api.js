@@ -108,6 +108,8 @@ async function serverLogin(code, name) {
     if (res.status === 403) return 'name';
     if (!res.ok) return null;
     const user = await res.json();
+    // Schüler und Eltern haben keinen App-Zugang (Entscheidung 6.12.2026) – solche Codes gelten hier als unbekannt
+    if (user.role === 'parent') return null;
     return { ...user, role: VIEW_OF_ROLE[user.role] || user.role };
   } catch {
     return null; // Server nicht erreichbar
@@ -122,8 +124,7 @@ export const api = {
     if (config.hybrid) config.fakeData = true; // jede Anmeldung fängt bei den Test-Codes an
     if (config.fakeData) {
       const codes = await getJSON('data/fake/codes.json');
-      // Eltern-Codes, die das Büro heute vergeben hat, kommen aus dem Fake-Skischul-Speicher
-      const user = codes.find((c) => c.code === code) || (await (await fakeSchool()).codeLogin(code));
+      const user = codes.find((c) => c.code === code);
       // Test-Codes nehmen jeden Namen – so heißt man beim Testen, wie man will (z. B. „Noah B“).
       // Der echte Server prüft den Namen gegen den Mietbeleg.
       if (user) return { ...user, name: cleanName(name) };
@@ -387,8 +388,8 @@ export const api = {
     if (config.fakeData) return stopLater(fakeOps().then(({ watchAlarms }) => watchAlarms(cb, options)));
     const s = load('session');
     if (s?.role === 'staff') return stream(`/alarms/stream`, cb);
-    // Skischule und Eltern sehen nur die Einsätze ihrer Schüler – die stehen bei der Schule bzw. beim Kind
-    const path = s?.role === 'parent' ? `/students/${s.student}` : `/schools/${s?.school}`;
+    // Skischule sieht nur die Einsätze ihrer Schüler – die stehen bei der Schule
+    const path = `/schools/${s?.school}`;
     const poll = async () => {
       const d = await getJSON(`${config.serverUrl}${path}`).catch(() => null);
       if (d) cb({ alarms: d.alarms || [] });
@@ -464,7 +465,6 @@ export const api = {
     if (config.fakeData) {
       return on('school:changed', async () => cb(await (await fakeSchool()).getSchool(id)));
     }
-    if (load('session')?.role === 'parent') return () => {}; // Eltern: alles kommt mit watchStudent
     const timer = setInterval(async () => cb(await api.getSchool(id).catch(() => null)), 15000);
     return () => clearInterval(timer);
   },
@@ -502,7 +502,7 @@ export const api = {
     }));
   },
 
-  /** Neuer Schüler → { ok, student: { …, parentCode } } */
+  /** Neuer Schüler → { ok, student } */
   async addStudent(schoolId, data) {
     if (config.fakeData) return (await fakeSchool()).addStudent(schoolId, data);
     const res = await send('POST', `/schools/${schoolId}/students`, data);
@@ -519,36 +519,6 @@ export const api = {
   async setStudentChip(sid, chip) {
     if (config.fakeData) return (await fakeSchool()).setStudentChip(sid, chip);
     return send('PUT', `/students/${sid}/chip`, { chip });
-  },
-
-  // --- Eltern & Schüler --------------------------------------------------------------------
-
-  /** Eigenes Kind: { student, chip, name, …, school, groupId, group: { teacher, pickup, plan … }, messages } */
-  async getStudent(sid) {
-    if (config.fakeData) return (await fakeSchool()).getStudent(sid);
-    const d = await getJSON(`${config.serverUrl}/students/${sid}`).catch(() => null);
-    if (!d?.group) return null;
-    return {
-      ...d,
-      groupId: d.group.id,
-      group: { ...d.group, pickup: d.group.pickup || { time: config.resort.liftsClose, place: '' }, teacher: d.teacher?.name, phone: d.teacher?.phone, teacherChip: d.teacher?.chip, radius: d.group.radius || 150 },
-    };
-  },
-
-  /**
-   * Kind live: cb({ kid: { lat, lng, … } | null, teacher, groupId, messages })
-   * Fake: Position aus dem Fake-Skikurs. Echt: der Server schickt alle 2 s das Kind mit Gruppe und Nachrichten.
-   */
-  watchStudent(schoolId, sid, cb) {
-    if (config.fakeData) {
-      return stopLater(Promise.all([fakeOps(), fakeSchool()]).then(async ([ops, fs]) => ops.watchStudent(await fs.getSchool(schoolId), sid, cb)));
-    }
-    return stream(`/students/${sid}/stream`, (d) => cb({
-      kid: d.position?.lat != null ? { ...d.position, student: sid } : null,
-      teacher: d.teacherPosition?.lat != null ? d.teacherPosition : null,
-      groupId: d.group?.id ?? null,
-      messages: d.messages,
-    }));
   },
 
   // --- Privatlehrer: Ausleihe ---------------------------------------------------------------

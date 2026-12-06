@@ -271,17 +271,6 @@ export function watchSchoolLive(school, cb) {
   return runCourses(school, cb);
 }
 
-/** Ein Schüler live (Eltern): cb({ kid, teacher, groupId }) – sucht ihn jede Sekunde in allen Gruppen */
-export function watchStudent(school, sid, cb) {
-  return runCourses(school, (all) => {
-    for (const [groupId, g] of Object.entries(all)) {
-      const kid = g.kids.find((k) => k.student === sid);
-      if (kid) return cb({ kid, teacher: g.teacher, groupId });
-    }
-    cb({ kid: null, teacher: null, groupId: null });
-  });
-}
-
 function runCourses(school, cb) {
   const started = Date.now();
   const groups = {}; // id → { history, teacher, lag }
