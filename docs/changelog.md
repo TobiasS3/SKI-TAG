@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-06 – Kein App-Zugang für Skischul-Schüler und Eltern
+
+- Eltern-Ansicht (`views/parent/`) und Test-Code `ELT211` entfernt. Nur Büro, Lehrer, Privatlehrer und Bergbahn sehen Skischul-Chips
+- Büro: „Neuer Schüler“ gibt keinen Eltern-Code mehr aus, das Eltern-Telefon bleibt (für den Lehrer im Notfall)
+- Meldet sich jemand mit einem Eltern-Code vom Server an, gilt der Code als unbekannt
+
 ## 2026-12-04 – Skischulen: Büro, Eltern, Privatlehrer, Gruppenwechsel
 
 Zwei Arten von Skischulen: **normale Skischulen** (z. B. Element3) haben eigene Chips und Ladestationen und behalten sie,

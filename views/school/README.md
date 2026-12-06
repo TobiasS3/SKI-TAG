@@ -22,4 +22,4 @@ am Chip), erst danach die Bergbahn um eine **Suche** bitten. Kein Notruf aus Ver
 - **Privatlehrer** (Code `PRIV55` Max, Rolle `private`): einzelner Lehrer, leiht die Chips am Automaten und
   **muss sie zurückgeben**. Statt „Skischule“ gibt es den Tab „Ausleihe“.
 
-Zum Testen des Gruppenwechsels zwei Tabs öffnen: Büro (`BURO42`) und Lehrer (`SKUL38`) – oder Lehrer und Eltern (`ELT211`).
+Zum Testen des Gruppenwechsels zwei Tabs öffnen: Büro (`BURO42`) und Lehrer (`SKUL38`).

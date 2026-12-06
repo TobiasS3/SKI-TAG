@@ -9,9 +9,8 @@ Nur `js/services/api.js` weiß, woher sie kommen.
 { "code": "K7M2X9", "role": "guest", "chip": "CHIP-0042", "name": "Tobias", "group": "FAM-STROBL" }
 ```
 
-- `role`: `guest` | `staff` | `school` (Skilehrer) | `office` (Skischul-Büro) | `parent` (Eltern & Schüler) | `private` (Privatlehrer) – bestimmt die Ansicht
-- Bergbahn: `staff` = eigene Mitarbeiter-ID (`"ST-01"`), Skischule: `school` + `group` (`"SKS-KITZ"`, `"BLAU"`),
-  Eltern: `school` + `student` (`"S-0211"`)
+- `role`: `guest` | `staff` | `school` (Skilehrer) | `office` (Skischul-Büro) | `private` (Privatlehrer) – bestimmt die Ansicht
+- Bergbahn: `staff` = eigene Mitarbeiter-ID (`"ST-01"`), Skischule: `school` + `group` (`"SKS-KITZ"`, `"BLAU"`)
 - Der echte Server sagt `teacher` statt `school` und schickt ein `token` mit – `api.js` übersetzt das
   und schickt das Token danach bei jeder Anfrage mit (`Authorization: Bearer …`)
 - Codes: 6 Zeichen, Großbuchstaben + Zahlen. Zugang gilt bis Mitternacht.
@@ -158,4 +157,4 @@ Zwei Arten (`type`):
 Server-Endpunkte dafür (mit dem Server abgestimmt, Fake in `js/services/fake-school.js`):
 `GET /schools/:id`, `GET /schools/:id/chips`, `GET /schools/:id/stations`, `GET /schools/:id/stream`,
 `POST /schools/:id/students`, `POST /students/:sid/move`, `PUT /students/:sid/chip`,
-`GET /students/:sid`, `GET /students/:sid/stream`, `GET /loans?teacher=`, `POST /loans/:id/students`, `POST /loans/:id/return`.
+`GET /loans?teacher=`, `POST /loans/:id/students`, `POST /loans/:id/return`.
