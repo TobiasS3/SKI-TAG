@@ -35,6 +35,8 @@ export function SitzungProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const anmelden = useCallback(async (s: Sitzung) => {
+    // Neue Anmeldung: Gast wählt wieder die Ansicht und sieht den Chip verbinden (wie im Browser)
+    globalThis.localStorage?.removeItem('skitag.gastFertig');
     setSitzung(s);
     setS(s);
     await SecureStore.setItemAsync(KEY, JSON.stringify(s)).catch(() => {});

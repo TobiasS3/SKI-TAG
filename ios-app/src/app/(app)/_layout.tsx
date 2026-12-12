@@ -3,10 +3,14 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 
 import { useAngemeldet } from '@/data/sitzung';
+import { MODUS_TABS, useGast } from '@/gast/gast';
+import { t } from '@/gast/kern';
 import { farbe } from '@/theme';
 
 export default function Tabs() {
   const s = useAngemeldet();
+  const gast = useGast();
+  const gastTabs = gast.aktiv ? MODUS_TABS[gast.modus] : [];
   const skischule = s.role === 'teacher' || s.role === 'private';
   const leute =
     s.role === 'staff' ? 'Einsätze' : s.role === 'office' ? 'Gruppen' : s.role === 'guest' ? 'Gruppe' : 'Kinder';
@@ -18,7 +22,11 @@ export default function Tabs() {
         <NativeTabs.Trigger.Icon sf={{ default: 'map', selected: 'map.fill' }} />
         <NativeTabs.Trigger.Label>Karte</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="leute">
+      <NativeTabs.Trigger name="tag" hidden={!gastTabs.includes('day')}>
+        <NativeTabs.Trigger.Icon sf={{ default: 'chart.line.uptrend.xyaxis', selected: 'chart.line.uptrend.xyaxis' }} />
+        <NativeTabs.Trigger.Label>{gast.aktiv ? t('tab.day') : 'Mein Tag'}</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="leute" hidden={gast.aktiv && !gastTabs.includes('group')}>
         <NativeTabs.Trigger.Icon sf={{ default: leuteSymbol, selected: `${leuteSymbol}.fill` as never }} />
         <NativeTabs.Trigger.Label>{leute}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>

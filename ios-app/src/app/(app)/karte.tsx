@@ -11,6 +11,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { config } from '@/config';
 import { aufFokus } from '@/data/fokus';
 import { useLive } from '@/data/live';
+import { useAngemeldet } from '@/data/sitzung';
+import { KarteGast } from '@/gast/karte-gast';
 import { usePunkte, type KartenPunkt } from '@/data/punkte';
 import { Druck, Puls, Punkt } from '@/ui/bausteine';
 import { Glas } from '@/ui/glas';
@@ -18,6 +20,11 @@ import { Pisten } from '@/ui/pisten';
 import { farbe, schrift } from '@/theme';
 
 export default function Karte() {
+  const s = useAngemeldet();
+  return s.role === 'guest' ? <KarteGast /> : <KarteTeam />;
+}
+
+function KarteTeam() {
   const insets = useSafeAreaInsets();
   const karte = useRef<MapView>(null);
   const { punkte, titel, status, warnung } = usePunkte();
