@@ -93,7 +93,9 @@ export default function Login() {
             <Text style={styles.unter}>Notruf und Ortung am Berg. Melden Sie sich mit Vorname und Code an, wie auf dem Mietbeleg.</Text>
           </Animated.View>
 
-          <Animated.View entering={FadeInDown.delay(120).springify().damping(18)} style={[styles.blatt, wackelStil]}>
+          {/* Einblenden außen, Wackeln innen: sonst überschreibt die Einblende-Animation das transform vom Wackeln */}
+          <Animated.View entering={FadeInDown.delay(120).springify().damping(18)}>
+          <Animated.View style={[styles.blatt, wackelStil]}>
             <Text style={styles.label}>Vorname</Text>
             <TextInput
               value={name}
@@ -127,6 +129,7 @@ export default function Login() {
               </Animated.Text>
             ) : null}
             <Knopf titel="Anmelden" onPress={los} laedt={laedt} style={{ marginTop: 18 }} />
+          </Animated.View>
           </Animated.View>
 
           <Animated.View entering={FadeInDown.delay(260).springify().damping(18)} style={{ marginTop: 22 }}>
