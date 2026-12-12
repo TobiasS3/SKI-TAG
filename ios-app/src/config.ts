@@ -2,7 +2,7 @@
 
 export const config = {
   /** Server am NAS (dieselbe Adresse wie in js/config.js der Browser-App) */
-  serverUrl: 'https://lukasnas.tailde7e0d.ts.net:8443',
+  serverUrl: 'https://skitag.tailde7e0d.ts.net:8443',
 
   /** Skigebiet für die Karte */
   resort: {
