@@ -13,6 +13,7 @@ import { meter, region } from '@/data/geo';
 import { useRoute } from '@/data/routen';
 import type { Ergebnis, Route } from '@/data/types';
 import { Druck, Knopf, Leer, Puls, Punkt, Ueberschrift } from '@/ui/bausteine';
+import { Pisten } from '@/ui/pisten';
 import { farbe, feder, rund, schrift } from '@/theme';
 
 const MEDAILLE = ['#e7b416', '#a8b3c4', '#c8793c'];
@@ -151,6 +152,7 @@ function RoutenKarte({ linie, aufnahme, spur, spurFarbe }: { linie: [number, num
         showsCompass={false}
         userInterfaceStyle="light"
       >
+        <Pisten />
         {koords.length > 1 ? (
           <>
             <Polyline coordinates={koords} strokeColor="#ffffff" strokeWidth={9} lineCap="round" lineJoin="round" />

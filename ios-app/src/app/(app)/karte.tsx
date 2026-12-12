@@ -14,6 +14,7 @@ import { useLive } from '@/data/live';
 import { usePunkte, type KartenPunkt } from '@/data/punkte';
 import { Druck, Puls, Punkt } from '@/ui/bausteine';
 import { Glas } from '@/ui/glas';
+import { Pisten } from '@/ui/pisten';
 import { farbe, schrift } from '@/theme';
 
 export default function Karte() {
@@ -64,9 +65,10 @@ export default function Karte() {
         showsCompass={false}
         showsScale={false}
         pitchEnabled
-        mapType="standard"
+        mapType="mutedStandard"
         userInterfaceStyle="light"
       >
+        <Pisten />
         {punkte.map((p) => (
           <Marker
             key={p.chip}

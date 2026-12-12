@@ -38,7 +38,7 @@ Jeder andere Code geht an den Server am NAS (`src/config.ts`), zum Beispiel ein 
 ## Was drin ist
 
 - Login mit Schneefall im Hintergrund, Wackeln und Vibration bei falschem Code.
-- Karte (Apple-Karte) mit allen Chips der Gruppe. Kinder, die weiter weg sind als der Radius der Gruppe, pulsieren orange.
+- Karte mit allen Chips der Gruppe, auf der Winterkarte der Browser-App (vorgemalte Kacheln von Tobis GitHub Pages, Pisten und Lifte aus `data/skimap/kitzski.json`, gebaut mit `tools/pisten.py`). Kinder, die weiter weg sind als der Radius der Gruppe, pulsieren orange.
 - Kinder-Liste mit Abstand zum Lehrer und Akku, „Ganze Gruppe anpiepsen“.
 - Blatt pro Kind (natives iOS-Sheet): Anpiepsen, auf der Karte zeigen, Eltern anrufen, Gruppe wechseln, Bergbahn um Suche bitten (gedrückt halten, kein Notruf).
 - Route nachfahren: aufnehmen, beenden, Kinder fahren nach, Rangliste sortiert sich live um.
