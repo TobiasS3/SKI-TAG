@@ -20,14 +20,14 @@ const lifte = daten.lifte.map(([name, p]) => ({ name, k: koords(p) }));
 function PistenSchicht() {
   return (
     <>
-      <UrlTile
-        urlTemplate={KACHELN}
-        minimumZ={11}
-        maximumZ={19}
-        maximumNativeZ={15}
-        tileCacheMaxAge={60 * 60 * 24 * 30}
-        zIndex={-1}
-      />
+      {/* Bis Zoom 15 die Kacheln scharf, wie sie sind (512 px auf 256 pt, also für Retina gemacht) */}
+      <UrlTile urlTemplate={KACHELN} minimumZ={11} maximumZ={15} zIndex={-2} />
+      {/*
+        Näher ran gibt es keine Kacheln mehr. Diese zweite Schicht rechnet mit 512 pt je Kachel und vergrößert
+        die Kacheln von Zoom 15. So bleibt die Winterkarte beim Reinzoomen da, nur etwas weicher.
+        (Mit 256 pt rechnet react-native-maps den Ausschnitt einer 512-px-Kachel falsch, darum zwei Schichten.)
+      */}
+      <UrlTile urlTemplate={KACHELN} tileSize={512} minimumZ={15} maximumZ={19} maximumNativeZ={15} zIndex={-1} />
       {/* Erst alle weißen Ränder, dann die Farben, sonst schneidet ein Rand die Nachbarpiste ab */}
       {pisten.map((p, i) => (
         <Polyline key={`r${i}`} coordinates={p.k} strokeColor="rgba(255,255,255,0.9)" strokeWidth={6} lineCap="round" lineJoin="round" zIndex={1} />

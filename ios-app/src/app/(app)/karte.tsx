@@ -67,6 +67,8 @@ export default function Karte() {
         pitchEnabled
         mapType="mutedStandard"
         userInterfaceStyle="light"
+        minZoomLevel={10}
+        maxZoomLevel={18}
       >
         <Pisten />
         {punkte.map((p) => (
