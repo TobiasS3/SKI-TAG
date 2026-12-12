@@ -12,6 +12,7 @@ import { LiveProvider } from '@/data/live';
 import { GastProvider, useGast } from '@/gast/gast';
 import { RouteProvider } from '@/gast/route';
 import { SchuleProvider } from '@/schule/schule';
+import { BueroProvider } from '@/buero/buero';
 import { SitzungProvider, useSitzung } from '@/data/sitzung';
 import { farbe } from '@/theme';
 
@@ -26,7 +27,9 @@ export default function Wurzel() {
         <LiveProvider>
           <GastProvider>
             <RouteProvider>
-              <SchuleProvider>{schriften ? <Navigation /> : null}</SchuleProvider>
+              <SchuleProvider>
+                <BueroProvider>{schriften ? <Navigation /> : null}</BueroProvider>
+              </SchuleProvider>
             </RouteProvider>
           </GastProvider>
         </LiveProvider>
@@ -61,6 +64,7 @@ function Navigation() {
           <Stack.Screen name="mein-tag" options={blatt([0.85, 1])} />
           <Stack.Screen name="ort" options={blatt([0.62, 1])} />
           <Stack.Screen name="suche" options={blatt([1])} />
+          <Stack.Screen name="neuer-schueler" options={blatt([1])} />
           <Stack.Screen
             name="person/[chip]"
             options={{

@@ -13,7 +13,7 @@ export default function Tabs() {
   const gastTabs = gast.aktiv ? MODUS_TABS[gast.modus] : [];
   const skischule = s.role === 'teacher' || s.role === 'private';
   const leute =
-    s.role === 'staff' ? 'Einsätze' : s.role === 'office' ? 'Gruppen' : s.role === 'guest' ? t('tab.group') : t('school.tab.kids');
+    s.role === 'staff' ? 'Einsätze' : s.role === 'office' ? t('office.tab.groups') : s.role === 'guest' ? t('tab.group') : t('school.tab.kids');
   const leuteSymbol = s.role === 'staff' ? 'bell.badge' : s.role === 'office' ? 'square.grid.2x2' : 'person.2';
 
   return (
@@ -29,6 +29,14 @@ export default function Tabs() {
       <NativeTabs.Trigger name="leute" hidden={gast.aktiv && !gastTabs.includes('group')}>
         <NativeTabs.Trigger.Icon sf={{ default: leuteSymbol, selected: `${leuteSymbol}.fill` as never }} />
         <NativeTabs.Trigger.Label>{leute}</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="schueler" hidden={s.role !== 'office'}>
+        <NativeTabs.Trigger.Icon sf={{ default: 'person.text.rectangle', selected: 'person.text.rectangle.fill' }} />
+        <NativeTabs.Trigger.Label>{t('office.tab.students')}</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="chips" hidden={s.role !== 'office'}>
+        <NativeTabs.Trigger.Icon sf={{ default: 'battery.75', selected: 'battery.100' }} />
+        <NativeTabs.Trigger.Label>{t('office.tab.chips')}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="kurs" hidden={!skischule}>
         <NativeTabs.Trigger.Icon sf={{ default: 'clock', selected: 'clock.fill' }} />

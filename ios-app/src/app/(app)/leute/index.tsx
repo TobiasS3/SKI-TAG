@@ -15,54 +15,23 @@ import type { Einsatz } from '@/data/types';
 import { Akku, Druck, Karte, Knopf, Leer, Punkt, Ueberschrift } from '@/ui/bausteine';
 import { GruppeGast } from '@/gast/gruppe';
 import { KinderSchule } from '@/schule/kinder';
+import { GruppenBuero } from '@/buero/gruppen';
 import { t } from '@/gast/kern';
 import { farbe, rund, schrift } from '@/theme';
 
 export default function Leute() {
   const s = useAngemeldet();
-  const titel = s.role === 'staff' ? 'Einsätze' : s.role === 'office' ? 'Gruppen' : s.role === 'guest' ? t('tab.group') : t('school.tab.kids');
+  const titel = s.role === 'staff' ? 'Einsätze' : s.role === 'office' ? t('office.tab.groups') : s.role === 'guest' ? t('tab.group') : t('school.tab.kids');
   return (
     <>
       <Stack.Screen options={{ title: titel }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: 16, paddingBottom: 120 }}>
         {s.role === 'teacher' || s.role === 'private' ? <KinderSchule /> : null}
-        {s.role === 'office' ? <Gruppen /> : null}
+        {s.role === 'office' ? <GruppenBuero /> : null}
         {s.role === 'guest' ? <GruppeGast /> : null}
         {s.role === 'staff' ? <Einsaetze /> : null}
       </ScrollView>
     </>
-  );
-}
-
-function Gruppen() {
-  const { schule, kurse } = useLive();
-  const { punkte } = usePunkte();
-  if (!schule) return <Leer symbol="hourglass" titel="Lade Skischule …" />;
-  return (
-    <View style={{ gap: 12 }}>
-      {Object.values(schule.groups).map((g, i) => {
-        const weit = punkte.filter((p) => p.gid === g.id && p.zuWeit).length;
-        const live = !!kurse[g.id]?.teacher;
-        return (
-          <Animated.View key={g.id} entering={FadeInDown.delay(i * 50).springify().damping(20)}>
-            <Link href={{ pathname: '/leute/gruppe/[gid]', params: { gid: g.id } }} asChild>
-              <Druck tief={0.98} haptik="auswahl" style={styles.gruppenKarte}>
-                <View style={[styles.streifen, { backgroundColor: g.color || farbe.blau }]} />
-                <View style={{ flex: 1, gap: 3 }}>
-                  <Text style={styles.gruppe}>{g.name}</Text>
-                  <Text style={styles.klein}>
-                    {g.teacher} · {g.kids.length} Kinder{g.pickup?.time ? ` · Abholung ${g.pickup.time}` : ''}
-                  </Text>
-                  {weit ? <Text style={[styles.klein, { color: farbe.orange, fontWeight: '600' }]}>{weit} abseits</Text> : null}
-                </View>
-                {live ? <View style={styles.live}><Text style={styles.liveText}>live</Text></View> : null}
-                <SymbolView name="chevron.right" size={14} tintColor={farbe.text3} />
-              </Druck>
-            </Link>
-          </Animated.View>
-        );
-      })}
-    </View>
   );
 }
 
