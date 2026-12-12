@@ -11,11 +11,13 @@ Stand 12.12.2026: Expo SDK 58, Expo Router, getestet mit TypeScript und einem iO
 
    ```
    npm install
-   npx expo start --tunnel
+   npx expo start
    ```
 
-   `--tunnel` geht auch, wenn PC und iPhone nicht im selben WLAN sind. Im selben WLAN reicht `npx expo start`.
+   PC und iPhone müssen dafür im selben WLAN sein. Fragt die Windows-Firewall beim ersten Start, „Zulassen“ wählen (privates Netzwerk).
 3. Den QR-Code im Terminal mit der iPhone-Kamera scannen. Die App öffnet sich in Expo Go.
+
+Sind PC und iPhone in verschiedenen Netzen, geht es über einen Tunnel. Der braucht ein kostenloses Expo-Konto: einmal `npx expo login`, danach `npx expo start --tunnel`.
 
 Änderungen am Code landen beim Speichern sofort am Handy. Ein Mac ist dafür nicht nötig.
 
