@@ -6,6 +6,8 @@ import { t } from '../../js/core/i18n.js';
 import { distance as geoDistance } from '../../js/map/geo.js';
 import { distance } from '../../js/utils/format.js';
 import { icon } from '../../js/components/icons.js';
+import { api } from '../../js/services/api.js';
+import { number } from '../../js/utils/format.js';
 
 export function mountGroups(el, ctx) {
   let live = [];
@@ -70,7 +72,29 @@ export function mountGroups(el, ctx) {
           h('span', { class: 'kid-avatar' }, kid.name[0]),
           h('span', { class: 'kid-text' }, h('strong', {}, kid.name, kid.age ? h('span', { class: 'kid-age' }, t('school.age', { n: kid.age })) : null, kid.note ? icon('alert') : null), status),
           h('button', { class: 'ops-tool', onclick: () => ctx.move(kid) }, icon('users'), t('office.move')));
-      }));
+      }),
+      routeBox(id));
+  }
+
+  /** Route nachfahren: letzte Route der Gruppe mit Rangliste (nur ansehen, starten tut der Lehrer) */
+  function routeBox(id) {
+    const box = h('div', { class: 'og-route' });
+    api.listRoutes(id).then((routes) => {
+      const r = routes.find((x) => x.runs?.length) || routes[0];
+      const run = r?.runs?.[r.runs.length - 1];
+      const head = h('p', { class: 'og-route-head' }, icon('route'), h('strong', {}, t('office.route.title')),
+        r ? h('small', {}, `· ${r.name}${run?.open ? ` · ${t('route.rank.live')}` : ''}`) : null);
+      if (!run) return box.replaceChildren(head, h('p', { class: 'ops-foot' }, r ? t('route.history.none') : t('office.route.none')));
+      box.replaceChildren(head, h('ol', { class: 'route-rank' }, run.results.map((x) => h('li', { class: `rank-row is-${x.state}`, style: { '--c': x.color || '#2f6dff' } },
+        h('span', { class: 'rank-btn' },
+          h('span', { class: `rank-place num${x.place && x.place <= 3 ? ` is-${x.place}` : ''}` }, x.place ? String(x.place) : ''),
+          h('span', { class: 'kid-avatar' }, x.name[0]),
+          h('span', { class: 'kid-text' }, h('strong', {}, x.name),
+            h('small', {}, x.state === 'finished' ? t('route.rank.sub', { corridor: x.corridor, time: `${Math.floor(x.seconds / 60)}:${String(x.seconds % 60).padStart(2, '0')}` })
+              : x.state === 'riding' ? t('route.rank.riding', { p: Math.round(x.progress * 100) }) : t('route.rank.waiting'))),
+          x.state === 'finished' ? h('span', { class: 'rank-value num' }, `${number(x.deviation, 1)} m`) : h('span', { class: 'rank-wait' }, '–'))))));
+    }).catch(() => box.remove());
+    return box;
   }
 
   const run = () => live.forEach((fn) => fn());

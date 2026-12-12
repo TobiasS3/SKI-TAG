@@ -26,6 +26,7 @@ const fakeSims = new Map(); // chipId → laufender Fake-Chip
 const fakeLast = new Map(); // chipId → letzte Position (für Fake-Kinder, die jemandem hinterherfahren)
 const fakeOps = () => import('./fake-ops.js'); // Fake-Server für Bergbahn und Skischule
 const fakeSchool = () => import('./fake-school.js'); // Fake-Server für Gruppen, Schüler, Chip-Bestand, Ausleihe
+const fakeRoutes = () => import('./fake-routes.js'); // Fake-Server für „Route nachfahren“
 
 /** An den Server schicken (JSON rein, JSON raus). Fehler kommen als { ok: false, error: 'Text' } zurück. */
 async function send(method, path, body) {
@@ -552,6 +553,49 @@ export const api = {
       if (data.teacher?.lat == null) return; // Lehrer-Chip noch ohne Empfang
       cb({ ...data, kids: located(data.kids || data.students), others: data.others || {} });
     });
+  },
+
+  // --- Route nachfahren (Lehrer fährt vor, Kinder fahren nach, Rangliste nach Genauigkeit) --------------
+  // Route: { id, group, name, status: 'recording' | 'ready', startAt, length, drop, seconds, line: [[lat, lng, alt]],
+  //   sofar?, runs: [{ id, startAt, endAt, open, results: [{ name, color, state, place, deviation, corridor, … }] }] }
+
+  /** Routen einer Gruppe, neueste zuerst (ohne Linie) */
+  async listRoutes(groupId) {
+    if (config.fakeData) return (await fakeRoutes()).listRoutes(groupId);
+    return getJSON(`${config.serverUrl}/schools/groups/${groupId}/routes`);
+  },
+
+  /** Aufnahme starten (Chip des Lehrers) → { ok, ...Route } */
+  async startRoute(schoolId, groupId, name) {
+    if (config.fakeData) return (await fakeRoutes()).startRoute(schoolId, groupId, name);
+    return send('POST', `/schools/groups/${groupId}/routes`, { name });
+  },
+
+  /** Eine Route mit Linie und Rangliste(n) → Route oder null */
+  async getRoute(id) {
+    if (config.fakeData) return (await fakeRoutes()).getRoute(id);
+    return getJSON(`${config.serverUrl}/routes/${id}`).catch(() => null);
+  },
+
+  /** Aufnahme beenden → { ok, ...Route } oder { ok: false, error } (z. B. zu kurz) */
+  async stopRoute(id) {
+    if (config.fakeData) return (await fakeRoutes()).stopRoute(id);
+    return send('POST', `/routes/${id}/stop`, {});
+  },
+
+  /** Nachfahren starten / beenden → { ok, ...Route } */
+  async startRun(id) {
+    if (config.fakeData) return (await fakeRoutes()).startRun(id);
+    return send('POST', `/routes/${id}/runs`, {});
+  },
+  async stopRun(id, runId) {
+    if (config.fakeData) return (await fakeRoutes()).stopRun(id, runId);
+    return send('POST', `/routes/${id}/runs/${runId}/stop`, {});
+  },
+
+  async deleteRoute(id) {
+    if (config.fakeData) return (await fakeRoutes()).deleteRoute(id);
+    return send('DELETE', `/routes/${id}`);
   },
 
   /** Nachricht an alle Eltern der Gruppe (SMS/Push) */
