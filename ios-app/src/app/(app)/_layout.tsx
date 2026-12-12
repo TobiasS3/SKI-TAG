@@ -13,7 +13,7 @@ export default function Tabs() {
   const gastTabs = gast.aktiv ? MODUS_TABS[gast.modus] : [];
   const skischule = s.role === 'teacher' || s.role === 'private';
   const leute =
-    s.role === 'staff' ? 'Einsätze' : s.role === 'office' ? 'Gruppen' : s.role === 'guest' ? 'Gruppe' : 'Kinder';
+    s.role === 'staff' ? 'Einsätze' : s.role === 'office' ? 'Gruppen' : s.role === 'guest' ? t('tab.group') : t('school.tab.kids');
   const leuteSymbol = s.role === 'staff' ? 'bell.badge' : s.role === 'office' ? 'square.grid.2x2' : 'person.2';
 
   return (
@@ -30,11 +30,19 @@ export default function Tabs() {
         <NativeTabs.Trigger.Icon sf={{ default: leuteSymbol, selected: `${leuteSymbol}.fill` as never }} />
         <NativeTabs.Trigger.Label>{leute}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="kurs" hidden={!skischule}>
+        <NativeTabs.Trigger.Icon sf={{ default: 'clock', selected: 'clock.fill' }} />
+        <NativeTabs.Trigger.Label>{t('school.tab.course')}</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="route" hidden={!skischule && !gast.aktiv}>
         <NativeTabs.Trigger.Icon sf={{ default: 'point.topleft.down.to.point.bottomright.curvepath', selected: 'point.topleft.down.to.point.bottomright.curvepath.fill' }} />
         <NativeTabs.Trigger.Label>{gast.aktiv ? t('tab.route') : 'Route'}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="konto">
+      <NativeTabs.Trigger name="schule" hidden={!skischule}>
+        <NativeTabs.Trigger.Icon sf={s.role === 'private' ? { default: 'battery.75', selected: 'battery.100' } : { default: 'graduationcap', selected: 'graduationcap.fill' }} />
+        <NativeTabs.Trigger.Label>{t(s.role === 'private' ? 'school.tab.loan' : 'school.tab.school')}</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="konto" hidden={skischule}>
         <NativeTabs.Trigger.Icon sf={{ default: 'person.crop.circle', selected: 'person.crop.circle.fill' }} />
         <NativeTabs.Trigger.Label>Konto</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>

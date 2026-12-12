@@ -6,7 +6,7 @@ import { t as kernT, getLang as kernGetLang, setLang as kernSetLang } from '../k
 import { load as kernLoad, save as kernSave, remove as kernRemove } from '../kern/core/storage.js';
 import { on as kernOn } from '../kern/core/events.js';
 import { api as kernApi } from '../kern/services/api.js';
-import { loadSkimap as kernLoadSkimap } from '../kern/services/slopes.js';
+import { loadSkimap as kernLoadSkimap, chipPlace as kernChipPlace } from '../kern/services/slopes.js';
 import { liftState as kernLiftState, isRunning as kernIsRunning, liftList as kernLiftList, pisteState as kernPisteState, pisteList as kernPisteList } from '../kern/services/lift-status.js';
 import { now as kernNow, todayAt as kernTodayAt, isoDay as kernIsoDay, clock as kernClock } from '../kern/utils/time.js';
 import { number as kernNumber, duration as kernDuration, distance as kernDistance, temp as kernTemp } from '../kern/utils/format.js';
@@ -104,3 +104,6 @@ export const VERGLEICHE = kernLandmarks as [string, number][];
 export const gruppenAbfahrten = kernGroupRuns as (day: Tag) => number;
 export const FAMILIEN_ZIEL = kernFamilyGoal as number;
 export const aufMeldung = kernOnToast as (fn: (text: string, opts: { icon?: string }) => void) => () => void;
+
+/** Wo ist ein Chip gerade? „Piste 36 Hahnenkamm“, „Hahnenkammbahn“ … oder null */
+export const chipOrt = kernChipPlace as (p: any) => string | null;

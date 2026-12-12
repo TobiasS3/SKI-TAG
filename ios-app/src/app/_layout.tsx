@@ -11,6 +11,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { LiveProvider } from '@/data/live';
 import { GastProvider, useGast } from '@/gast/gast';
 import { RouteProvider } from '@/gast/route';
+import { SchuleProvider } from '@/schule/schule';
 import { SitzungProvider, useSitzung } from '@/data/sitzung';
 import { farbe } from '@/theme';
 
@@ -24,7 +25,9 @@ export default function Wurzel() {
       <SitzungProvider>
         <LiveProvider>
           <GastProvider>
-            <RouteProvider>{schriften ? <Navigation /> : null}</RouteProvider>
+            <RouteProvider>
+              <SchuleProvider>{schriften ? <Navigation /> : null}</SchuleProvider>
+            </RouteProvider>
           </GastProvider>
         </LiveProvider>
       </SitzungProvider>

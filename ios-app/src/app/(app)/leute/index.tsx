@@ -13,21 +13,19 @@ import { usePunkte } from '@/data/punkte';
 import { useAngemeldet } from '@/data/sitzung';
 import type { Einsatz } from '@/data/types';
 import { Akku, Druck, Karte, Knopf, Leer, Punkt, Ueberschrift } from '@/ui/bausteine';
-import { KinderListe } from '@/ui/kinder';
 import { GruppeGast } from '@/gast/gruppe';
+import { KinderSchule } from '@/schule/kinder';
 import { t } from '@/gast/kern';
 import { farbe, rund, schrift } from '@/theme';
 
 export default function Leute() {
   const s = useAngemeldet();
-  const { meineGruppe } = useLive();
-  const titel = s.role === 'staff' ? 'Einsätze' : s.role === 'office' ? 'Gruppen' : s.role === 'guest' ? t('tab.group') : 'Kinder';
+  const titel = s.role === 'staff' ? 'Einsätze' : s.role === 'office' ? 'Gruppen' : s.role === 'guest' ? t('tab.group') : t('school.tab.kids');
   return (
     <>
       <Stack.Screen options={{ title: titel }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: 16, paddingBottom: 120 }}>
-        {(s.role === 'teacher' || s.role === 'private') && meineGruppe ? <KinderListe gid={meineGruppe} /> : null}
-        {(s.role === 'teacher' || s.role === 'private') && !meineGruppe ? <Leer symbol="person.2.slash" titel="Noch keine Gruppe" text="Sobald Ihnen das Büro eine Gruppe zuteilt, steht sie hier." /> : null}
+        {s.role === 'teacher' || s.role === 'private' ? <KinderSchule /> : null}
         {s.role === 'office' ? <Gruppen /> : null}
         {s.role === 'guest' ? <GruppeGast /> : null}
         {s.role === 'staff' ? <Einsaetze /> : null}
