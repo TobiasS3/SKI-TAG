@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "SkiTag",
+    "slug": "skitag",
+    "scheme": "skitag",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "at.skitag.app",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Die Karte zeigt Ihren Standort neben den Chips."
+      }
+    },
+    "android": {
+      "package": "at.skitag.app"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-sqlite"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}
