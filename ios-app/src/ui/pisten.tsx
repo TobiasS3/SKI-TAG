@@ -1,6 +1,6 @@
 // Winterkarte wie in der Browser-App: vorgemalte Gelände-Kacheln (tools/bake-terrain.py, liegen auf Tobis
 // GitHub Pages) über der Apple-Karte, darauf Pisten in ihrer Farbe und die Lifte. Die Linien kommen aus
-// data/skimap/kitzski.json (tools/pisten.py), die Kacheln lädt das Handy und behält sie 30 Tage.
+// data/skimap/kitzski.json (tools/pisten.py), die Kacheln lädt das Handy aus dem Netz.
 
 import { memo } from 'react';
 import { Polyline, UrlTile } from 'react-native-maps';
@@ -20,14 +20,17 @@ const lifte = daten.lifte.map(([name, p]) => ({ name, k: koords(p) }));
 function PistenSchicht() {
   return (
     <>
-      {/* Bis Zoom 15 die Kacheln scharf, wie sie sind (512 px auf 256 pt, also für Retina gemacht) */}
-      <UrlTile urlTemplate={KACHELN} minimumZ={11} maximumZ={15} zIndex={-2} />
       {/*
-        Näher ran gibt es keine Kacheln mehr. Diese zweite Schicht rechnet mit 512 pt je Kachel und vergrößert
-        die Kacheln von Zoom 15. So bleibt die Winterkarte beim Reinzoomen da, nur etwas weicher.
-        (Mit 256 pt rechnet react-native-maps den Ausschnitt einer 512-px-Kachel falsch, darum zwei Schichten.)
+        Zwei Schichten übereinander, damit beim Zoomen nie eine Lücke aufblitzt:
+        Unten liegt immer eine Grundschicht (512 pt je Kachel, etwas weicher). Sie deckt jede Zoomstufe ab und
+        vergrößert über Zoom 15 die Zoom-15-Kacheln. Mit 256 pt rechnet react-native-maps den Ausschnitt einer
+        512-px-Kachel falsch, darum 512.
+        Darüber bis Zoom 15 die scharfe Schicht (512 px auf 256 pt, für Retina). Lädt sie gerade oder endet sie
+        beim Reinzoomen, sieht man die Grundschicht darunter statt eines Wechsels auf die graue Apple-Karte.
+        Reihenfolge im Code = Reihenfolge auf der Karte, darum die Grundschicht zuerst.
       */}
-      <UrlTile urlTemplate={KACHELN} tileSize={512} minimumZ={15} maximumZ={19} maximumNativeZ={15} zIndex={-1} />
+      <UrlTile urlTemplate={KACHELN} tileSize={512} minimumZ={11} maximumZ={19} maximumNativeZ={15} zIndex={-2} />
+      <UrlTile urlTemplate={KACHELN} minimumZ={11} maximumZ={15} zIndex={-1} />
       {/* Erst alle weißen Ränder, dann die Farben, sonst schneidet ein Rand die Nachbarpiste ab */}
       {pisten.map((p, i) => (
         <Polyline key={`r${i}`} coordinates={p.k} strokeColor="rgba(255,255,255,0.9)" strokeWidth={6} lineCap="round" lineJoin="round" zIndex={1} />
