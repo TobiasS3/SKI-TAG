@@ -15,6 +15,7 @@ import { useAngemeldet } from '@/data/sitzung';
 import { KarteGast } from '@/gast/karte-gast';
 import { KarteSchule } from '@/schule/karte-schule';
 import { KarteBuero } from '@/buero/karte-buero';
+import { KarteBergbahn } from '@/bergbahn/karte-bergbahn';
 import { usePunkte, type KartenPunkt } from '@/data/punkte';
 import { Druck, Puls, Punkt } from '@/ui/bausteine';
 import { Glas } from '@/ui/glas';
@@ -26,6 +27,7 @@ export default function Karte() {
   if (s.role === 'guest') return <KarteGast />;
   if (s.role === 'teacher' || s.role === 'private') return <KarteSchule />;
   if (s.role === 'office') return <KarteBuero />;
+  if (s.role === 'staff') return <KarteBergbahn />;
   return <KarteTeam />;
 }
 

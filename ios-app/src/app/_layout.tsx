@@ -13,6 +13,7 @@ import { GastProvider, useGast } from '@/gast/gast';
 import { RouteProvider } from '@/gast/route';
 import { SchuleProvider } from '@/schule/schule';
 import { BueroProvider } from '@/buero/buero';
+import { BergbahnProvider } from '@/bergbahn/bergbahn';
 import { SitzungProvider, useSitzung } from '@/data/sitzung';
 import { farbe } from '@/theme';
 
@@ -28,7 +29,9 @@ export default function Wurzel() {
           <GastProvider>
             <RouteProvider>
               <SchuleProvider>
-                <BueroProvider>{schriften ? <Navigation /> : null}</BueroProvider>
+                <BueroProvider>
+                  <BergbahnProvider>{schriften ? <Navigation /> : null}</BergbahnProvider>
+                </BueroProvider>
               </SchuleProvider>
             </RouteProvider>
           </GastProvider>

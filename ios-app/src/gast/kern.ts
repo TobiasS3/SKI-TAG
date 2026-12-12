@@ -6,10 +6,10 @@ import { t as kernT, getLang as kernGetLang, setLang as kernSetLang } from '../k
 import { load as kernLoad, save as kernSave, remove as kernRemove } from '../kern/core/storage.js';
 import { on as kernOn } from '../kern/core/events.js';
 import { api as kernApi } from '../kern/services/api.js';
-import { loadSkimap as kernLoadSkimap, chipPlace as kernChipPlace } from '../kern/services/slopes.js';
+import { loadSkimap as kernLoadSkimap, chipPlace as kernChipPlace, placeLabel as kernPlaceLabel, placeAt as kernPlaceAt, skimap as kernSkimap } from '../kern/services/slopes.js';
 import { liftState as kernLiftState, isRunning as kernIsRunning, liftList as kernLiftList, pisteState as kernPisteState, pisteList as kernPisteList } from '../kern/services/lift-status.js';
 import { now as kernNow, todayAt as kernTodayAt, isoDay as kernIsoDay, clock as kernClock } from '../kern/utils/time.js';
-import { number as kernNumber, duration as kernDuration, distance as kernDistance, temp as kernTemp } from '../kern/utils/format.js';
+import { number as kernNumber, duration as kernDuration, distance as kernDistance, temp as kernTemp, speed as kernSpeed } from '../kern/utils/format.js';
 import { distance as kernGeoDistance, bearing as kernBearing, compass as kernCompass } from '../kern/map/geo.js';
 import { emptyDay as kernEmptyDay, addPoint as kernAddPoint, BADGES as kernBadges } from '../kern/gast/day-stats.js';
 import { checkChallenges as kernCheck, CHALLENGES as kernChallenges, LANDMARKS as kernLandmarks, groupRuns as kernGroupRuns, FAMILY_GOAL as kernFamilyGoal } from '../kern/gast/day-challenges.js';
@@ -107,3 +107,7 @@ export const aufMeldung = kernOnToast as (fn: (text: string, opts: { icon?: stri
 
 /** Wo ist ein Chip gerade? „Piste 36 Hahnenkamm“, „Hahnenkammbahn“ … oder null */
 export const chipOrt = kernChipPlace as (p: any) => string | null;
+export const placeLabel = kernPlaceLabel as (pos: Pos) => string | null;
+export const ortBei = kernPlaceAt as (pos: Pos) => { ele: number } | null;
+export const pistennetz = kernSkimap as () => any;
+export const tempo = kernSpeed as (ms: number) => string;
