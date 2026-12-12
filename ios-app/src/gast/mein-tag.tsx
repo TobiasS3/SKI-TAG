@@ -13,7 +13,7 @@ import Svg, { Defs, LinearGradient, Polygon, Polyline, Stop } from 'react-native
 import { Druck } from '@/ui/bausteine';
 import { farbe, rund, schattenKarte, schrift } from '@/theme';
 import { useGast } from './gast';
-import { Aufnahme } from './karte-gast';
+import { Aufnahme } from './aufnahme';
 import {
   ABZEICHEN, CHALLENGES, FAMILIEN_ZIEL, VERGLEICHE, abstand, config, dauer, gruppenAbfahrten, heuteUm, jetzt, strecke, t, zahl,
   type Tag,

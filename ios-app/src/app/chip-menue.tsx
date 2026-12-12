@@ -7,7 +7,7 @@ import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAngemeldet, useSitzung } from '@/data/sitzung';
 import { MODI, MODUS_FARBE, MODUS_SYMBOL, useGast } from '@/gast/gast';
-import { Aufnahme } from '@/gast/karte-gast';
+import { Aufnahme } from '@/gast/aufnahme';
 import { getLang, heuteUm, jetzt, setLang, t, zahl } from '@/gast/kern';
 import { Druck } from '@/ui/bausteine';
 import { farbe, rund, schrift } from '@/theme';

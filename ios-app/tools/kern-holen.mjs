@@ -22,6 +22,8 @@ const DATEIEN = [
   // Rechnen für „Mein Tag“ (Abfahrten, Abzeichen, Challenges). Die Anzeige-Teile darin bleiben ungenutzt.
   ['gast/day-stats.js', '../views/guest/day-stats.js'],
   ['gast/day-challenges.js', '../views/guest/day-challenges.js'],
+  // Ziele für „Wohin möchten Sie?“ und die Gruppen der Suche (Talabfahrten, Pisten, Lifte, Parkplätze, Hütten)
+  ['gast/search.js', '../views/guest/search.js'],
 ];
 
 // Stellen, die es nur im Browser gibt. [Datei oder '*', suchen, ersetzen]
@@ -40,6 +42,34 @@ const ERSATZ = [
   ['gast/day-challenges.js', 'const LANDMARKS', 'export const LANDMARKS'],
   ['gast/day-challenges.js', 'function groupRuns', 'export function groupRuns'],
   ['gast/day-challenges.js', 'const FAMILY_GOAL', 'export const FAMILY_GOAL'],
+  ['gast/search.js', 'const plain =', 'export const plain ='],
+  ['gast/search.js', 'function routeTarget(', 'export function routeTarget('],
+  ['gast/search.js', 'export function destinations(', `/** iPhone-App: Gruppen fürs leere Suchfeld (gleiche Liste wie createSearch) */
+export function suggestionGroups({ getPos, rental }) {
+  indexed ||= searchIndex().map((item) => ({ ...item, key: plain(item.name + ' ' + (item.ref || '')) }));
+  return cached(indexed, getPos, rental).groups;
+}
+
+/** iPhone-App: Treffer für einen Suchbegriff (gleiche Reihenfolge wie im Browser) */
+export function findPlaces(query) {
+  indexed ||= searchIndex().map((item) => ({ ...item, key: plain(item.name + ' ' + (item.ref || '')) }));
+  const q = plain(query.trim());
+  if (!q) return [];
+  const scored = [];
+  for (const item of indexed) {
+    let score = -1;
+    if (item.type === 'piste' && item.ref && plain(item.ref) === q) score = 0;
+    else if (item.key.startsWith(q)) score = 1;
+    else if (item.key.split(/\s+/).some((w) => w.startsWith(q))) score = 2;
+    else if (item.key.includes(q)) score = 3;
+    if (score >= 0) scored.push([score, item]);
+  }
+  const order = { hut: 0, lift: 1, piste: 2, parking: 3 };
+  scored.sort((a, b) => a[0] - b[0] || (order[a[1].type] ?? 9) - (order[b[1].type] ?? 9) || a[1].name.localeCompare(b[1].name));
+  return scored.slice(0, MAX).map(([, item]) => item);
+}
+
+export function destinations(`],
 ];
 
 let n = 0;

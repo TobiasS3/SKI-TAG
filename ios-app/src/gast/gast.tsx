@@ -51,7 +51,9 @@ type Wert = {
   wetter: any;
   liftStatus: any;
   pisteStatus: any;
-  gruppe: { name?: string; members: { chip: string; name: string }[] } | null;
+  gruppe: { name?: string; members: { chip: string; name: string; color?: string; kid?: boolean }[] } | null;
+  /** Gruppe neu holen (nach „Freund dazuholen“) */
+  gruppeNeu: () => void;
   notruf: Notruf | null;
   notrufSenden: () => Promise<boolean>;
   notrufBeenden: () => Promise<void>;
@@ -234,13 +236,17 @@ export function GastProvider({ children }: { children: ReactNode }) {
     if (chip) save(dayKey(chip), tagRef.current);
   }, [chip]);
 
+  const gruppeNeu = useCallback(() => {
+    if (sitzung?.group) api.getGroup(sitzung.group).then((x: any) => setGruppe(x)).catch(() => {});
+  }, [sitzung?.group]);
+
   const wert = useMemo<Wert>(
     () => ({
       aktiv, phase, weiter, modus, setModus, skimap, ich, tag, tagStarten, tagBeenden, tagNeu, wetter, liftStatus, pisteStatus,
-      gruppe, notruf, notrufSenden, notrufBeenden, meldungen, melden, sprache, coachGesehen, coachWeg,
+      gruppe, gruppeNeu, notruf, notrufSenden, notrufBeenden, meldungen, melden, sprache, coachGesehen, coachWeg,
     }),
     [aktiv, phase, weiter, modus, setModus, skimap, ich, tag, tagStarten, tagBeenden, tagNeu, wetter, liftStatus, pisteStatus,
-      gruppe, notruf, notrufSenden, notrufBeenden, meldungen, melden, sprache, coachGesehen, coachWeg],
+      gruppe, gruppeNeu, notruf, notrufSenden, notrufBeenden, meldungen, melden, sprache, coachGesehen, coachWeg],
   );
   return <Ctx.Provider value={wert}>{children}</Ctx.Provider>;
 }

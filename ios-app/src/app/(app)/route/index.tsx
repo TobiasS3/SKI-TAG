@@ -7,12 +7,28 @@ import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated'
 
 import { meter } from '@/data/geo';
 import { useLive } from '@/data/live';
+import { useAngemeldet } from '@/data/sitzung';
+import { t } from '@/gast/kern';
+import { RouteGast } from '@/gast/route-ansicht';
 import { laeuft, useRouten } from '@/data/routen';
 import type { Route } from '@/data/types';
 import { Druck, Karte, Knopf, Leer, Puls, Ueberschrift } from '@/ui/bausteine';
 import { farbe, rund, schrift } from '@/theme';
 
 export default function Routen() {
+  const s = useAngemeldet();
+  if (s.role === 'guest') {
+    return (
+      <>
+        <Stack.Screen options={{ title: t('tab.route') }} />
+        <RouteGast />
+      </>
+    );
+  }
+  return <RoutenLehrer />;
+}
+
+function RoutenLehrer() {
   const { meineGruppe } = useLive();
   const { daten, geladen } = useRouten(meineGruppe);
   const routen = daten || [];

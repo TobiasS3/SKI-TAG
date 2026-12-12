@@ -10,6 +10,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { LiveProvider } from '@/data/live';
 import { GastProvider, useGast } from '@/gast/gast';
+import { RouteProvider } from '@/gast/route';
 import { SitzungProvider, useSitzung } from '@/data/sitzung';
 import { farbe } from '@/theme';
 
@@ -22,7 +23,9 @@ export default function Wurzel() {
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: farbe.nacht }}>
       <SitzungProvider>
         <LiveProvider>
-          <GastProvider>{schriften ? <Navigation /> : null}</GastProvider>
+          <GastProvider>
+            <RouteProvider>{schriften ? <Navigation /> : null}</RouteProvider>
+          </GastProvider>
         </LiveProvider>
       </SitzungProvider>
     </GestureHandlerRootView>
@@ -53,6 +56,8 @@ function Navigation() {
           <Stack.Screen name="wetter" options={blatt([0.7, 1])} />
           <Stack.Screen name="chip-menue" options={blatt([0.8, 1])} />
           <Stack.Screen name="mein-tag" options={blatt([0.85, 1])} />
+          <Stack.Screen name="ort" options={blatt([0.62, 1])} />
+          <Stack.Screen name="suche" options={blatt([1])} />
           <Stack.Screen
             name="person/[chip]"
             options={{

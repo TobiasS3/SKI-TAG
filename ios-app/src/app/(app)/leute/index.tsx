@@ -14,12 +14,14 @@ import { useAngemeldet } from '@/data/sitzung';
 import type { Einsatz } from '@/data/types';
 import { Akku, Druck, Karte, Knopf, Leer, Punkt, Ueberschrift } from '@/ui/bausteine';
 import { KinderListe } from '@/ui/kinder';
+import { GruppeGast } from '@/gast/gruppe';
+import { t } from '@/gast/kern';
 import { farbe, rund, schrift } from '@/theme';
 
 export default function Leute() {
   const s = useAngemeldet();
   const { meineGruppe } = useLive();
-  const titel = s.role === 'staff' ? 'Einsätze' : s.role === 'office' ? 'Gruppen' : s.role === 'guest' ? 'Gruppe' : 'Kinder';
+  const titel = s.role === 'staff' ? 'Einsätze' : s.role === 'office' ? 'Gruppen' : s.role === 'guest' ? t('tab.group') : 'Kinder';
   return (
     <>
       <Stack.Screen options={{ title: titel }} />
@@ -27,7 +29,7 @@ export default function Leute() {
         {(s.role === 'teacher' || s.role === 'private') && meineGruppe ? <KinderListe gid={meineGruppe} /> : null}
         {(s.role === 'teacher' || s.role === 'private') && !meineGruppe ? <Leer symbol="person.2.slash" titel="Noch keine Gruppe" text="Sobald Ihnen das Büro eine Gruppe zuteilt, steht sie hier." /> : null}
         {s.role === 'office' ? <Gruppen /> : null}
-        {s.role === 'guest' ? <Familie /> : null}
+        {s.role === 'guest' ? <GruppeGast /> : null}
         {s.role === 'staff' ? <Einsaetze /> : null}
       </ScrollView>
     </>
@@ -62,45 +64,6 @@ function Gruppen() {
           </Animated.View>
         );
       })}
-    </View>
-  );
-}
-
-function Familie() {
-  const { gruppe, leute } = useLive();
-  const s = useAngemeldet();
-  if (!gruppe) return <Leer symbol="person.2" titel="Keine Gruppe" text="Ihr Chip gehört zu keiner Gruppe." />;
-  return (
-    <View style={{ gap: 12 }}>
-      <Ueberschrift>{gruppe.name}</Ueberschrift>
-      <View style={styles.liste}>
-        {gruppe.members.map((m, i) => {
-          const p = leute.find((x) => x.chip === m.chip);
-          return (
-            <Druck
-              key={m.chip}
-              tief={0.98}
-              haptik="auswahl"
-              onPress={() => {
-                zeigeAufKarte(m.chip);
-                router.navigate('/karte');
-              }}
-              style={[styles.reihe, i > 0 && styles.trenn]}
-            >
-              <Punkt name={m.name} color={m.color} groesse={42} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.name}>
-                  {m.name}
-                  {m.chip === s.chip ? ' (Sie)' : ''}
-                </Text>
-                <Text style={styles.klein}>{p ? (p.kind === 'lift' ? 'im Lift' : 'auf der Piste') : 'ohne Empfang'}</Text>
-              </View>
-              <Akku prozent={p?.battery} />
-              <SymbolView name="location.fill" size={16} tintColor={farbe.orange} />
-            </Druck>
-          );
-        })}
-      </View>
     </View>
   );
 }

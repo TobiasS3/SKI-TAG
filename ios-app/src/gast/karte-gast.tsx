@@ -29,7 +29,10 @@ import { farbe, schrift } from '@/theme';
 import { MODUS_TABS, useGast } from './gast';
 import { LAWINE_FARBE, WETTER_SYMBOL, bergStation, restzeit } from './hilfen';
 import { grad, isRunning, liftList, liftState, richtung, t, zahl } from './kern';
+import { Aufnahme } from './aufnahme';
 import { NotrufKarte, SosKnopf, helferStand } from './sos';
+import { treffpunktAlsOrt, useRoute, type Ort } from './route';
+import { SchrittSymbol, schrittText } from './route-ansicht';
 
 export function KarteGast() {
   const s = useAngemeldet();
@@ -42,6 +45,8 @@ export function KarteGast() {
   const letzte = useRef<[number, number] | null>(null);
   const [kurs, setKurs] = useState<number | null>(null);
   const { punkte } = usePunkte();
+  const r = useRoute();
+  const [nah, setNah] = useState(false);
 
   // Kopfleiste jede 10 s neu (Restzeit)
   useEffect(() => {
@@ -80,6 +85,23 @@ export function KarteGast() {
     );
   }, [g.notruf?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Neue Route: ganze Strecke ins Bild
+  const routeLinie = useMemo(
+    () => (r.ziel && r.ergebnis && !r.ergebnis.unreachable ? r.ergebnis.coords.map(([la, lo]) => ({ latitude: la, longitude: lo })) : []),
+    [r.ziel, r.ergebnis],
+  );
+  useEffect(() => {
+    if (routeLinie.length < 2) return;
+    setFolgen(false);
+    karte.current?.fitToCoordinates(routeLinie, { edgePadding: { top: insets.top + 170, right: 50, bottom: insets.bottom + 160, left: 50 }, animated: true });
+  }, [r.neu, routeLinie.length > 1]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const oeffne = (o: Ort) => {
+    r.zeigeOrt(o);
+    router.push('/ort');
+  };
+  const treff = g.modus !== 'solo' ? r.treffpunkt : null;
+
   const spur = useMemo(
     () => (g.tag.status === 'running' ? g.tag.points.map((p) => ({ latitude: p.lat, longitude: p.lng })) : []),
     [g.tag.points.length, g.tag.status], // eslint-disable-line react-hooks/exhaustive-deps
@@ -105,8 +127,37 @@ export function KarteGast() {
         minZoomLevel={10}
         maxZoomLevel={18}
         onPanDrag={() => folgen && setFolgen(false)}
+        onRegionChangeComplete={(reg) => setNah(reg.latitudeDelta < 0.05)}
       >
         <Pisten />
+        {routeLinie.length > 1 ? (
+          <>
+            <Polyline coordinates={routeLinie} strokeColor="#fff" strokeWidth={10} lineCap="round" lineJoin="round" zIndex={7} />
+            <Polyline coordinates={routeLinie} strokeColor={farbe.blau} strokeWidth={6} lineCap="round" lineJoin="round" zIndex={8} />
+          </>
+        ) : null}
+        {r.ziel ? (
+          <Marker coordinate={{ latitude: r.ziel.pos[0], longitude: r.ziel.pos[1] }} anchor={{ x: 0.5, y: 1 }} zIndex={30} tracksViewChanges={false}
+            onPress={() => router.navigate('/route')}>
+            <Nadel symbol="flag.checkered" farbeGrund={farbe.nacht} />
+          </Marker>
+        ) : null}
+        {treff && (!r.ziel || r.ziel.name !== treff.name) ? (
+          <Marker coordinate={{ latitude: treff.pos[0], longitude: treff.pos[1] }} anchor={{ x: 0.5, y: 1 }} zIndex={29} tracksViewChanges={false}
+            onPress={() => oeffne(treffpunktAlsOrt(treff, g.skimap))}>
+            <Nadel symbol="flag.fill" farbeGrund={farbe.orange} text={treff.time || undefined} />
+          </Marker>
+        ) : null}
+        {nah && g.skimap
+          ? g.skimap.huts.map((h: any) => (
+              <Marker key={h.osm || h.name} coordinate={{ latitude: h.pos[0], longitude: h.pos[1] }} anchor={{ x: 0.5, y: 0.5 }} zIndex={4} tracksViewChanges={false}
+                onPress={() => oeffne({ type: 'hut', name: h.name, pos: h.pos, node: h.node, hut: h })}>
+                <View style={styles.huette}>
+                  <SymbolView name="fork.knife" size={11} tintColor="#fff" />
+                </View>
+              </Marker>
+            ))
+          : null}
         {spur.length > 1 ? (
           <>
             <Polyline coordinates={spur} strokeColor="#fff" strokeWidth={8} lineCap="round" lineJoin="round" zIndex={5} />
@@ -149,6 +200,7 @@ export function KarteGast() {
         <Animated.View entering={FadeInUp.springify().damping(18)}>
           <Kopfleiste />
         </Animated.View>
+        {r.laeuft && r.ergebnis ? <RoutenLeiste /> : !g.notruf ? <SuchPille /> : null}
         {zeigeTagKnopf ? (
           <Animated.View entering={FadeInDown.delay(200).springify()} layout={LinearTransition.springify()} style={{ alignSelf: 'flex-end' }}>
             <TagKnopf />
@@ -178,6 +230,69 @@ export function KarteGast() {
 
       <SosKnopf unten={unten} />
       <NotrufKarte unten={unten} />
+    </View>
+  );
+}
+
+/** Unter der Kopfleiste: Suche öffnen (Hütte, Lift, Piste, Treffpunkt) */
+function SuchPille() {
+  const r = useRoute();
+  return (
+    <Animated.View entering={FadeInDown.delay(120).springify().damping(18)} exiting={FadeOutUp} layout={LinearTransition.springify()}>
+      <Druck onPress={() => router.push('/suche')} tief={0.98} accessibilityRole="search">
+        <Glas style={styles.suche}>
+          <SymbolView name="magnifyingglass" size={16} tintColor={farbe.text2} />
+          <Text style={styles.sucheText} numberOfLines={1}>{r.ziel ? r.ziel.name : t('search.placeholder')}</Text>
+          {r.ziel ? (
+            <Druck onPress={() => r.setZiel(null)} hitSlop={10} accessibilityLabel={t('route.back')}>
+              <SymbolView name="xmark.circle.fill" size={18} tintColor={farbe.text3} />
+            </Druck>
+          ) : null}
+        </Glas>
+      </Druck>
+    </Animated.View>
+  );
+}
+
+/** Laufende Route: aktueller Schritt groß, der nächste klein, X beendet */
+function RoutenLeiste() {
+  const r = useRoute();
+  const e = r.ergebnis!;
+  const i = r.laeuft!.cur;
+  const jetztS = e.steps[i];
+  const danach = e.steps[i + 1];
+  if (!jetztS) return null;
+  return (
+    <Animated.View entering={FadeInDown.springify().damping(17)} exiting={FadeOutUp} layout={LinearTransition.springify()}>
+      <Druck onPress={() => router.navigate('/route')} tief={0.98}>
+        <View style={styles.leiste}>
+          <Animated.View key={i} entering={FadeInDown.springify().damping(16)}>
+            <SchrittSymbol s={jetztS} gross />
+          </Animated.View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.leisteText} numberOfLines={1}>{schrittText(jetztS)}</Text>
+            <Text style={styles.leisteKlein} numberOfLines={1}>
+              {danach ? `${t('route.then')}: ${schrittText(danach)}` : t('route.arrive', { name: r.ziel?.name || '' })}
+            </Text>
+          </View>
+          <Druck onPress={() => r.beenden(false)} hitSlop={8} style={styles.leisteX} accessibilityLabel={t('route.stop')}>
+            <SymbolView name="xmark" size={14} tintColor="#fff" weight="bold" />
+          </Druck>
+        </View>
+      </Druck>
+    </Animated.View>
+  );
+}
+
+/** Stecknadel für Ziel und Treffpunkt */
+function Nadel({ symbol, farbeGrund, text }: { symbol: SFSymbol; farbeGrund: string; text?: string }) {
+  return (
+    <View style={{ alignItems: 'center' }}>
+      <View style={[styles.nadel, { backgroundColor: farbeGrund }]}>
+        <SymbolView name={symbol} size={15} tintColor="#fff" />
+        {text ? <Text style={styles.nadelText}>{text}</Text> : null}
+      </View>
+      <View style={[styles.nadelSpitze, { borderTopColor: farbeGrund }]} />
     </View>
   );
 }
@@ -235,19 +350,6 @@ function Kopfleiste() {
       </Druck>
     </Glas>
   );
-}
-
-/** Roter Punkt, der langsam pulsiert: Aufzeichnung läuft */
-export function Aufnahme({ groesse = 8 }: { groesse?: number }) {
-  const o = useSharedValue(1);
-  useEffect(() => {
-    const id = setInterval(() => {
-      o.value = withSequence(withTiming(0.25, { duration: 700 }), withTiming(1, { duration: 700 }));
-    }, 1400);
-    return () => clearInterval(id);
-  }, [o]);
-  const st = useAnimatedStyle(() => ({ opacity: o.value }));
-  return <Animated.View style={[{ width: groesse, height: groesse, borderRadius: groesse / 2, backgroundColor: farbe.sos }, st]} />;
 }
 
 /** „Familie & Gruppe“: Mein Tag ist ein kleiner Knopf oben statt eines Tabs */
@@ -324,6 +426,16 @@ function IchMarke({ buchstabe, kurs, takt, sos }: { buchstabe: string; kurs: num
 
 const styles = StyleSheet.create({
   oben: { position: 'absolute', left: 10, right: 10, gap: 8 },
+  suche: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 46, paddingHorizontal: 16 },
+  sucheText: { flex: 1, fontSize: 16, color: farbe.text2, fontWeight: '500' },
+  leiste: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 22, borderCurve: 'continuous', backgroundColor: farbe.nacht },
+  leisteText: { fontFamily: schrift.titel, fontSize: 18, color: '#fff' },
+  leisteKlein: { fontSize: 13, color: 'rgba(255,255,255,0.65)', marginTop: 1 },
+  leisteX: { width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' },
+  nadel: { flexDirection: 'row', alignItems: 'center', gap: 5, minWidth: 34, height: 34, paddingHorizontal: 9, borderRadius: 17, borderWidth: 2.5, borderColor: '#fff', justifyContent: 'center' },
+  nadelText: { color: '#fff', fontWeight: '800', fontSize: 13, fontVariant: ['tabular-nums'] },
+  nadelSpitze: { width: 0, height: 0, marginTop: -1, borderLeftWidth: 6, borderRightWidth: 6, borderTopWidth: 8, borderLeftColor: 'transparent', borderRightColor: 'transparent' },
+  huette: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#8a5a3c', borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   kopf: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 16, paddingRight: 6, paddingVertical: 6 },
   kopfLabel: { fontSize: 12, fontWeight: '600', color: farbe.text2 },
   kopfWert: { fontFamily: schrift.titel, fontSize: 24, color: farbe.text, fontVariant: ['tabular-nums'], letterSpacing: -0.4 },
