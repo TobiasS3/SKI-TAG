@@ -85,7 +85,7 @@ export function KarteBergbahn() {
         showsCompass={false}
         mapType="mutedStandard"
         userInterfaceStyle="light"
-        minZoomLevel={10}
+        minZoomLevel={11}
         maxZoomLevel={18}
       >
         <Pisten />

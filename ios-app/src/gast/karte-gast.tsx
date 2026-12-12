@@ -124,7 +124,7 @@ export function KarteGast() {
         pitchEnabled
         mapType="mutedStandard"
         userInterfaceStyle="light"
-        minZoomLevel={10}
+        minZoomLevel={11}
         maxZoomLevel={18}
         onPanDrag={() => folgen && setFolgen(false)}
         onRegionChangeComplete={(reg) => setNah(reg.latitudeDelta < 0.05)}

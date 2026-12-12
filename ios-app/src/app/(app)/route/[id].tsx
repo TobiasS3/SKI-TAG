@@ -151,7 +151,7 @@ function RoutenKarte({ linie, aufnahme, spur, spurFarbe }: { linie: [number, num
         showsPointsOfInterests={false}
         showsCompass={false}
         userInterfaceStyle="light"
-        minZoomLevel={10}
+        minZoomLevel={11}
         maxZoomLevel={18}
       >
         <Pisten />

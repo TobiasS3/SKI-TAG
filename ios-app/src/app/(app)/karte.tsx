@@ -81,7 +81,7 @@ function KarteTeam() {
         pitchEnabled
         mapType="mutedStandard"
         userInterfaceStyle="light"
-        minZoomLevel={10}
+        minZoomLevel={11}
         maxZoomLevel={18}
       >
         <Pisten />

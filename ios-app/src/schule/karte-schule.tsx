@@ -84,7 +84,7 @@ export function KarteSchule() {
         showsScale={false}
         mapType="mutedStandard"
         userInterfaceStyle="light"
-        minZoomLevel={10}
+        minZoomLevel={11}
         maxZoomLevel={18}
         onPanDrag={() => folgen && setFolgen(false)}
       >
