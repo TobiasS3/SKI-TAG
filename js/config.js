@@ -7,7 +7,7 @@ export const config = {
   // prüft die App beim echten Server. Passt er, läuft die ganze Sitzung gegen den Server und man sieht den
   // simulierten Chip. Die Test-Codes bleiben bei den Fake-Daten.
   hybrid: true,
-  serverUrl: 'https://lukasnas.tailde7e0d.ts.net:8443',
+  serverUrl: 'https://skitag.tailde7e0d.ts.net:8443',
 
   // Wetter und Lawinenbericht live aus dem Internet (auch wenn die Chips noch Fake sind)
   liveWeather: true,
