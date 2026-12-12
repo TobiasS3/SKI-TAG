@@ -88,6 +88,9 @@ Kartendaten aktuell: Skigebiet KitzSki (`data/skimap/kitzski.json`).
   `server/API.md`) ist abgestimmt; `api.js` schickt beim echten Server ein Token mit.
 - **6.12.2026:** Skischul-Schüler und ihre Eltern bekommen **keinen App-Zugang** (Entscheidung Lukas). Nur Büro, Lehrer,
   Privatlehrer und Bergbahn sehen Skischul-Chips. Eltern-Ansicht und Eltern-Code sind wieder raus.
+- **12.12.2026:** Lehrer-Tab **„Route“** (`views/school/route-panel.js`): Lehrer fährt eine Route vor, die Kinder fahren
+  nach, Rangliste nach Genauigkeit (mittlere Abweichung in m). Das Büro sieht sie im Gruppenblatt. Server rechnet
+  (`/schools/groups/:gid/routes`, `/routes/:id`), Fake-Daten in `js/services/fake-routes.js`.
 
 ## Arbeitsweise
 - Lieber bestehenden Code schrittweise erweitern statt alles neu schreiben

@@ -10,6 +10,7 @@ am Chip), erst danach die Bergbahn um eine **Suche** bitten. Kein Notruf aus Ver
 | `kids-panel.js` | Tab „Gruppe“: Durchzählen, alle anpiepsen, Kinder mit Eltern-Telefon und Hinweisen |
 | `course-panel.js` | Tab „Kurs“: Abholung, Tagesplan, Nachricht an alle Eltern, Anwesenheitsliste (CSV) |
 | `school-panel.js` | Tab „Skischule“: alle Gruppen live, Büro anrufen, Unfall-Hinweis |
+| `route-panel.js` | Tab „Route“: Lehrer fährt eine Route vor, Kinder fahren nach, Rangliste nach Genauigkeit |
 | `loan-panel.js` | Tab „Ausleihe“ (nur Privatlehrer): geliehene Chips, Schüler eintragen, Rückgabe bis … |
 | `school.css` | Aussehen nur dieser Ansicht |
 
@@ -23,3 +24,8 @@ am Chip), erst danach die Bergbahn um eine **Suche** bitten. Kein Notruf aus Ver
   **muss sie zurückgeben**. Statt „Skischule“ gibt es den Tab „Ausleihe“.
 
 Zum Testen des Gruppenwechsels zwei Tabs öffnen: Büro (`BURO42`) und Lehrer (`SKUL38`).
+
+**Route nachfahren** (Tab „Route“): „Aufnahme starten“, die Route fahren, „Aufnahme beenden“. Dann „Nachfahren
+starten“, die Kinder fahren los, die Rangliste läuft live mit. Gewertet wird die mittlere Abweichung zur Linie des
+Lehrers in Metern (kleiner ist besser, Abkürzen kostet). Ein Kind antippen zeigt seine Spur auf der Karte.
+Mit Test-Codes fahren die Fake-Kinder die Route selbst nach (`js/services/fake-routes.js`).

@@ -32,6 +32,7 @@ import { mountKids } from './kids-panel.js';
 import { mountCourse } from './course-panel.js';
 import { mountSchoolPanel } from './school-panel.js';
 import { mountLoan } from './loan-panel.js';
+import { mountRoute } from './route-panel.js';
 import { pickGroup } from '../../js/components/pick-group.js';
 
 const AWAY_AFTER_S = 6; // so lange außerhalb des Kreises, bis das Kind als „hängt hinten“ gilt
@@ -57,6 +58,7 @@ export async function mountSchool(root, session) {
     tabs: [
       { id: 'kids', label: 'school.tab.kids', icon: 'users', badge: true },
       { id: 'course', label: 'school.tab.course', icon: 'clock' },
+      { id: 'route', label: 'school.tab.route', icon: 'route' },
       isPrivate
         ? { id: 'loan', label: 'school.tab.loan', icon: 'battery', badge: true }
         : { id: 'school', label: 'school.tab.school', icon: 'cap' },
@@ -129,6 +131,12 @@ export async function mountSchool(root, session) {
       following = false;
       locateBtn.classList.remove('is-on');
       map.flyToBounds(L.latLngBounds([pos, pos]), { ...mapPadding(), maxZoom: zoom, duration: reducedMotion() ? 0 : 0.9 });
+    },
+    /** Bereich ins Bild holen und dort bleiben (Mitfahren aus), z. B. Route und Spur eines Kindes */
+    fitBounds(bounds, zoom = 17) {
+      following = false;
+      locateBtn.classList.remove('is-on');
+      map.flyToBounds(bounds, { ...mapPadding(), maxZoom: zoom, duration: reducedMotion() ? 0 : 0.9 });
     },
     selectKid: (chip) => {
       ctx.selected = chip;
@@ -383,7 +391,8 @@ export async function mountSchool(root, session) {
   const kidsPanel = mountKids(sheet.body('kids'), ctx);
   const course = mountCourse(sheet.body('course'), ctx);
   const schoolPanel = isPrivate ? mountLoan(sheet.body('loan'), ctx) : mountSchoolPanel(sheet.body('school'), ctx);
-  cleanups.push(() => kidsPanel.destroy(), () => course.destroy(), () => schoolPanel.destroy());
+  const routePanel = mountRoute(sheet.body('route'), ctx);
+  cleanups.push(() => kidsPanel.destroy(), () => course.destroy(), () => schoolPanel.destroy(), () => routePanel.destroy());
 
   // --- Kinderliste live: Gruppenwechsel, neue Schüler, zurückgegebene Chips ------------------
   cleanups.push(api.watchSchool(session.school, (fresh) => {
@@ -431,6 +440,7 @@ export async function mountSchool(root, session) {
     kidsPanel.update(true);
     course.update();
     schoolPanel.update(true);
+    routePanel.update();
   }));
   translate(page);
   renderTop();

@@ -271,6 +271,10 @@ export function watchSchoolLive(school, cb) {
   return runCourses(school, cb);
 }
 
+/** Spur jedes Lehrers (Gruppe → [{ lat, lng, alt, time }]), damit fake-routes.js eine Route „aufnehmen“ kann */
+const trails = new Map();
+export const teacherTrail = (groupId) => trails.get(groupId) || [];
+
 function runCourses(school, cb) {
   const started = Date.now();
   const groups = {}; // id → { history, teacher, lag }
@@ -282,6 +286,9 @@ function runCourses(school, cb) {
       st.teacher = { chip: g.teacherChip, ...p };
       st.history.push(st.teacher);
       if (st.history.length > 40) st.history.shift();
+      const trail = trails.get(id) || trails.set(id, []).get(id);
+      trail.push({ lat: p.lat, lng: p.lng, alt: p.alt, time: Date.now() });
+      if (trail.length > 4000) trail.splice(0, 1000);
     }));
   }
 

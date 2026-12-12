@@ -1131,3 +1131,377 @@
 .school-sos.is-search {
   background: #ff8a00;
 }
+
+/* ================================================================================
+   Route nachfahren: Lehrer fährt vor, Kinder fahren nach, Rangliste
+   ================================================================================ */
+.route-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--paper);
+  box-shadow: var(--shadow-1);
+}
+
+.route-card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.route-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: var(--sun-soft);
+  color: var(--sun-deep);
+}
+
+.route-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.route-icon.is-small {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+}
+
+.route-icon.is-small svg {
+  width: 18px;
+  height: 18px;
+}
+
+.route-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.route-title strong {
+  font-size: var(--fs-m);
+  font-weight: 750;
+}
+
+.route-title small {
+  color: var(--ink-2);
+  font-size: var(--fs-s);
+  line-height: 1.35;
+}
+
+.route-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--sun-deep) !important;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.route-live i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sun);
+  box-shadow: 0 0 0 3px var(--sun-soft);
+}
+
+.route-card.is-recording {
+  box-shadow: var(--shadow-1), inset 0 0 0 2px var(--sun);
+}
+
+.route-hint {
+  margin: 0;
+  font-size: var(--fs-s);
+  color: var(--ink-2);
+  line-height: 1.4;
+}
+
+.route-steps {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  font-size: var(--fs-s);
+  color: var(--ink-2);
+}
+
+.route-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.route-steps b {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ice);
+  color: var(--ink);
+  font-size: var(--fs-xs);
+}
+
+.route-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--fs-xs);
+  font-weight: 750;
+  color: var(--ink-3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.route-label .route-name {
+  margin: 0;
+  background: var(--ice);
+  box-shadow: none;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Siegertreppchen: 2 · 1 · 3 */
+.route-podium {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: end;
+  gap: 8px;
+  margin-bottom: var(--sp-3);
+}
+
+.podium {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.podium strong {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-s);
+  font-weight: 750;
+}
+
+.podium small {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
+.podium-step {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  margin-top: 4px;
+  border-radius: 14px 14px 6px 6px;
+  background: var(--paper);
+  box-shadow: var(--shadow-1);
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.podium.p1 .podium-step { height: 70px; background: #ffd75e; }
+.podium.p2 .podium-step { height: 52px; background: #e4e6ec; }
+.podium.p3 .podium-step { height: 40px; background: #f2c29b; }
+.podium.p1 .kid-avatar { width: 48px; height: 48px; font-size: 1.25rem; }
+.podium.is-picked .kid-avatar { box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--c); }
+
+.route-rank {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  border-radius: 20px;
+  background: var(--paper);
+  box-shadow: var(--shadow-1);
+}
+
+.rank-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rank-btn:disabled {
+  cursor: default;
+}
+
+.rank-row + .rank-row .rank-btn {
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 16px 16px;
+}
+
+.rank-row.is-picked .rank-btn {
+  background: var(--ice);
+}
+
+.rank-row .kid-avatar {
+  width: 34px;
+  height: 34px;
+  font-size: 0.95rem;
+}
+
+.rank-row.is-waiting .kid-avatar {
+  opacity: 0.45;
+}
+
+.rank-place {
+  flex: none;
+  width: 22px;
+  text-align: center;
+  font-weight: 800;
+  color: var(--ink-3);
+}
+
+.rank-place.is-1 { color: #c08a00; }
+.rank-place.is-2 { color: #7c808c; }
+.rank-place.is-3 { color: #b06a33; }
+
+.rank-row .kid-text {
+  flex: 1;
+}
+
+.rank-value {
+  flex: none;
+  font-size: var(--fs-m);
+  font-weight: 800;
+}
+
+.rank-wait {
+  flex: none;
+  color: var(--ink-3);
+}
+
+.rank-bar {
+  flex: none;
+  width: 64px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--ice);
+  overflow: hidden;
+}
+
+.rank-bar i {
+  display: block;
+  height: 100%;
+  width: calc(var(--p) * 100%);
+  border-radius: 3px;
+  background: var(--sun);
+  transition: width 0.6s var(--ease);
+}
+
+.route-tools {
+  display: flex;
+  gap: 8px;
+  margin-top: var(--sp-3);
+}
+
+.route-tools .btn {
+  flex: 1;
+}
+
+.route-history {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.route-old {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: var(--shadow-1);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.route-old .kid-text {
+  flex: 1;
+}
+
+.route-old > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
+}
+
+/* Start (S) und Ziel auf der Karte */
+.mk-route span {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--sun);
+  color: #fff;
+  font-weight: 800;
+  font-size: 13px;
+  box-shadow: 0 0 0 3px #fff, var(--shadow-2);
+}
+
+.mk-route.is-goal span {
+  background:
+    conic-gradient(#0e0e10 0 25%, #fff 0 50%, #0e0e10 0 75%, #fff 0) 0 0 / 10px 10px;
+}
+
+/* Büro: letzte Route einer Gruppe im aufgeklappten Gruppenblatt */
+.og-route {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.og-route-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-s);
+}
+
+.og-route-head svg {
+  width: 16px;
+  height: 16px;
+  color: var(--sun-deep);
+}
+
+.og-route-head small {
+  color: var(--ink-3);
+}
