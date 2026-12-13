@@ -135,7 +135,9 @@ function weiter(chip: Chip, walk: Szene['walk'], schritt: number): [number, numb
 
 type Bild = { punkte: string[]; linien: [string, string][]; chips: { x: number; y: number; welle: number }[] };
 
-function zeichnen(s: Szene, zeit: number, w: number, h: number, ruhig: boolean, schritt: number): Bild {
+// vorher: das letzte Bild. Ist es da, bleiben Geländepunkte (und nach dem Aufbau die Linien) wie sie sind und nur
+// die Chips fahren weiter. Das Gelände dreht sich so langsam, dass man den Unterschied nicht sieht.
+function zeichnen(s: Szene, zeit: number, w: number, h: number, ruhig: boolean, schritt: number, vorher?: Bild): Bild {
   const hoch = h > w;
   const winkel = -0.5 + Math.sin(zeit * 0.06) * 0.42;
   const cos = Math.cos(winkel);
@@ -156,14 +158,18 @@ function zeichnen(s: Szene, zeit: number, w: number, h: number, ruhig: boolean, 
   const aufbau = ruhig ? 1 : Math.min(1, zeit / AUFBAU_S);
 
   // Geländepunkte: als kleine Quadrate in wenigen Pfaden, Helligkeit in Stufen
-  const stufen: string[][] = Array.from({ length: STUFEN }, () => []);
-  for (let i = 0; i < s.dots.length; i += 4) {
-    const [x, y] = px(s.dots[i], s.dots[i + 1], s.dots[i + 2]);
-    const st = Math.min(STUFEN - 1, Math.floor((s.dots[i + 3] / 0.52) * STUFEN));
-    stufen[st].push(`M${x.toFixed(1)} ${y.toFixed(1)}h1.4v1.4h-1.4z`);
+  let punkte = vorher?.punkte;
+  if (!punkte) {
+    const stufen: string[][] = Array.from({ length: STUFEN }, () => []);
+    for (let i = 0; i < s.dots.length; i += 4) {
+      const [x, y] = px(s.dots[i], s.dots[i + 1], s.dots[i + 2]);
+      const st = Math.min(STUFEN - 1, Math.floor((s.dots[i + 3] / 0.52) * STUFEN));
+      stufen[st].push(`M${x.toFixed(1)} ${y.toFixed(1)}h1.4v1.4h-1.4z`);
+    }
+    punkte = stufen.map((p) => p.join(''));
   }
 
-  const linien: [string, string][] = s.lines.map(([kind, lines]) => {
+  const linien: [string, string][] = vorher && aufbau >= 1 ? vorher.linien : s.lines.map(([kind, lines]) => {
     let d = '';
     for (const line of lines) {
       if (line.grow > aufbau) continue;
@@ -183,7 +189,7 @@ function zeichnen(s: Szene, zeit: number, w: number, h: number, ruhig: boolean, 
           return { x, y, welle: (zeit * 0.5 + i * 0.33) % 1 };
         })
       : [];
-  return { punkte: stufen.map((p) => p.join('')), linien, chips };
+  return { punkte, linien, chips };
 }
 
 /** Der Film. Das Gelände wird mit dem Aufbau heller, wie im Browser. */
@@ -203,6 +209,8 @@ export const HeroFilm = memo(function HeroFilm({ breite, hoehe, pause = false }:
     let raf = 0;
     let start = 0;
     let letzte = 0;
+    let nr = 0;
+    let altes: Bild | undefined;
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
       if (now - letzte < BILD_MS) return;
@@ -213,7 +221,10 @@ export const HeroFilm = memo(function HeroFilm({ breite, hoehe, pause = false }:
       const t = (now - start) / 1000;
       zeitRef.current = t;
       setZeit(t);
-      setBild(zeichnen(szene, t, breite, hoehe, false, Math.min(schritt, 1.5)));
+      // Nur jedes vierte Bild Gelände und Linien neu rechnen, dazwischen nur die Chips. Vorher wurden jedes Mal
+      // tausende Punkte neu als SVG gebaut, das hat die ganze Login-Seite ruckeln lassen.
+      altes = zeichnen(szene, t, breite, hoehe, false, Math.min(schritt, 1.5), nr++ % 4 === 0 ? undefined : altes);
+      setBild(altes);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
