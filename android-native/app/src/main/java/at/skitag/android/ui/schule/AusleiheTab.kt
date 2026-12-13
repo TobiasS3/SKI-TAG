@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -39,6 +40,7 @@ import at.skitag.android.R
 import at.skitag.android.data.Eltern
 import at.skitag.android.data.Skischule
 import at.skitag.android.data.FakeSchule
+import at.skitag.android.ui.segment
 import at.skitag.android.ui.SkiFarben
 import at.skitag.android.ui.Symbol
 import kotlinx.coroutines.launch
@@ -91,11 +93,12 @@ fun AusleiheTab(modell: SchulModell, schule: Skischule, sekunde: Long, onMelden:
                 Triple("${leih.chips.size - offen.size}", stringResource(R.string.loan_stat_back), SkiFarben.ok),
             )
         }
-        items(leih.chips, key = { it.chip }) { c ->
+        itemsIndexed(leih.chips, key = { _, c -> c.chip }) { i, c ->
             val kind = kinder.firstOrNull { it.chip == c.chip }
             val lehrer = c.role == "teacher"
             ListItem(
                 colors = ohneGrund,
+                modifier = Modifier.segment(i, leih.chips.size),
                 leadingContent = {
                     if (kind != null) KindKreis(kind.name, farbe(kind.color))
                     else Symbol(if (lehrer) R.drawable.ic_person else R.drawable.ic_battery_5_bar, null,
@@ -118,7 +121,6 @@ fun AusleiheTab(modell: SchulModell, schule: Skischule, sekunde: Long, onMelden:
                     }
                 },
             )
-            HorizontalDivider(Modifier.padding(start = 72.dp))
         }
         item {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

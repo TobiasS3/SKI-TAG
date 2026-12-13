@@ -55,6 +55,7 @@ import at.skitag.android.data.Antwort
 import at.skitag.android.data.Eltern
 import at.skitag.android.data.Schueler
 import at.skitag.android.data.Skischule
+import at.skitag.android.ui.segment
 import at.skitag.android.ui.SkiFarben
 import at.skitag.android.ui.Symbol
 import kotlinx.coroutines.launch
@@ -82,9 +83,8 @@ fun anrufen(context: Context, nummer: String) =
 /** Runder Kreis mit Anfangsbuchstaben in der Farbe des Kindes */
 @Composable
 fun KindKreis(name: String, farbe: Color, groesse: Dp = 40.dp) {
-    Box(Modifier.size(groesse).background(farbe, CircleShape), contentAlignment = Alignment.Center) {
-        Text(name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
-    }
+    // Kinder bekommen die gewellte Keks-Form aus Material 3 Expressive, Erwachsene bleiben rund
+    at.skitag.android.ui.Avatar(name, farbe, groesse, keks = true)
 }
 
 /** Kleine Kacheln mit Zahl und Titel */
@@ -144,32 +144,50 @@ fun ElternZeile(eltern: Eltern, context: Context) {
     )
 }
 
+/**
+ * Auswahl als Bottom Sheet mit Ziehgriff statt als Dialog: Titel, kurzer Text,
+ * darunter die Optionen als segmentierte Liste.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun WahlBlatt(titel: String, text: String?, onAbbrechen: () -> Unit, inhalt: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onAbbrechen,
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        androidx.compose.foundation.lazy.LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
+            item {
+                Text(titel, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 24.dp))
+                text?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp))
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+            inhalt()
+        }
+    }
+}
+
 /** In welche Gruppe soll das Kind? (wie pick-group.js) */
 @Composable
 fun GruppeWaehlen(schule: Skischule, kind: Schueler, jetzt: String?, onWahl: (String) -> Unit, onAbbrechen: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onAbbrechen,
-        title = { Text(stringResource(R.string.school_move_title, kind.name)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.school_move_text), style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.height(8.dp))
-                schule.groups.forEach { (id, g) ->
-                    val hier = id == jetzt
-                    ListItem(
-                        colors = ohneGrund,
-                        modifier = Modifier.clickable(enabled = !hier) { onWahl(id) },
-                        headlineContent = { Text(g.name, fontWeight = FontWeight.SemiBold) },
-                        supportingContent = { Text("${g.teacher} · ${g.level} · ${stringResource(R.string.school_kids_n, g.kids.size)}") },
-                        leadingContent = { Symbol(R.drawable.ic_school, null, farbe = farbe(g.color)) },
-                        trailingContent = { if (hier) Text(stringResource(R.string.school_move_now), color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                    )
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onAbbrechen) { Text(stringResource(R.string.cancel)) } },
-    )
+    val gruppen = schule.groups.entries.toList()
+    WahlBlatt(stringResource(R.string.school_move_title, kind.name), stringResource(R.string.school_move_text), onAbbrechen) {
+        items(gruppen.size) { i ->
+            val (id, g) = gruppen[i]
+            val hier = id == jetzt
+            at.skitag.android.ui.SegZeile(
+                i, gruppen.size,
+                onClick = if (hier) null else ({ onWahl(id) }),
+                farbe = if (hier) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
+                headlineContent = { Text(g.name, fontWeight = FontWeight.SemiBold) },
+                supportingContent = { Text("${g.teacher} · ${g.level} · ${stringResource(R.string.school_kids_n, g.kids.size)}") },
+                leadingContent = { at.skitag.android.ui.Avatar(g.teacher, farbe(g.color), 40.dp) },
+                trailingContent = { if (hier) Text(stringResource(R.string.school_move_now), color = MaterialTheme.colorScheme.onSecondaryContainer) },
+            )
+        }
+    }
 }
 
 /** Auswahl in einer Liste (z. B. freier Chip) */
@@ -177,26 +195,18 @@ data class Wahl(val wert: String, val titel: String, val text: String? = null)
 
 @Composable
 fun AuswahlDialog(titel: String, text: String?, optionen: List<Wahl>, onWahl: (String) -> Unit, onAbbrechen: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onAbbrechen,
-        title = { Text(titel) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                text?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                optionen.forEach { o ->
-                    ListItem(
-                        colors = ohneGrund,
-                        modifier = Modifier.clickable { onWahl(o.wert) },
-                        headlineContent = { Text(o.titel, fontWeight = FontWeight.SemiBold) },
-                        supportingContent = o.text?.let { { Text(it) } },
-                        leadingContent = { Symbol(R.drawable.ic_battery_5_bar, null) },
-                    )
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onAbbrechen) { Text(stringResource(R.string.cancel)) } },
-    )
+    WahlBlatt(titel, text, onAbbrechen) {
+        items(optionen.size) { i ->
+            val o = optionen[i]
+            at.skitag.android.ui.SegZeile(
+                i, optionen.size,
+                onClick = { onWahl(o.wert) },
+                headlineContent = { Text(o.titel, fontWeight = FontWeight.SemiBold) },
+                supportingContent = o.text?.let { { Text(it) } },
+                leadingContent = { Symbol(R.drawable.ic_battery_5_bar, null) },
+            )
+        }
+    }
 }
 
 /** Was im Formular steht */

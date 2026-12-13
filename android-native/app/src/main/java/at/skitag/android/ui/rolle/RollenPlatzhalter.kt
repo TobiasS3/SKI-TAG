@@ -22,6 +22,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -90,7 +91,7 @@ fun RollenPlatzhalter(sitzung: Sitzung, onAbmelden: () -> Unit) {
             onDismissRequest = { fragen = false },
             title = { Text(stringResource(R.string.logout_title)) },
             text = { Text(stringResource(R.string.logout_text)) },
-            confirmButton = { TextButton(onClick = { fragen = false; onAbmelden() }) { Text(stringResource(R.string.logout_ok)) } },
+            confirmButton = { Button(onClick = { fragen = false; onAbmelden() }) { Text(stringResource(R.string.logout_ok)) } },
             dismissButton = { TextButton(onClick = { fragen = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }

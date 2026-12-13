@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -59,6 +60,7 @@ import at.skitag.android.data.Schueler
 import at.skitag.android.data.Skischule
 import at.skitag.android.data.abstand
 import at.skitag.android.data.meterText
+import at.skitag.android.ui.segment
 import at.skitag.android.ui.SkiFarben
 import at.skitag.android.ui.Symbol
 import kotlinx.coroutines.delay
@@ -146,7 +148,8 @@ fun GruppeTab(
                 }
             }
         }
-        items(kinder, key = { it.student }) { k ->
+        item { Spacer(Modifier.height(4.dp)) }
+        itemsIndexed(kinder, key = { _, k -> k.student }) { i, k ->
             val offen = gewaehlt != null && gewaehlt == k.chip
             val p = modell.pos(k.chip)
             val d = modell.abstandZu(k.chip)
@@ -159,7 +162,7 @@ fun GruppeTab(
                 (p?.speed ?: 0.0) > 3 -> stringResource(R.string.school_kid_skiing)
                 else -> stringResource(R.string.school_kid_standing)
             }
-            Column {
+            Column(Modifier.segment(i, kinder.size)) {
                 ListItem(
                     colors = ohneGrund,
                     modifier = Modifier.clickable { onWaehlen(if (offen) null else k.chip) },
@@ -197,7 +200,6 @@ fun GruppeTab(
                         if (weg) Text(stringResource(R.string.school_search_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                HorizontalDivider(Modifier.padding(start = 72.dp))
             }
         }
     }
@@ -290,7 +292,8 @@ fun KursTab(modell: SchulModell, g: SchulGruppe, sekunde: Long, onMelden: (Strin
             val vorbei = i < jetztIdx
             val istJetzt = i == jetztIdx
             ListItem(
-                colors = if (istJetzt) androidx.compose.material3.ListItemDefaults.colors(containerColor = SkiFarben.sky.copy(alpha = 0.1f)) else ohneGrund,
+                colors = ohneGrund,
+                modifier = Modifier.segment(i, g.plan.size, farbe = if (istJetzt) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest),
                 leadingContent = { Symbol(planSymbol(p.kind), null, farbe = if (vorbei) MaterialTheme.colorScheme.outline else SkiFarben.sky) },
                 headlineContent = { Text(p.text, color = if (vorbei) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
                     fontWeight = if (istJetzt) FontWeight.Bold else FontWeight.Normal) },

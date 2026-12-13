@@ -86,6 +86,10 @@ app/src/main/java/at/skitag/android/
 Texte stehen in `res/values/strings.xml`, übernommen aus `js/core/i18n.js` (Sie-Form).
 Symbole sind Material Symbols Rounded (Apache 2.0) als Vector Drawables.
 
+Design: Material 3 Expressive (Compose Material 3 1.5.0). Gemeinsame Bausteine stehen in `ui/Ausdruck.kt`:
+segmentierte Listen (`SegZeile`, `Modifier.segment`), Konto-Menü mit Gruppen, verbundene Knöpfe (`VerbundeneWahl`),
+Avatare (Kinder in Keks-Form) und die Ladeanzeige mit wechselnden Formen. SkiTag-Farben bleiben, keine dynamischen Farben.
+
 ## Was noch fehlt
 
 - Skischule mit echtem Server (`/schools/...`, `/routes/...`). Elternnachricht und CSV sind bisher nur Fake.

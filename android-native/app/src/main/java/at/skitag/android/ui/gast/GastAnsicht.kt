@@ -166,7 +166,7 @@ fun GastAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
                     obenFrei = with(dichte) { 140.dp.roundToPx() },
                 )
             } ?: Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+                at.skitag.android.ui.Laden()
             }
 
             // --- Über der Karte ---------------------------------------------------------------
@@ -423,7 +423,7 @@ private fun NotrufDialoge(notruf: Notruf, onAbbrechen: () -> Unit, onSofort: () 
                     Text(stringResource(R.string.sos_group_informed), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
-            confirmButton = { TextButton(onClick = { beendenFragen = true }) { Text(stringResource(R.string.sos_im_ok)) } },
+            confirmButton = { Button(onClick = { beendenFragen = true }) { Text(stringResource(R.string.sos_im_ok)) } },
         )
         Notruf.Fehler -> AlertDialog(
             onDismissRequest = onBeenden,
@@ -445,7 +445,7 @@ private fun NotrufDialoge(notruf: Notruf, onAbbrechen: () -> Unit, onSofort: () 
             onDismissRequest = { beendenFragen = false },
             title = { Text(stringResource(R.string.sos_end_title)) },
             text = { Text(stringResource(R.string.sos_end_text)) },
-            confirmButton = { TextButton(onClick = { beendenFragen = false; onBeenden() }) { Text(stringResource(R.string.sos_end_ok)) } },
+            confirmButton = { Button(onClick = { beendenFragen = false; onBeenden() }) { Text(stringResource(R.string.sos_end_ok)) } },
             dismissButton = { Button(onClick = { beendenFragen = false }) { Text(stringResource(R.string.sos_end_keep)) } },
         )
     }
@@ -470,31 +470,32 @@ private fun ChipMenue(
         Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
             Text(stringResource(R.string.chip_title), style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(8.dp))
-            ListItem(
-                colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = Color.Transparent),
+            at.skitag.android.ui.SegZeile(
+                0, 3, rand = 0.dp,
                 headlineContent = { Text(sitzung.chip ?: "–") },
                 supportingContent = { Text(stringResource(R.string.chip_connected)) },
                 leadingContent = { Symbol(R.drawable.ic_vibration, null) },
             )
-            ListItem(
-                colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = Color.Transparent),
+            at.skitag.android.ui.SegZeile(
+                1, 3, rand = 0.dp,
                 headlineContent = { Text(akku?.let { "$it %" } ?: "–") },
                 supportingContent = { Text(stringResource(R.string.chip_battery)) },
                 leadingContent = { Symbol(R.drawable.ic_battery_5_bar, null) },
             )
-            ListItem(
-                colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = Color.Transparent),
+            at.skitag.android.ui.SegZeile(
+                2, 3, rand = 0.dp,
                 headlineContent = { Text(sitzung.name) },
                 supportingContent = { sitzung.mietstelle?.let { Text(stringResource(R.string.chip_rental, it)) } },
                 leadingContent = { Symbol(R.drawable.ic_person, null) },
             )
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            TextButton(onClick = { abmeldenFragen = true }) {
-                Symbol(R.drawable.ic_logout, null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.logout_ok))
-            }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(12.dp))
+            at.skitag.android.ui.SegZeile(
+                0, 1, rand = 0.dp,
+                onClick = { abmeldenFragen = true },
+                leadingContent = { Symbol(R.drawable.ic_logout, null) },
+                headlineContent = { Text(stringResource(R.string.logout_ok)) },
+            )
+            Spacer(Modifier.height(16.dp))
             when {
                 laeuft -> Button(
                     onClick = { beendenFragen = true },
@@ -523,7 +524,7 @@ private fun ChipMenue(
             onDismissRequest = { abmeldenFragen = false },
             title = { Text(stringResource(R.string.logout_title)) },
             text = { Text(stringResource(R.string.logout_text)) },
-            confirmButton = { TextButton(onClick = { abmeldenFragen = false; onAbmelden() }) { Text(stringResource(R.string.logout_ok)) } },
+            confirmButton = { Button(onClick = { abmeldenFragen = false; onAbmelden() }) { Text(stringResource(R.string.logout_ok)) } },
             dismissButton = { TextButton(onClick = { abmeldenFragen = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
@@ -532,7 +533,7 @@ private fun ChipMenue(
             onDismissRequest = { beendenFragen = false },
             title = { Text(stringResource(R.string.day_stop_title)) },
             text = { Text(stringResource(R.string.day_stop_text)) },
-            confirmButton = { TextButton(onClick = { beendenFragen = false; onBeenden() }) { Text(stringResource(R.string.day_stop)) } },
+            confirmButton = { Button(onClick = { beendenFragen = false; onBeenden() }) { Text(stringResource(R.string.day_stop)) } },
             dismissButton = { Button(onClick = { beendenFragen = false }) { Text(stringResource(R.string.day_stop_keep)) } },
         )
     }

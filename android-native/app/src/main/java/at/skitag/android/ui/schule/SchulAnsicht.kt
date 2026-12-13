@@ -37,6 +37,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
@@ -69,6 +70,8 @@ import at.skitag.android.data.abstand
 import at.skitag.android.data.meterText
 import at.skitag.android.ui.SkiFarben
 import at.skitag.android.ui.Symbol
+import at.skitag.android.ui.KontoMenue
+import at.skitag.android.ui.MenuPunkt
 import at.skitag.android.ui.karte.AlarmPunkt
 import at.skitag.android.ui.karte.FlottenPunkt
 import at.skitag.android.ui.karte.KameraZiel
@@ -242,7 +245,7 @@ fun SchulAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
                 Box(Modifier.weight(1f)) {
                     val s = schule
                     if (s == null || g == null) {
-                        CircularProgressIndicator(Modifier.align(Alignment.Center))
+                        at.skitag.android.ui.Laden(Modifier.align(Alignment.Center))
                     } else when (SchulTab.entries[tab]) {
                         SchulTab.GRUPPE -> GruppeTab(modell, s, sekunde, alarme, gewaehlt,
                             onWaehlen = { c -> if (c == null) gewaehlt = null else kindZeigen(c) },
@@ -330,7 +333,7 @@ fun SchulAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
             onDismissRequest = { abmeldenFragen = false },
             title = { Text(stringResource(R.string.logout_title)) },
             text = { Text(stringResource(R.string.school_logout_text)) },
-            confirmButton = { TextButton(onClick = { abmeldenFragen = false; onAbmelden() }) { Text(stringResource(R.string.logout_ok)) } },
+            confirmButton = { Button(onClick = { abmeldenFragen = false; onAbmelden() }) { Text(stringResource(R.string.logout_ok)) } },
             dismissButton = { TextButton(onClick = { abmeldenFragen = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
@@ -377,22 +380,20 @@ private fun SchulKopf(
                         Text(modell.sitzung.name.take(1).uppercase(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     }
                 }
-                DropdownMenu(expanded = menue, onDismissRequest = { menue = false }) {
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        Text("${modell.sitzung.name} · $gruppe", fontWeight = FontWeight.Bold)
-                        Text(modell.schule.value?.name ?: "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    HorizontalDivider()
-                    DropdownMenuItem(text = { Text(stringResource(R.string.school_count)) }, leadingIcon = { Symbol(R.drawable.ic_group, null) },
-                        onClick = { menue = false; onZaehlen() })
-                    if (!privat) DropdownMenuItem(text = { Text(stringResource(R.string.school_call_office)) }, leadingIcon = { Symbol(R.drawable.ic_call, null) },
-                        onClick = { menue = false; onAnrufen() })
-                    if (modell.sitzung.istFake) DropdownMenuItem(text = { Text(stringResource(R.string.office_test_reset)) },
-                        leadingIcon = { Symbol(R.drawable.ic_today, null) }, onClick = { menue = false; onZuruecksetzen() })
-                    HorizontalDivider()
-                    DropdownMenuItem(text = { Text(stringResource(R.string.logout_ok)) }, leadingIcon = { Symbol(R.drawable.ic_logout, null) },
-                        onClick = { menue = false; onAbmelden() })
-                }
+                KontoMenue(
+                    offen = menue, onSchliessen = { menue = false },
+                    name = "${modell.sitzung.name} · $gruppe",
+                    unter = modell.schule.value?.name ?: "",
+                    farbe = SkiFarben.sky,
+                    gruppen = listOf(
+                        listOfNotNull(
+                            MenuPunkt(stringResource(R.string.school_count), R.drawable.ic_group) { onZaehlen() },
+                            if (!privat) MenuPunkt(stringResource(R.string.school_call_office), R.drawable.ic_call) { onAnrufen() } else null,
+                        ),
+                        if (modell.sitzung.istFake) listOf(MenuPunkt(stringResource(R.string.office_test_reset), R.drawable.ic_today) { onZuruecksetzen() }) else emptyList(),
+                        listOf(MenuPunkt(stringResource(R.string.logout_ok), R.drawable.ic_logout) { onAbmelden() }),
+                    ),
+                )
             }
         }
     }

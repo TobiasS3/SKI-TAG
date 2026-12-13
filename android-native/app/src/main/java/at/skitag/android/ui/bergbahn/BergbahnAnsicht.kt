@@ -35,6 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
@@ -66,6 +67,8 @@ import at.skitag.android.data.Position
 import at.skitag.android.data.Sitzung
 import at.skitag.android.ui.SkiFarben
 import at.skitag.android.ui.Symbol
+import at.skitag.android.ui.KontoMenue
+import at.skitag.android.ui.MenuPunkt
 import at.skitag.android.ui.karte.AlarmPunkt
 import at.skitag.android.ui.karte.FlottenPunkt
 import at.skitag.android.ui.karte.KameraZiel
@@ -219,7 +222,7 @@ fun BergbahnAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
                 Box(Modifier.weight(1f)) {
                     val k = karte
                     if (stand == null || k == null) {
-                        CircularProgressIndicator(Modifier.align(Alignment.Center))
+                        at.skitag.android.ui.Laden(Modifier.align(Alignment.Center))
                     } else {
                         when (LeitTab.entries[tab]) {
                             LeitTab.EINSAETZE -> EinsaetzeTab(
@@ -313,7 +316,7 @@ fun BergbahnAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
             onDismissRequest = { abmeldenFragen = false },
             title = { Text(stringResource(R.string.logout_title)) },
             text = { Text(stringResource(R.string.ops_logout_text)) },
-            confirmButton = { TextButton(onClick = { abmeldenFragen = false; onAbmelden() }) { Text(stringResource(R.string.logout_ok)) } },
+            confirmButton = { Button(onClick = { abmeldenFragen = false; onAbmelden() }) { Text(stringResource(R.string.logout_ok)) } },
             dismissButton = { TextButton(onClick = { abmeldenFragen = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
@@ -381,37 +384,21 @@ private fun Kopfleiste(
                         Text(modell.sitzung.name.take(1).uppercase(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     }
                 }
-                DropdownMenu(expanded = menue, onDismissRequest = { menue = false }) {
-                    val ich = modell.ich
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        Text("${ich?.name ?: modell.sitzung.name} · ${ich?.role ?: ""}", fontWeight = FontWeight.Bold)
-                        Text(ich?.station ?: "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    HorizontalDivider()
-                    DropdownMenuItem(
-                        text = { Text(stringResource(if (pause) R.string.ops_duty_free else R.string.ops_duty_break)) },
-                        leadingIcon = { Symbol(if (pause) R.drawable.ic_shield else R.drawable.ic_pause, null) },
-                        onClick = { menue = false; onPause(!pause) },
-                    )
-                    if (modell.sitzung.istFake) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.ops_test_alarm)) },
-                            leadingIcon = { Symbol(R.drawable.ic_e911_emergency, null) },
-                            onClick = { menue = false; onTestAlarm() },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.ops_test_reset)) },
-                            leadingIcon = { Symbol(R.drawable.ic_today, null) },
-                            onClick = { menue = false; onZuruecksetzen() },
-                        )
-                    }
-                    HorizontalDivider()
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.logout_ok)) },
-                        leadingIcon = { Symbol(R.drawable.ic_logout, null) },
-                        onClick = { menue = false; onAbmelden() },
-                    )
-                }
+                val ich = modell.ich
+                KontoMenue(
+                    offen = menue, onSchliessen = { menue = false },
+                    name = ich?.name ?: modell.sitzung.name,
+                    unter = listOfNotNull(ich?.role, ich?.station).filter { it.isNotEmpty() }.joinToString(" · "),
+                    farbe = if (pause) SkiFarben.ink3 else SkiFarben.sky,
+                    gruppen = listOf(
+                        listOf(MenuPunkt(stringResource(if (pause) R.string.ops_duty_free else R.string.ops_duty_break), if (pause) R.drawable.ic_shield else R.drawable.ic_pause) { onPause(!pause) }),
+                        if (modell.sitzung.istFake) listOf(
+                            MenuPunkt(stringResource(R.string.ops_test_alarm), R.drawable.ic_e911_emergency) { onTestAlarm() },
+                            MenuPunkt(stringResource(R.string.ops_test_reset), R.drawable.ic_today) { onZuruecksetzen() },
+                        ) else emptyList(),
+                        listOf(MenuPunkt(stringResource(R.string.logout_ok), R.drawable.ic_logout) { onAbmelden() }),
+                    ),
+                )
             }
         }
     }

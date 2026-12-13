@@ -2,7 +2,8 @@ package at.skitag.android.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -127,5 +128,12 @@ private val Schrift = Basis.copy(
 
 @Composable
 fun SkiTagTheme(dunkel: Boolean = isSystemInDarkTheme(), inhalt: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (dunkel) Dunkel else Hell, shapes = Formen, typography = Schrift, content = inhalt)
+    // Material 3 Expressive: federnde Bewegungen (MotionScheme.expressive), Formen, die beim Drücken morphen.
+    MaterialExpressiveTheme(
+        colorScheme = if (dunkel) Dunkel else Hell,
+        motionScheme = MotionScheme.expressive(),
+        shapes = Formen,
+        typography = Schrift,
+        content = inhalt,
+    )
 }

@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -263,14 +264,11 @@ fun EinsaetzeTab(
             )
         }
         if (erledigt.isNotEmpty()) {
-            item {
-                Text(stringResource(R.string.ops_done_today), style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp))
-            }
-            items(erledigt, key = { "e-" + it.id }) { a ->
+            item { at.skitag.android.ui.BlockTitel(stringResource(R.string.ops_done_today)) }
+            itemsIndexed(erledigt, key = { _, a -> "e-" + a.id }) { i, a ->
                 val reagiert = a.onsiteAt?.let { ((it - a.at) / 60_000).toInt() }
-                ListItem(
-                    colors = ohneGrund,
+                at.skitag.android.ui.SegZeile(
+                    i, erledigt.size,
                     headlineContent = { Text(ortText(karte, a), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     supportingContent = {
                         Text(listOfNotNull(
@@ -359,7 +357,7 @@ private fun EinsatzKarte(
             Text(seitText(context, a.at), style = MaterialTheme.typography.labelLarge)
         }
         if (a.status == "accepted") {
-            LinearProgressIndicator(
+            androidx.compose.material3.LinearWavyProgressIndicator(
                 progress = { modell.helfer(a.staff ?: "").f.toFloat() },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp),
                 color = farbe,
@@ -545,22 +543,22 @@ fun TeamTab(
                     }
                     Spacer(Modifier.height(12.dp))
                     val pause = modell.ichId in stand.pause
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        listOf(false, true).forEachIndexed { i, p ->
-                            SegmentedButton(
-                                selected = pause == p,
-                                onClick = {
-                                    if (pause != p) {
-                                        modell.pause(p)
-                                        onMelden(context.getString(if (p) R.string.ops_duty_break_toast else R.string.ops_duty_free_toast))
-                                    }
-                                },
-                                enabled = meinZustand != "busy",
-                                shape = SegmentedButtonDefaults.itemShape(i, 2),
-                                icon = { Symbol(if (p) R.drawable.ic_pause else R.drawable.ic_shield, null, Modifier.size(18.dp)) },
-                            ) { Text(stringResource(if (p) R.string.ops_duty_break else R.string.ops_duty_free)) }
-                        }
-                    }
+                    at.skitag.android.ui.VerbundeneWahl(
+                        optionen = listOf(
+                            at.skitag.android.ui.Wahl(stringResource(R.string.ops_duty_free), R.drawable.ic_shield, SkiFarben.ok),
+                            at.skitag.android.ui.Wahl(stringResource(R.string.ops_duty_break), R.drawable.ic_pause),
+                        ),
+                        gewaehlt = if (pause) 1 else 0,
+                        onWahl = { i ->
+                            val p = i == 1
+                            if (pause != p) {
+                                modell.pause(p)
+                                onMelden(context.getString(if (p) R.string.ops_duty_break_toast else R.string.ops_duty_free_toast))
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = meinZustand != "busy",
+                    )
                     Spacer(Modifier.height(8.dp))
                     Text(
                         stringResource(when { meinZustand == "busy" -> R.string.ops_team_hint_busy; modell.ichId in stand.pause -> R.string.ops_team_hint_break; else -> R.string.ops_team_hint_free }),
@@ -579,11 +577,12 @@ fun TeamTab(
         val andere = modell.team.filter { it.id != modell.ichId }
             .map { m -> val h = modell.helfer(m.id); Triple(m, h, abstand(la, ln, h.lat, h.lng)) }
             .sortedBy { it.third }
-        items(andere, key = { it.first.id }) { (m, h, d) ->
+        item { Spacer(Modifier.height(12.dp)) }
+        itemsIndexed(andere, key = { _, t -> t.first.id }) { i, (m, h, d) ->
             val (k, a) = zustand(m.id)
-            ListItem(
-                colors = ohneGrund,
-                modifier = Modifier.clickable { if (a != null) onEinsatz(a.id) else onZeigen(h.lat, h.lng) },
+            at.skitag.android.ui.SegZeile(
+                i, andere.size,
+                onClick = { if (a != null) onEinsatz(a.id) else onZeigen(h.lat, h.lng) },
                 headlineContent = { Text(m.name, fontWeight = FontWeight.SemiBold) },
                 supportingContent = {
                     Text(
@@ -592,11 +591,7 @@ fun TeamTab(
                         maxLines = 2,
                     )
                 },
-                leadingContent = {
-                    Box(Modifier.size(40.dp).background(farbe(k), CircleShape), contentAlignment = Alignment.Center) {
-                        Text(m.name.take(1), color = Color.White, fontWeight = FontWeight.Bold)
-                    }
-                },
+                leadingContent = { at.skitag.android.ui.Avatar(m.name, farbe(k), 40.dp) },
                 trailingContent = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(titel(k)), color = farbe(k), style = MaterialTheme.typography.labelLarge)
@@ -694,17 +689,20 @@ fun LifteTab(modell: BergbahnModell, karte: SkiKarte, stand: OpsStand, wetter: W
                         }
                     }
                     Spacer(Modifier.height(6.dp))
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        listOf("open" to R.string.ops_lifts_set_open, "hold" to R.string.ops_lifts_set_hold, "closed" to R.string.ops_lifts_set_closed)
-                            .forEachIndexed { i, (m, titel) ->
-                                SegmentedButton(
-                                    selected = modus == m,
-                                    onClick = { if (m == "closed" && modus != "closed") frage = name else if (m != modus) setzen(name, m) },
-                                    shape = SegmentedButtonDefaults.itemShape(i, 3),
-                                    icon = {},
-                                ) { Text(stringResource(titel)) }
-                            }
-                    }
+                    val modi = listOf("open", "hold", "closed")
+                    at.skitag.android.ui.VerbundeneWahl(
+                        optionen = listOf(
+                            at.skitag.android.ui.Wahl(stringResource(R.string.ops_lifts_set_open), farbe = SkiFarben.ok),
+                            at.skitag.android.ui.Wahl(stringResource(R.string.ops_lifts_set_hold), farbe = SkiFarben.sun),
+                            at.skitag.android.ui.Wahl(stringResource(R.string.ops_lifts_set_closed), farbe = SkiFarben.ink2),
+                        ),
+                        gewaehlt = modi.indexOf(modus),
+                        onWahl = { i ->
+                            val m = modi[i]
+                            if (m == "closed" && modus != "closed") frage = name else if (m != modus) setzen(name, m)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                     if (frage == name) {
                         Text(stringResource(R.string.ops_lifts_why), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -805,11 +803,12 @@ fun ChipsTab(
             }
         }
         if (gezeigt.isEmpty()) item { Text(stringResource(R.string.ops_chips_none), Modifier.padding(20.dp)) }
-        items(gezeigt, key = { it.id }) { chip ->
+        itemsIndexed(gezeigt, key = { _, c -> c.id }) { i, chip ->
             val p = flotte[chip.id]
-            ListItem(
-                colors = ListItemDefaults.colors(containerColor = if (chip.id == gewaehlt) SkiFarben.sky.copy(alpha = 0.08f) else Color.Transparent),
-                modifier = Modifier.clickable { onWaehlen(chip.id); p?.let(onZeigen) },
+            at.skitag.android.ui.SegZeile(
+                i, gezeigt.size,
+                farbe = if (chip.id == gewaehlt) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
+                onClick = { onWaehlen(chip.id); p?.let(onZeigen) },
                 headlineContent = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(chip.id, fontWeight = FontWeight.SemiBold)

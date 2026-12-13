@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -47,6 +48,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
@@ -81,8 +83,11 @@ import at.skitag.android.data.Sitzung
 import at.skitag.android.data.Skischule
 import at.skitag.android.data.abstand
 import at.skitag.android.data.meterText
+import at.skitag.android.ui.segment
 import at.skitag.android.ui.SkiFarben
 import at.skitag.android.ui.Symbol
+import at.skitag.android.ui.KontoMenue
+import at.skitag.android.ui.MenuPunkt
 import at.skitag.android.ui.karte.AlarmPunkt
 import at.skitag.android.ui.karte.FlottenPunkt
 import at.skitag.android.ui.karte.KameraZiel
@@ -160,7 +165,7 @@ fun BueroAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
                 }
                 Box(Modifier.weight(1f)) {
                     val s = schule
-                    if (s == null) CircularProgressIndicator(Modifier.align(Alignment.Center))
+                    if (s == null) at.skitag.android.ui.Laden(Modifier.align(Alignment.Center))
                     else when (BueroTab.entries[tab]) {
                         BueroTab.GRUPPEN -> GruppenListe(modell, s, live, sekunde, offeneGruppe,
                             onOeffnen = { id ->
@@ -208,17 +213,14 @@ fun BueroAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
                             Surface(onClick = { menue = true }, shape = CircleShape, color = SkiFarben.sky) {
                                 Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { Text(sitzung.name.take(1), fontWeight = FontWeight.Bold) }
                             }
-                            DropdownMenu(expanded = menue, onDismissRequest = { menue = false }) {
-                                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                                    Text(sitzung.name, fontWeight = FontWeight.Bold)
-                                    Text(schule?.name ?: "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                HorizontalDivider()
-                                if (sitzung.istFake) DropdownMenuItem(text = { Text(stringResource(R.string.office_test_reset)) },
-                                    leadingIcon = { Symbol(R.drawable.ic_today, null) }, onClick = { menue = false; modell.zuruecksetzen() })
-                                DropdownMenuItem(text = { Text(stringResource(R.string.logout_ok)) }, leadingIcon = { Symbol(R.drawable.ic_logout, null) },
-                                    onClick = { menue = false; abmeldenFragen = true })
-                            }
+                            KontoMenue(
+                                offen = menue, onSchliessen = { menue = false },
+                                name = sitzung.name, unter = schule?.name ?: "", farbe = SkiFarben.sky,
+                                gruppen = listOf(
+                                    if (sitzung.istFake) listOf(MenuPunkt(stringResource(R.string.office_test_reset), R.drawable.ic_today) { modell.zuruecksetzen() }) else emptyList(),
+                                    listOf(MenuPunkt(stringResource(R.string.logout_ok), R.drawable.ic_logout) { abmeldenFragen = true }),
+                                ),
+                            )
                         }
                     }
                 }
@@ -243,7 +245,7 @@ fun BueroAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
             onDismissRequest = { abmeldenFragen = false },
             title = { Text(stringResource(R.string.logout_title)) },
             text = { Text(stringResource(R.string.office_logout_text)) },
-            confirmButton = { TextButton(onClick = { abmeldenFragen = false; onAbmelden() }) { Text(stringResource(R.string.logout_ok)) } },
+            confirmButton = { Button(onClick = { abmeldenFragen = false; onAbmelden() }) { Text(stringResource(R.string.logout_ok)) } },
             dismissButton = { TextButton(onClick = { abmeldenFragen = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
@@ -272,7 +274,7 @@ private fun GruppenListe(
                 ListItem(
                     colors = ohneGrund,
                     modifier = Modifier.clickable { onOeffnen(id) },
-                    leadingContent = { KindKreis(g.teacher, farbe(g.color)) },
+                    leadingContent = { at.skitag.android.ui.Avatar(g.teacher, farbe(g.color), 40.dp) },
                     headlineContent = { Text(g.name, fontWeight = FontWeight.SemiBold) },
                     supportingContent = { Text(listOfNotNull(g.teacher, ort, "${stringResource(R.string.school_pickup_title)} ${g.pickup.time}").joinToString(" · ")) },
                     trailingContent = {
@@ -385,11 +387,11 @@ private fun SchuelerListe(
             }
         }
         if (treffer.isEmpty()) item { Fussnote(stringResource(R.string.office_search_none)) }
-        items(treffer, key = { it.second.student }) { (gid, k) ->
+        itemsIndexed(treffer, key = { _, t -> t.second.student }) { i, (gid, k) ->
             val g = s.groups.getValue(gid)
             val p = k.chip?.let { c -> live[gid]?.kinder?.firstOrNull { it.chip == c } }
             val ort = p?.let { modell.karte.value?.chipOrt(it) }
-            Column {
+            Column(Modifier.segment(i, treffer.size)) {
                 ListItem(
                     colors = ohneGrund,
                     modifier = Modifier.clickable { onOeffnen(k.student) },
@@ -421,7 +423,6 @@ private fun SchuelerListe(
                         }
                     }
                 }
-                HorizontalDivider(Modifier.padding(start = 72.dp))
             }
         }
     }
@@ -516,11 +517,12 @@ private fun ChipsListe(s: Skischule) {
         }
         if (filter == null && s.stations.isNotEmpty()) {
             item { Ueberschrift(stringResource(R.string.office_stations)) }
-            items(s.stations, key = { it.id }) { st ->
+            itemsIndexed(s.stations, key = { _, st -> st.id }) { i, st ->
                 val drin = s.chips.filter { it.station == st.id && it.status == "charging" }
                 val voll = drin.count { (it.battery ?: 0) >= 95 }
                 ListItem(
                     colors = ohneGrund,
+                    modifier = Modifier.segment(i, s.stations.size),
                     leadingContent = { Symbol(R.drawable.ic_battery_5_bar, null, farbe = SkiFarben.sun) },
                     headlineContent = { Text(st.name, fontWeight = FontWeight.SemiBold) },
                     supportingContent = {
@@ -534,16 +536,17 @@ private fun ChipsListe(s: Skischule) {
             }
             item { Ueberschrift(stringResource(R.string.office_stock_all, bestand.size)) }
         }
-        items(liste, key = { it.chip }) { c -> ChipZeile(c, s) }
+        itemsIndexed(liste, key = { _, c -> c.chip }) { i, c -> ChipZeile(c, s, i, liste.size) }
     }
 }
 
 @Composable
-private fun ChipZeile(c: BestandZeile, s: Skischule) {
+private fun ChipZeile(c: BestandZeile, s: Skischule, i: Int = 0, n: Int = 1) {
     val wer = c.name ?: c.teacher?.let { "${stringResource(R.string.office_teacher)} $it" }
     val wo = c.station?.let { id -> s.stations.firstOrNull { it.id == id }?.name }
     ListItem(
         colors = ohneGrund,
+        modifier = Modifier.segment(i, n),
         leadingContent = { Box(Modifier.size(12.dp).background(statusFarbe(c.status), CircleShape)) },
         headlineContent = { Text(c.chip, fontWeight = FontWeight.SemiBold) },
         supportingContent = { Text(listOfNotNull(chipStatus(c.status), wer, c.group?.let { s.groups[it]?.name }, wo, c.note).joinToString(" · ")) },

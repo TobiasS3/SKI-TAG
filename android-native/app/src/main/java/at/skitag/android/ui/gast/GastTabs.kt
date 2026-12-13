@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
@@ -66,23 +67,32 @@ import at.skitag.android.ui.Symbol
 import at.skitag.android.ui.farbeAus
 import java.util.Locale
 
-/** Gerüst für die Tabs: großer Titel, der beim Scrollen kleiner wird, rechts der Chip-Knopf. */
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Gerüst für die Tabs: großer flexibler Titel (Material 3 Expressive) mit Untertitel,
+ * der beim Scrollen kleiner wird, rechts der Chip-Knopf als runde Tonfläche.
+ */
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun TabSeite(titel: String, onChip: () -> Unit, inhalt: @Composable (PaddingValues) -> Unit) {
+private fun TabSeite(titel: String, onChip: () -> Unit, untertitel: String? = null, inhalt: @Composable (PaddingValues) -> Unit) {
     val verhalten = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(verhalten.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
-                title = { Text(titel) },
+            androidx.compose.material3.LargeFlexibleTopAppBar(
+                title = { Text(titel, fontWeight = FontWeight.ExtraBold) },
+                subtitle = untertitel?.let { { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) } },
                 actions = {
-                    IconButton(onClick = onChip) { Symbol(R.drawable.ic_battery_5_bar, stringResource(R.string.chip_menu)) }
+                    androidx.compose.material3.FilledTonalIconButton(
+                        onClick = onChip,
+                        shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
+                        modifier = Modifier.padding(end = 8.dp),
+                    ) { Symbol(R.drawable.ic_battery_5_bar, stringResource(R.string.chip_menu)) }
                 },
                 scrollBehavior = verhalten,
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background, scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background, scrolledContainerColor = MaterialTheme.colorScheme.background),
             )
         },
+        containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
     ) { inhalt(it) }
 }
@@ -101,7 +111,7 @@ fun GruppenTab(
     var frage by remember { mutableStateOf<Pair<String?, String>?>(null) }
     var filter by remember { mutableStateOf("alle") }
     val ich = sitzung.chip?.let { positionen[it] }
-    TabSeite(gruppe?.name ?: stringResource(R.string.group_title), onChip) { innen ->
+    TabSeite(gruppe?.name ?: stringResource(R.string.group_title), onChip, gruppe?.let { stringResource(R.string.group_lead, it.members.size) }) { innen ->
         if (gruppe == null) {
             Text(stringResource(R.string.group_none), Modifier.padding(innen).padding(24.dp), style = MaterialTheme.typography.bodyLarge)
             return@TabSeite
@@ -110,16 +120,14 @@ fun GruppenTab(
         val gezeigt = andere.filter { !(filter == "kinder" && !it.kid) }
         LazyColumn(contentPadding = innen, modifier = Modifier.fillMaxSize()) {
             item {
-                Text(
-                    stringResource(R.string.group_lead, gruppe.members.size),
-                    Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                at.skitag.android.ui.VerbundeneWahl(
+                    optionen = listOf(at.skitag.android.ui.Wahl("Alle", R.drawable.ic_group), at.skitag.android.ui.Wahl("Kinder")),
+                    gewaehlt = if (filter == "kinder") 1 else 0,
+                    onWahl = { filter = if (it == 1) "kinder" else "alle" },
+                    modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp).fillMaxWidth(0.62f),
                 )
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(filter == "alle", { filter = "alle" }, { Text("Alle") })
-                    FilterChip(filter == "kinder", { filter = "kinder" }, { Text("Kinder") })
-                }
             }
-            items(gezeigt, key = { it.chip }) { m ->
+            itemsIndexed(gezeigt, key = { _, m -> m.chip }) { i, m ->
                 val p = positionen[m.chip]
                 val weg = if (p != null && ich != null) abstand(ich.lat, ich.lng, p.lat, p.lng) else null
                 val status = when {
@@ -128,8 +136,9 @@ fun GruppenTab(
                     p.kind == "piste" -> stringResource(R.string.group_on_piste)
                     else -> stringResource(R.string.group_still)
                 }
-                ListItem(
-                    colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = Color.Transparent),
+                at.skitag.android.ui.SegZeile(
+                    i, gezeigt.size,
+                    onClick = { p?.let(onZeigen) },
                     headlineContent = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(m.name, fontWeight = FontWeight.SemiBold)
@@ -150,22 +159,21 @@ fun GruppenTab(
                             color = if ((weg ?: 0.0) > 1500) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     },
-                    leadingContent = {
-                        Box(Modifier.size(44.dp).background(farbeAus(m.color), CircleShape), contentAlignment = Alignment.Center) {
-                            Text(m.name.take(1), color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                        }
-                    },
+                    leadingContent = { at.skitag.android.ui.Avatar(m.name, farbeAus(m.color), keks = m.kid) },
                     trailingContent = {
-                        Row {
-                            IconButton(onClick = { p?.let(onZeigen) }, enabled = p != null) { Symbol(R.drawable.ic_map, stringResource(R.string.group_show)) }
-                            IconButton(onClick = { frage = m.chip to m.name }) { Symbol(R.drawable.ic_vibration, stringResource(R.string.group_signal)) }
+                        androidx.compose.material3.FilledTonalIconButton(onClick = { frage = m.chip to m.name }, shapes = androidx.compose.material3.IconButtonDefaults.shapes()) {
+                            Symbol(R.drawable.ic_vibration, stringResource(R.string.group_signal))
                         }
                     },
                 )
             }
             item {
-                HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                FilledTonalButton(onClick = { frage = null to "" }, modifier = Modifier.padding(16.dp).fillMaxWidth()) {
+                Button(
+                    onClick = { frage = null to "" },
+                    modifier = Modifier.padding(16.dp).fillMaxWidth().height(56.dp),
+                    shapes = androidx.compose.material3.ButtonDefaults.shapes(),
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = SkiFarben.sky, contentColor = Color.White),
+                ) {
                     Symbol(R.drawable.ic_vibration, null)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.group_signal_all))
@@ -265,12 +273,11 @@ fun MeinTagTab(tag: TagStand, karte: SkiKarte?, onStart: () -> Unit, onChip: () 
                     }
                 }
                 if (tag.laeufe.isNotEmpty()) {
-                    item {
-                        Text(stringResource(R.string.day_run_list), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
-                    }
-                    items(tag.laeufe.reversed(), key = { it.nr }) { l ->
-                        ListItem(
-                            colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = Color.Transparent),
+                    item { at.skitag.android.ui.BlockTitel(stringResource(R.string.day_run_list)) }
+                    val liste = tag.laeufe.reversed()
+                    itemsIndexed(liste, key = { _, l -> l.nr }) { i, l ->
+                        at.skitag.android.ui.SegZeile(
+                            i, liste.size,
                             headlineContent = { Text(l.name ?: "${stringResource(R.string.day_run)} ${l.nr}") },
                             supportingContent = { Text("${meterText(l.meter)} · ${l.hoehenmeter} Hm") },
                             leadingContent = { Box(Modifier.size(14.dp).background(SkiFarben.piste(l.farbe), CircleShape)) },

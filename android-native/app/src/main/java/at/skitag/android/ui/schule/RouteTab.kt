@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -51,6 +52,7 @@ import at.skitag.android.data.SchulRoute
 import at.skitag.android.data.Wertung
 import at.skitag.android.data.abstand
 import at.skitag.android.data.meterText
+import at.skitag.android.ui.segment
 import at.skitag.android.ui.SkiFarben
 import at.skitag.android.ui.Symbol
 import java.util.Locale
@@ -139,8 +141,8 @@ fun RouteTab(
                     Fussnote(stringResource(R.string.route_track_hint))
                 }
                 if (rang.isEmpty()) item { Fussnote(stringResource(R.string.route_rank_empty)) }
-                items(rang, key = { it.student }) { w ->
-                    RangZeile(w, spurVon == w.student) {
+                itemsIndexed(rang, key = { _, w -> w.student }) { i, w ->
+                    RangZeile(w, spurVon == w.student, i, rang.size) {
                         spurVon = if (spurVon == w.student) null else w.student
                         w.path.getOrNull(w.path.size / 2)?.let { onZeigen(it[0], it[1], 16.0); onEinklappen() }
                     }
@@ -158,11 +160,11 @@ fun RouteTab(
             val andere = liste.filter { it.id != route.id }
             if (andere.isNotEmpty()) {
                 item { Ueberschrift(stringResource(R.string.route_history)) }
-                items(andere, key = { it.id }) { r ->
+                itemsIndexed(andere, key = { _, r -> r.id }) { i, r ->
                     val sieger = modell.ergebnisse(r).firstOrNull { it.place == 1 }
                     ListItem(
                         colors = ohneGrund,
-                        modifier = Modifier.clickable { gewaehlteId = r.id; spurVon = null; r.line.firstOrNull()?.let { onZeigen(it[0], it[1], 15.5) } },
+                        modifier = Modifier.segment(i, andere.size).clickable { gewaehlteId = r.id; spurVon = null; r.line.firstOrNull()?.let { onZeigen(it[0], it[1], 15.5) } },
                         leadingContent = { Symbol(R.drawable.ic_route, null, farbe = FARBE_ROUTE) },
                         headlineContent = { Text(r.name, fontWeight = FontWeight.SemiBold) },
                         supportingContent = {
@@ -181,7 +183,7 @@ fun RouteTab(
             onDismissRequest = { loeschenFrage = null },
             title = { Text(stringResource(R.string.route_delete_title, r.name)) },
             text = { Text(stringResource(R.string.route_delete_text)) },
-            confirmButton = { TextButton(onClick = { modell.routeLoeschen(r.id); loeschenFrage = null; gewaehlteId = null; spurVon = null }) { Text(stringResource(R.string.route_delete)) } },
+            confirmButton = { Button(onClick = { modell.routeLoeschen(r.id); loeschenFrage = null; gewaehlteId = null; spurVon = null }) { Text(stringResource(R.string.route_delete)) } },
             dismissButton = { TextButton(onClick = { loeschenFrage = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
@@ -219,7 +221,7 @@ private fun RouteKopf(modell: SchulModell, r: SchulRoute, rang: List<Wertung>, s
                 lauf != null && lauf.offen -> {
                     val fertig = rang.count { it.state == "finished" }
                     Text(stringResource(R.string.route_run_live, fertig, rang.size), fontWeight = FontWeight.Bold, color = FARBE_ROUTE)
-                    LinearProgressIndicator(progress = { if (rang.isEmpty()) 0f else fertig.toFloat() / rang.size }, modifier = Modifier.fillMaxWidth(), color = FARBE_ROUTE)
+                    androidx.compose.material3.LinearWavyProgressIndicator(progress = { if (rang.isEmpty()) 0f else fertig.toFloat() / rang.size }, modifier = Modifier.fillMaxWidth(), color = FARBE_ROUTE)
                     OutlinedButton(onClick = {
                         val a = modell.laufBeenden(r.id)
                         onMelden(if (a.ok) context.getString(R.string.route_run_done) else a.fehler ?: "")
@@ -243,11 +245,13 @@ private fun RouteKopf(modell: SchulModell, r: SchulRoute, rang: List<Wertung>, s
 }
 
 @Composable
-fun RangZeile(w: Wertung, gewaehlt: Boolean, onClick: () -> Unit) {
+fun RangZeile(w: Wertung, gewaehlt: Boolean, i: Int, n: Int, onClick: () -> Unit) {
     val platzFarbe = when (w.place) { 1 -> GOLD; 2 -> SILBER; 3 -> BRONZE; else -> null }
     ListItem(
-        colors = if (gewaehlt) ListItemDefaults.colors(containerColor = farbe(w.color).copy(alpha = 0.12f)) else ohneGrund,
-        modifier = Modifier.clickable(enabled = w.path.size > 1, onClick = onClick),
+        colors = ohneGrund,
+        modifier = Modifier
+            .segment(i, n, farbe = if (gewaehlt) farbe(w.color).copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceContainerLowest)
+            .clickable(enabled = w.path.size > 1, onClick = onClick),
         leadingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
@@ -266,7 +270,7 @@ fun RangZeile(w: Wertung, gewaehlt: Boolean, onClick: () -> Unit) {
                 "riding" -> Column {
                     Text(stringResource(R.string.route_rank_riding, (w.progress * 100).toInt()))
                     Spacer(Modifier.height(4.dp))
-                    LinearProgressIndicator(progress = { w.progress.toFloat() }, modifier = Modifier.fillMaxWidth(), color = farbe(w.color))
+                    androidx.compose.material3.LinearWavyProgressIndicator(progress = { w.progress.toFloat() }, modifier = Modifier.fillMaxWidth(), color = farbe(w.color))
                 }
                 else -> Text(stringResource(R.string.route_rank_waiting))
             }
@@ -276,5 +280,4 @@ fun RangZeile(w: Wertung, gewaehlt: Boolean, onClick: () -> Unit) {
                 color = if (w.place == 1) SkiFarben.ok else MaterialTheme.colorScheme.onSurface)
         },
     )
-    HorizontalDivider(Modifier.padding(start = 88.dp))
 }
