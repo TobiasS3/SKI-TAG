@@ -69,6 +69,57 @@ class SkiKarte(val daten: SkiKartenDatei) {
         else -> null
     }
 
+    /** Nächste Piste oder nächster Lift zu einem Punkt, mit Höhe (wie placeAt in slopes.js) */
+    fun ortBei(lat: Double, lng: Double): Ort? {
+        var best: Kante? = null
+        var bestD = Double.MAX_VALUE
+        var bestF = 0.0
+        for (e in daten.edges) {
+            if (e.kind == "walk") continue
+            var i = 0
+            while (i < e.coords.size) {
+                val c = e.coords[i]
+                val d = abstand(lat, lng, c[0], c[1])
+                if (d < bestD) { bestD = d; best = e; bestF = if (e.coords.size > 1) i.toDouble() / (e.coords.size - 1) else 0.0 }
+                i += 2
+            }
+        }
+        val e = best ?: return null
+        val ele = (daten.ele[e.a] + (daten.ele[e.b] - daten.ele[e.a]) * bestF).toInt()
+        return Ort(e.kind, kurzName(e), bestD, ele)
+    }
+
+    private fun pistenName(p: Piste) = if (p.name != null && p.ref != null) "${p.ref} ${p.name}" else p.name ?: p.ref?.let { "Piste $it" }
+
+    /** „21 Streif Familienabfahrt“ oder „Hahnenkammbahn“ */
+    fun kurzName(e: Kante): String? = when (e.kind) {
+        "lift" -> daten.lifts.getOrNull(e.ref ?: -1)?.name
+        "piste" -> daten.pistes.getOrNull(e.ref ?: -1)?.let(::pistenName)
+        else -> null
+    }
+
+    /** Ortsname, wenn in 400 m etwas ist (wie placeLabel) */
+    fun ortsName(lat: Double, lng: Double): String? = ortBei(lat, lng)?.takeIf { it.abstand <= 400 }?.name
+
+    /** Ort eines Chips: Der Chip meldet selbst Lift oder Piste (kind + ref) */
+    fun chipOrt(p: Position): String? = when {
+        p.kind == "lift" && p.ref != null -> daten.lifts.getOrNull(p.ref)?.name
+        p.kind == "piste" && p.ref != null -> daten.pistes.getOrNull(p.ref)?.let(::pistenName) ?: ortsName(p.lat, p.lng)
+        else -> ortsName(p.lat, p.lng)
+    }
+
+    /** Eindeutige Lifte (gleicher Name im gleichen Gebiet = ein Eintrag) */
+    val liftListe: List<LiftEintrag> by lazy {
+        val gesehen = LinkedHashMap<String, LiftEintrag>()
+        for (e in daten.edges) {
+            if (e.kind != "lift") continue
+            val l = daten.lifts.getOrNull(e.ref ?: -1) ?: continue
+            val gebiet = daten.nodeArea.getOrNull(e.a) ?: 0
+            gesehen.getOrPut("$gebiet:${l.name}") { LiftEintrag(l, gebiet, e.a) }
+        }
+        gesehen.values.toList()
+    }
+
     fun naechsterKnoten(lat: Double, lng: Double, gebiet: Int? = null): Int {
         var best = daten.core.first()
         var bestD = Double.MAX_VALUE
@@ -115,3 +166,7 @@ class SkiKarte(val daten: SkiKartenDatei) {
         private const val GEH_TEMPO = 1.2
     }
 }
+
+data class Ort(val kind: String, val name: String?, val abstand: Double, val hoehe: Int)
+
+data class LiftEintrag(val lift: Lift, val gebiet: Int, val knoten: Int)

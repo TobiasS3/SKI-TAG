@@ -5,7 +5,7 @@ Sie steht neben der Browser-App (Repo-Wurzel) und der iPhone-App; deren Code wir
 Was sie braucht, holt sie sich beim Bauen aus dem Repo: `data/fake`, `data/skimap/kitzski.json`
 und Tobis Winterkarte aus `assets/terrain`.
 
-## Was schon geht (Stufe 1)
+## Was schon geht
 
 - Login mit Vorname und Code in sechs Kästchen. Der Code bestimmt die Rolle.
   Test-Codes aus `data/fake/codes.json` gehen ohne Netz, alle anderen fragt die App beim Server (`/login`).
@@ -15,7 +15,19 @@ und Tobis Winterkarte aus `assets/terrain`.
   - Chip-Menü als Bottom Sheet, „Tracking starten“ und „Tag beenden“ stehen ganz unten.
   - SOS: 3 Sekunden halten, dann 5 Sekunden Countdown mit Abbrechen. Mit Test-Code geht nichts an die Bergbahn.
   - Gruppe vibrieren lassen, jede Person einzeln oder alle auf einmal.
-- Bergbahn, Skilehrer, Privatlehrer und Büro sehen vorerst eine Seite mit Rolle und Abmelden.
+  - „Mein Tag“ bleibt beim Neustart der App erhalten (DataStore), bis der Code abläuft.
+- Bergbahn-Leitstand (`BERG27`), wie `views/staff` in der Browser-App:
+  - Karte mit Einsätzen als rote Punkte (Suche orange), allen Miet-Chips, den Kollegen
+    und gestrichelten Linien zum Einsatz. Für den eigenen Einsatz zeigt sie die Route über Pisten und Lifte.
+  - Tabs Einsätze, Team, Lifte und Chips im Bottom Sheet.
+  - Einsatz-Detail: Annehmen oder Weitergeben, Bin vor Ort, Einsatz abschließen mit Ausgang,
+    fremde Einsätze selbst übernehmen, Verlauf, Koordinaten kopieren, 140 anrufen.
+  - Ein neuer Alarm für Sie kommt als rotes Vollbild mit Vibration und 60-Sekunden-Ring.
+    Ohne Antwort geht er an den nächsten freien Kollegen.
+  - Dienst oder Pause, Lifte auf Läuft, Stopp oder Zu stellen (mit Grund), Chip suchen und Suchauftrag starten.
+  - Die Einsätze kommen aus einem Fake-Server in der App (`data/Einsaetze.kt`, nachgebaut nach `fake-ops.js`).
+    Etwa 14 Sekunden nach dem Öffnen kommt ein Beispiel-Alarm.
+- Skilehrer, Privatlehrer und Büro sehen vorerst eine Seite mit Rolle und Abmelden.
 - Hell und dunkel, je nach Systemeinstellung. Farben aus `css/base/variables.css`, keine dynamischen Farben.
 
 Mit Test-Codes bewegen sich die Chips über die echten Pisten und Lifte, wie in der Browser-App
@@ -42,12 +54,14 @@ Artefakt `skitag-android-native-apk`).
 
 ```
 app/src/main/java/at/skitag/android/
-  MainActivity.kt        Start, Navigation zwischen Login, Gast und Rolle
-  data/                  Login, Sitzung (DataStore), Skikarte, Chip-Simulation, Live-Daten, Wetter, Mein Tag
+  MainActivity.kt        Start, Navigation zwischen Login, Gast, Bergbahn und Rolle
+  data/                  Login, Sitzung (DataStore), Skikarte, Chip-Simulation, Live-Daten, Wetter, Mein Tag,
+                         Einsätze (Fake-Server), Liftstatus
   ui/Theme.kt            Farben, Formen, Schrift
   ui/login/              Anmeldung
   ui/karte/              MapLibre-Karte mit Winterkacheln
   ui/gast/               Gast-Ansicht mit Tabs, Chip-Menü und SOS
+  ui/bergbahn/           Leitstand: Karte, Tabs, Alarm-Vollbild
   ui/rolle/              Platzhalter für die anderen Rollen
 ```
 
@@ -56,8 +70,10 @@ Symbole sind Material Symbols Rounded (Apache 2.0) als Vector Drawables.
 
 ## Was noch fehlt
 
-- Ansichten für Bergbahn, Skischule, Büro und Privatlehrer
+- Ansichten für Skischule, Büro und Privatlehrer
+- Leitstand mit echtem Server: Einsätze, Lifte und Chips laufen bisher nur über den Fake-Server.
+  Das SOS eines Gastes kommt dort noch nicht an.
+- Sirene beim Alarm (bisher nur Vibration) und Alarm bei gesperrtem Bildschirm (Push)
 - Lawinenwarnstufe, Abzeichen, Hüttenpass, Suche
 - Tagesfilm (MP4)
-- Mein Tag übersteht keinen Neustart der App
 - Ablauf um Mitternacht, solange die App offen ist

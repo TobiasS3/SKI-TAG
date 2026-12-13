@@ -34,6 +34,9 @@ class Uhr(fake: Boolean) {
     } else 0L
 
     fun jetzt(): Long = System.currentTimeMillis() + versatz
+
+    /** Echte Zeit (z. B. vom Einsatz-Server) auf die Demo-Uhr umrechnen */
+    fun anzeige(echt: Long): Long = echt + versatz
     fun zeit(): LocalTime = java.time.Instant.ofEpochMilli(jetzt()).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
 }
 

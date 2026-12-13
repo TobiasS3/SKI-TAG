@@ -45,6 +45,21 @@ import kotlin.math.roundToInt
 /** Wer auf der Karte steht: Chip, Anfangsbuchstabe, Farbe, ob es „Sie“ sind. */
 data class Markierung(val chip: String, val name: String, val farbe: Int, val ich: Boolean, val pos: Position)
 
+/** Kleine Punkte für alle Miet-Chips (Bergbahn) */
+data class FlottenPunkt(val id: String, val lat: Double, val lng: Double, val farbe: Int)
+
+/** Einsatz als roter (SOS) oder oranger (Suche) Punkt */
+data class AlarmPunkt(val id: String, val lat: Double, val lng: Double, val farbe: Int, val neu: Boolean, val ausgewaehlt: Boolean)
+
+/** Linie, z. B. Helfer → Einsatz (gestrichelt) oder eigene Route */
+data class KartenLinie(val punkte: List<Pair<Double, Double>>, val farbe: Int, val gestrichelt: Boolean)
+
+data class KartenExtra(
+    val flotte: List<FlottenPunkt> = emptyList(),
+    val alarme: List<AlarmPunkt> = emptyList(),
+    val linien: List<KartenLinie> = emptyList(),
+)
+
 /** Ein Wunsch an die Kamera: „Zeig mir diesen Punkt“. nr ändert sich bei jedem neuen Wunsch. */
 data class KameraZiel(val lat: Double, val lng: Double, val zoom: Double = 14.5, val nr: Long = System.nanoTime())
 
@@ -83,12 +98,15 @@ fun WinterKarte(
     modifier: Modifier = Modifier,
     obenFrei: Int = 0,
     untenFrei: Int = 0,
+    extra: KartenExtra = KartenExtra(),
+    onAntippen: (art: String, id: String) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val dichte = LocalDensity.current.density
     val lebenszyklus = LocalLifecycleOwner.current.lifecycle
     var stil by remember { mutableStateOf<Style?>(null) }
     var kartenObjekt by remember { mutableStateOf<MapLibreMap?>(null) }
+    val antippen = androidx.compose.runtime.rememberUpdatedState(onAntippen)
 
     val mapView = remember {
         MapView(
@@ -111,6 +129,7 @@ fun WinterKarte(
                 map.setStyle(Style.Builder().fromJson(stilJson())) { s ->
                     umlandDazu(s)
                     pistenDazu(s, karte)
+                    extraEbenen(s)
                     s.addSource(GeoJsonSource("leute"))
                     s.addLayer(
                         SymbolLayer("leute", "leute").withProperties(
@@ -120,7 +139,17 @@ fun WinterKarte(
                             PropertyFactory.symbolSortKey(Expression.get("reihe")),
                         ),
                     )
+                    alarmEbenen(s)
                     stil = s
+                }
+                map.addOnMapClickListener { punkt ->
+                    val p = map.projection.toScreenLocation(punkt)
+                    val r = 14 * context.resources.displayMetrics.density
+                    val feld = android.graphics.RectF(p.x - r, p.y - r, p.x + r, p.y + r)
+                    val treffer = map.queryRenderedFeatures(feld, "alarme", "flotte").firstOrNull()
+                    val id = treffer?.getStringProperty("id")
+                    if (id != null) antippen.value(treffer.getStringProperty("art"), id)
+                    id != null
                 }
             }
         }
@@ -152,7 +181,7 @@ fun WinterKarte(
     LaunchedEffect(stil, markierungen) {
         val s = stil ?: return@LaunchedEffect
         val features = markierungen.map { m ->
-            val bild = "p-${m.chip}-${m.ich}"
+            val bild = "p-${m.chip}-${m.ich}-${m.farbe}"
             if (s.getImage(bild) == null) s.addImage(bild, markerBild(m, dichte))
             Feature.fromGeometry(Point.fromLngLat(m.pos.lng, m.pos.lat)).apply {
                 addStringProperty("bild", bild)
@@ -162,12 +191,79 @@ fun WinterKarte(
         (s.getSource("leute") as? GeoJsonSource)?.setGeoJson(FeatureCollection.fromFeatures(features))
     }
 
+    LaunchedEffect(stil, extra) {
+        val s = stil ?: return@LaunchedEffect
+        (s.getSource("flotte") as? GeoJsonSource)?.setGeoJson(FeatureCollection.fromFeatures(extra.flotte.map { f ->
+            Feature.fromGeometry(Point.fromLngLat(f.lng, f.lat)).apply {
+                addStringProperty("id", f.id); addStringProperty("art", "chip"); addStringProperty("farbe", farbHex(f.farbe))
+            }
+        }))
+        (s.getSource("alarme") as? GeoJsonSource)?.setGeoJson(FeatureCollection.fromFeatures(extra.alarme.map { a ->
+            Feature.fromGeometry(Point.fromLngLat(a.lng, a.lat)).apply {
+                addStringProperty("id", a.id); addStringProperty("art", "alarm"); addStringProperty("farbe", farbHex(a.farbe))
+                addBooleanProperty("neu", a.neu); addBooleanProperty("gewaehlt", a.ausgewaehlt)
+            }
+        }))
+        (s.getSource("linien") as? GeoJsonSource)?.setGeoJson(FeatureCollection.fromFeatures(extra.linien.map { l ->
+            Feature.fromGeometry(LineString.fromLngLats(l.punkte.map { Point.fromLngLat(it.second, it.first) })).apply {
+                addStringProperty("farbe", farbHex(l.farbe)); addBooleanProperty("strich", l.gestrichelt)
+            }
+        }))
+    }
+
     LaunchedEffect(kartenObjekt, kameraZiel) {
         val ziel = kameraZiel ?: return@LaunchedEffect
         kartenObjekt?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(ziel.lat, ziel.lng), ziel.zoom), 700)
     }
 
     AndroidView({ mapView }, modifier)
+}
+
+private fun farbHex(c: Int) = String.format("#%06X", 0xFFFFFF and c)
+
+/** Ebenen für Bergbahn & Co.: Chip-Punkte, Linien, Einsätze. Leer, solange niemand etwas hineinlegt. */
+private fun extraEbenen(s: Style) {
+    s.addSource(GeoJsonSource("flotte"))
+    s.addSource(GeoJsonSource("linien"))
+    s.addSource(GeoJsonSource("alarme"))
+    s.addLayer(
+        LineLayer("linien-voll", "linien").withFilter(Expression.eq(Expression.get("strich"), false)).withProperties(
+            PropertyFactory.lineColor(Expression.get("farbe")), PropertyFactory.lineWidth(5f), PropertyFactory.lineOpacity(0.85f),
+            PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+        ),
+    )
+    s.addLayer(
+        LineLayer("linien-strich", "linien").withFilter(Expression.eq(Expression.get("strich"), true)).withProperties(
+            PropertyFactory.lineColor(Expression.get("farbe")), PropertyFactory.lineWidth(3f),
+            PropertyFactory.lineDasharray(arrayOf(0.5f, 3f)), PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+        ),
+    )
+    s.addLayer(
+        org.maplibre.android.style.layers.CircleLayer("flotte", "flotte").withProperties(
+            PropertyFactory.circleColor(Expression.get("farbe")),
+            PropertyFactory.circleRadius(Expression.interpolate(Expression.linear(), Expression.zoom(), Expression.stop(11, 3f), Expression.stop(15, 5.5f))),
+            PropertyFactory.circleStrokeColor("#ffffff"), PropertyFactory.circleStrokeWidth(1.5f),
+        ),
+    )
+}
+
+/** Einsätze liegen ganz oben, auch über einem Helfer, der schon vor Ort ist */
+private fun alarmEbenen(s: Style) {
+    // Einsatz: heller Hof + roter Punkt. Neue (noch nicht angenommene) haben einen größeren Hof.
+    s.addLayer(
+        org.maplibre.android.style.layers.CircleLayer("alarme-hof", "alarme").withProperties(
+            PropertyFactory.circleColor(Expression.get("farbe")), PropertyFactory.circleOpacity(0.22f),
+            PropertyFactory.circleRadius(Expression.switchCase(Expression.get("neu"), Expression.literal(30f), Expression.literal(20f))),
+        ),
+    )
+    s.addLayer(
+        org.maplibre.android.style.layers.CircleLayer("alarme", "alarme").withProperties(
+            PropertyFactory.circleColor(Expression.get("farbe")),
+            PropertyFactory.circleRadius(Expression.switchCase(Expression.get("gewaehlt"), Expression.literal(13f), Expression.literal(10f))),
+            PropertyFactory.circleStrokeColor("#ffffff"),
+            PropertyFactory.circleStrokeWidth(Expression.switchCase(Expression.get("gewaehlt"), Expression.literal(4f), Expression.literal(3f))),
+        ),
+    )
 }
 
 /** Umland außerhalb der Winterkarte: weich und blass, damit beim Rauszoomen kein leerer Rand bleibt */

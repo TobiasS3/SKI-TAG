@@ -39,6 +39,8 @@ data class Sitzung(
     val token: String? = null,
     /** Millisekunden, ab wann die Sitzung abgelaufen ist (Mitternacht) */
     val gueltigBis: Long,
+    /** Bergbahn: eigene Mitarbeiter-ID (staff.json), bestimmt, welche Alarme an einen selbst gehen */
+    val mitarbeiter: String? = null,
 ) {
     val rolleEnum: Rolle get() = Rolle.aus(rolle) ?: Rolle.GUEST
     val istFake: Boolean get() = token == null
@@ -84,6 +86,7 @@ data class SkiKartenDatei(
     val pistes: List<Piste>,
     val lifts: List<Lift>,
     val huts: List<Huette> = emptyList(),
+    val areas: List<String> = emptyList(),
     val edges: List<Kante>,
 )
 

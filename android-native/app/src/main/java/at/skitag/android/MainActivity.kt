@@ -26,6 +26,7 @@ import at.skitag.android.data.SitzungsSpeicher
 import at.skitag.android.ui.SkiTagTheme
 import at.skitag.android.ui.gast.GastAnsicht
 import at.skitag.android.ui.login.LoginAnsicht
+import at.skitag.android.ui.bergbahn.BergbahnAnsicht
 import at.skitag.android.ui.rolle.RollenPlatzhalter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -49,11 +50,13 @@ private object Ziel {
     const val LOGIN = "login"
     const val GAST = "gast"
     const val ROLLE = "rolle"
+    const val BERGBAHN = "bergbahn"
 }
 
 private fun zielFuer(s: Sitzung?) = when (s?.rolleEnum) {
     null -> Ziel.LOGIN
     Rolle.GUEST -> Ziel.GAST
+    Rolle.STAFF -> Ziel.BERGBAHN
     else -> Ziel.ROLLE
 }
 
@@ -90,6 +93,9 @@ fun SkiTagApp(speicher: SitzungsSpeicher) {
         }
         composable(Ziel.GAST) {
             sitzung?.let { GastAnsicht(it, onAbmelden = abmelden) }
+        }
+        composable(Ziel.BERGBAHN) {
+            sitzung?.let { BergbahnAnsicht(it, onAbmelden = abmelden) }
         }
         composable(Ziel.ROLLE) {
             sitzung?.let { RollenPlatzhalter(it, onAbmelden = abmelden) }

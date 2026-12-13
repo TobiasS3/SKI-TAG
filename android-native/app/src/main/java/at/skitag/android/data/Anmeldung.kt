@@ -60,7 +60,7 @@ suspend fun anmelden(context: Context, codeRoh: String, name: String): LoginErge
         return@withContext LoginErgebnis.Ok(
             Sitzung(
                 rolle = c.role, name = sauberName(name), code = code, chip = c.chip, gruppe = c.group,
-                schule = c.school, mietstelle = c.rental, gueltigBis = mitternacht(),
+                schule = c.school, mietstelle = c.rental, gueltigBis = mitternacht(), mitarbeiter = c.staff,
             ),
         )
     }
@@ -86,7 +86,7 @@ private fun serverAnmelden(code: String, name: String): LoginErgebnis {
                     LoginErgebnis.Ok(
                         Sitzung(
                             rolle = rolle, name = f("name") ?: name, code = code, chip = f("chip"),
-                            gruppe = f("group"), schule = f("school"), token = f("token"), gueltigBis = mitternacht(),
+                            gruppe = f("group"), schule = f("school"), token = f("token"), gueltigBis = mitternacht(), mitarbeiter = f("staff"),
                         ),
                     )
                 }
