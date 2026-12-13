@@ -13,7 +13,7 @@ import { config as appConfig } from '@/config';
 import { t } from '@/gast/kern';
 import { Druck, Puls } from '@/ui/bausteine';
 import { Glas } from '@/ui/glas';
-import { Pisten } from '@/ui/pisten';
+import { KARTE_ZOOM, Pisten, insGebiet } from '@/ui/pisten';
 import { farbe, schrift } from '@/theme';
 import { useBuero } from './buero';
 
@@ -64,8 +64,8 @@ export function KarteBuero() {
         showsCompass={false}
         mapType="mutedStandard"
         userInterfaceStyle="light"
-        minZoomLevel={11}
-        maxZoomLevel={18}
+        {...KARTE_ZOOM}
+        onRegionChangeComplete={(reg) => insGebiet(karte, reg)}
       >
         <Pisten />
         {Object.entries(b.live).flatMap(([gid, g]) =>

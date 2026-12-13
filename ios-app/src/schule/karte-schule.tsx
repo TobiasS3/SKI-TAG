@@ -15,7 +15,7 @@ import { useAngemeldet } from '@/data/sitzung';
 import { getLang, heuteUm, himmelsrichtung, jetzt, richtung, strecke, t } from '@/gast/kern';
 import { Druck, Puls, Punkt } from '@/ui/bausteine';
 import { Glas } from '@/ui/glas';
-import { Pisten } from '@/ui/pisten';
+import { KARTE_ZOOM, Pisten, insGebiet } from '@/ui/pisten';
 import { farbe, schrift } from '@/theme';
 import { useSchule, type Kind } from './schule';
 
@@ -84,8 +84,8 @@ export function KarteSchule() {
         showsScale={false}
         mapType="mutedStandard"
         userInterfaceStyle="light"
-        minZoomLevel={11}
-        maxZoomLevel={18}
+        {...KARTE_ZOOM}
+        onRegionChangeComplete={(reg) => insGebiet(karte, reg)}
         onPanDrag={() => folgen && setFolgen(false)}
       >
         <Pisten />

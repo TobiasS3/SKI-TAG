@@ -13,7 +13,7 @@ import { meter, region } from '@/data/geo';
 import { useRoute } from '@/data/routen';
 import type { Ergebnis, Route } from '@/data/types';
 import { Druck, Knopf, Leer, Puls, Punkt, Ueberschrift } from '@/ui/bausteine';
-import { Pisten } from '@/ui/pisten';
+import { KARTE_ZOOM, Pisten, insGebiet } from '@/ui/pisten';
 import { farbe, feder, rund, schrift } from '@/theme';
 
 const MEDAILLE = ['#e7b416', '#a8b3c4', '#c8793c'];
@@ -151,8 +151,8 @@ function RoutenKarte({ linie, aufnahme, spur, spurFarbe }: { linie: [number, num
         showsPointsOfInterests={false}
         showsCompass={false}
         userInterfaceStyle="light"
-        minZoomLevel={11}
-        maxZoomLevel={18}
+        {...KARTE_ZOOM}
+        onRegionChangeComplete={(reg) => insGebiet(karte, reg)}
       >
         <Pisten />
         {koords.length > 1 ? (

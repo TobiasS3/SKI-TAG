@@ -24,7 +24,7 @@ import { usePunkte } from '@/data/punkte';
 import { useAngemeldet } from '@/data/sitzung';
 import { Druck, Punkt } from '@/ui/bausteine';
 import { Glas } from '@/ui/glas';
-import { Pisten } from '@/ui/pisten';
+import { KARTE_ZOOM, Pisten, insGebiet } from '@/ui/pisten';
 import { farbe, schrift } from '@/theme';
 import { MODUS_TABS, useGast } from './gast';
 import { LAWINE_FARBE, WETTER_SYMBOL, bergStation, restzeit } from './hilfen';
@@ -124,10 +124,12 @@ export function KarteGast() {
         pitchEnabled
         mapType="mutedStandard"
         userInterfaceStyle="light"
-        minZoomLevel={11}
-        maxZoomLevel={18}
+        {...KARTE_ZOOM}
         onPanDrag={() => folgen && setFolgen(false)}
-        onRegionChangeComplete={(reg) => setNah(reg.latitudeDelta < 0.05)}
+        onRegionChangeComplete={(reg) => {
+          setNah(reg.latitudeDelta < 0.05);
+          insGebiet(karte, reg);
+        }}
       >
         <Pisten />
         {routeLinie.length > 1 ? (

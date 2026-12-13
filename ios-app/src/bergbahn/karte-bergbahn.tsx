@@ -15,7 +15,7 @@ import { jetzt, load, save, t, uhr } from '@/gast/kern';
 import { naechsterKnoten, route } from '@/gast/route';
 import { Druck, Puls } from '@/ui/bausteine';
 import { Glas } from '@/ui/glas';
-import { Pisten } from '@/ui/pisten';
+import { KARTE_ZOOM, Pisten, insGebiet } from '@/ui/pisten';
 import { farbe, schrift } from '@/theme';
 import { istOffen, useBergbahn, type Einsatz } from './bergbahn';
 import { Eingang } from './eingang';
@@ -85,8 +85,8 @@ export function KarteBergbahn() {
         showsCompass={false}
         mapType="mutedStandard"
         userInterfaceStyle="light"
-        minZoomLevel={11}
-        maxZoomLevel={18}
+        {...KARTE_ZOOM}
+        onRegionChangeComplete={(reg) => insGebiet(karte, reg)}
       >
         <Pisten />
         {meineRoute ? (

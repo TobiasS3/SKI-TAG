@@ -19,7 +19,7 @@ import { KarteBergbahn } from '@/bergbahn/karte-bergbahn';
 import { usePunkte, type KartenPunkt } from '@/data/punkte';
 import { Druck, Puls, Punkt } from '@/ui/bausteine';
 import { Glas } from '@/ui/glas';
-import { Pisten } from '@/ui/pisten';
+import { KARTE_ZOOM, Pisten, insGebiet } from '@/ui/pisten';
 import { farbe, schrift } from '@/theme';
 
 export default function Karte() {
@@ -81,8 +81,8 @@ function KarteTeam() {
         pitchEnabled
         mapType="mutedStandard"
         userInterfaceStyle="light"
-        minZoomLevel={11}
-        maxZoomLevel={18}
+        {...KARTE_ZOOM}
+        onRegionChangeComplete={(reg) => insGebiet(karte, reg)}
       >
         <Pisten />
         {punkte.map((p) => (
