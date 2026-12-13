@@ -257,7 +257,8 @@ fun BergbahnAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
                     extra = extra,
                     onAntippen = { art, id ->
                         if (art == "alarm") alarme.firstOrNull { it.id == id }?.let { einsatzZeigen(it, fliegen = false) }
-                        else { gewaehlterChip = id; tab = LeitTab.CHIPS.ordinal }
+                        else if (art == "chip") { gewaehlterChip = id; tab = LeitTab.CHIPS.ordinal }
+                        else if (id != modell.ichId) tab = LeitTab.TEAM.ordinal
                     },
                 )
             }

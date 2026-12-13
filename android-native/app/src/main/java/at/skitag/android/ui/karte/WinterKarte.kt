@@ -100,6 +100,8 @@ fun WinterKarte(
     untenFrei: Int = 0,
     extra: KartenExtra = KartenExtra(),
     onAntippen: (art: String, id: String) -> Unit = { _, _ -> },
+    /** Jemand schiebt oder zoomt die Karte mit dem Finger (z. B. um „Folgen“ auszuschalten) */
+    onGeste: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val dichte = LocalDensity.current.density
@@ -107,6 +109,7 @@ fun WinterKarte(
     var stil by remember { mutableStateOf<Style?>(null) }
     var kartenObjekt by remember { mutableStateOf<MapLibreMap?>(null) }
     val antippen = androidx.compose.runtime.rememberUpdatedState(onAntippen)
+    val geste = androidx.compose.runtime.rememberUpdatedState(onGeste)
 
     val mapView = remember {
         MapView(
@@ -142,11 +145,14 @@ fun WinterKarte(
                     alarmEbenen(s)
                     stil = s
                 }
+                map.addOnCameraMoveStartedListener { grund ->
+                    if (grund == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) geste.value()
+                }
                 map.addOnMapClickListener { punkt ->
                     val p = map.projection.toScreenLocation(punkt)
                     val r = 14 * context.resources.displayMetrics.density
                     val feld = android.graphics.RectF(p.x - r, p.y - r, p.x + r, p.y + r)
-                    val treffer = map.queryRenderedFeatures(feld, "alarme", "flotte").firstOrNull()
+                    val treffer = map.queryRenderedFeatures(feld, "alarme", "leute", "flotte").firstOrNull()
                     val id = treffer?.getStringProperty("id")
                     if (id != null) antippen.value(treffer.getStringProperty("art"), id)
                     id != null
@@ -186,6 +192,7 @@ fun WinterKarte(
             Feature.fromGeometry(Point.fromLngLat(m.pos.lng, m.pos.lat)).apply {
                 addStringProperty("bild", bild)
                 addNumberProperty("reihe", if (m.ich) 1 else 0)
+                addStringProperty("id", m.chip); addStringProperty("art", "person")
             }
         }
         (s.getSource("leute") as? GeoJsonSource)?.setGeoJson(FeatureCollection.fromFeatures(features))

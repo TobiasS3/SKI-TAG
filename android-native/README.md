@@ -27,7 +27,24 @@ und Tobis Winterkarte aus `assets/terrain`.
   - Dienst oder Pause, Lifte auf Läuft, Stopp oder Zu stellen (mit Grund), Chip suchen und Suchauftrag starten.
   - Die Einsätze kommen aus einem Fake-Server in der App (`data/Einsaetze.kt`, nachgebaut nach `fake-ops.js`).
     Etwa 14 Sekunden nach dem Öffnen kommt ein Beispiel-Alarm.
-- Skilehrer, Privatlehrer und Büro sehen vorerst eine Seite mit Rolle und Abmelden.
+- Skilehrer (`SKUL38`, `SKUL39`) und Privatlehrer (`PRIV55`), wie `views/school`:
+  - Karte mit der eigenen Gruppe, dem Kreis „beisammen“ und den Lehrern der anderen Gruppen.
+    Die Karte folgt dem Lehrer, bis man selbst schiebt. Der blaue Knopf schaltet das Folgen wieder ein.
+  - Hängt ein Kind länger als 6 Sekunden außerhalb des Kreises, erscheint oben ein oranger Hinweis mit Anpiepsen.
+    Im Fake fällt Felix nach etwa 35 Sekunden zurück und kommt nach dem Anpiepsen wieder.
+  - Tab Gruppe: Durchzählen, Alle anpiepsen, Kinder mit Hinweis (Allergie rot), Eltern anrufen,
+    Bergbahn um Suche bitten, Gruppe wechseln.
+  - Tab Kurs: Abholung mit Countdown, Tagesplan, Nachricht an die Eltern, Anwesenheitsliste als CSV zum Teilen.
+  - Tab Route: Route vorfahren, Kinder fahren nach, Rangliste nach mittlerer Abweichung
+    (gleiche Rechnung wie `route-score.js`). Antippen zeigt die Spur des Kindes auf der Karte.
+  - Tab Skischule (Gruppen heute, Unfall-Hilfe) oder beim Privatlehrer Tab Ausleihe:
+    Schüler auf einen freien Chip eintragen, Chips einzeln oder alle zurückgeben.
+- Skischul-Büro (`BURO42`), wie `views/office`: alle Gruppen auf der Karte, Tabs Gruppen
+  (mit letzter Route-Rangliste), Schüler (Suche, neuer Schüler als Bottom Sheet, Gruppe wechseln, Chip tauschen)
+  und Chips (am Berg, lädt, frei, vermisst, Ladestationen).
+- Skischul-Daten kommen aus einem Fake-Server in der App (`data/Skischule.kt` nach `fake-school.js`,
+  `data/Skikurs.kt` nach dem Skikurs in `fake-ops.js` und `fake-routes.js`). Stand pro Tag im Gerät,
+  „Test: Skischule zurücksetzen“ im Menü holt den Morgen zurück.
 - Hell und dunkel, je nach Systemeinstellung. Farben aus `css/base/variables.css`, keine dynamischen Farben.
 
 Mit Test-Codes bewegen sich die Chips über die echten Pisten und Lifte, wie in der Browser-App
@@ -54,14 +71,15 @@ Artefakt `skitag-android-native-apk`).
 
 ```
 app/src/main/java/at/skitag/android/
-  MainActivity.kt        Start, Navigation zwischen Login, Gast, Bergbahn und Rolle
+  MainActivity.kt        Start, Navigation zwischen Login, Gast, Bergbahn, Skischule und Büro
   data/                  Login, Sitzung (DataStore), Skikarte, Chip-Simulation, Live-Daten, Wetter, Mein Tag,
-                         Einsätze (Fake-Server), Liftstatus
+                         Einsätze (Fake-Server), Liftstatus, Skischule und Skikurs (Fake-Server)
   ui/Theme.kt            Farben, Formen, Schrift
   ui/login/              Anmeldung
   ui/karte/              MapLibre-Karte mit Winterkacheln
   ui/gast/               Gast-Ansicht mit Tabs, Chip-Menü und SOS
   ui/bergbahn/           Leitstand: Karte, Tabs, Alarm-Vollbild
+  ui/schule/             Skilehrer, Privatlehrer und Büro
   ui/rolle/              Platzhalter für die anderen Rollen
 ```
 
@@ -70,7 +88,8 @@ Symbole sind Material Symbols Rounded (Apache 2.0) als Vector Drawables.
 
 ## Was noch fehlt
 
-- Ansichten für Skischule, Büro und Privatlehrer
+- Skischule mit echtem Server (`/schools/...`, `/routes/...`). Elternnachricht und CSV sind bisher nur Fake.
+- Kinder im Fake folgen dem Lehrer immer auf jeder Piste. Den Modus „nur leichte Pisten“ kennt die Kotlin-Wegsuche noch nicht.
 - Leitstand mit echtem Server: Einsätze, Lifte und Chips laufen bisher nur über den Fake-Server.
   Das SOS eines Gastes kommt dort noch nicht an.
 - Sirene beim Alarm (bisher nur Vibration) und Alarm bei gesperrtem Bildschirm (Push)

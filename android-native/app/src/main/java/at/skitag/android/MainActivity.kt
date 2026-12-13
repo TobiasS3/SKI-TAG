@@ -28,6 +28,8 @@ import at.skitag.android.ui.gast.GastAnsicht
 import at.skitag.android.ui.login.LoginAnsicht
 import at.skitag.android.ui.bergbahn.BergbahnAnsicht
 import at.skitag.android.ui.rolle.RollenPlatzhalter
+import at.skitag.android.ui.schule.BueroAnsicht
+import at.skitag.android.ui.schule.SchulAnsicht
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.maplibre.android.MapLibre
@@ -51,12 +53,16 @@ private object Ziel {
     const val GAST = "gast"
     const val ROLLE = "rolle"
     const val BERGBAHN = "bergbahn"
+    const val SCHULE = "schule"
+    const val BUERO = "buero"
 }
 
 private fun zielFuer(s: Sitzung?) = when (s?.rolleEnum) {
     null -> Ziel.LOGIN
     Rolle.GUEST -> Ziel.GAST
     Rolle.STAFF -> Ziel.BERGBAHN
+    Rolle.TEACHER, Rolle.PRIVATE -> Ziel.SCHULE
+    Rolle.OFFICE -> Ziel.BUERO
     else -> Ziel.ROLLE
 }
 
@@ -96,6 +102,12 @@ fun SkiTagApp(speicher: SitzungsSpeicher) {
         }
         composable(Ziel.BERGBAHN) {
             sitzung?.let { BergbahnAnsicht(it, onAbmelden = abmelden) }
+        }
+        composable(Ziel.SCHULE) {
+            sitzung?.let { SchulAnsicht(it, onAbmelden = abmelden) }
+        }
+        composable(Ziel.BUERO) {
+            sitzung?.let { BueroAnsicht(it, onAbmelden = abmelden) }
         }
         composable(Ziel.ROLLE) {
             sitzung?.let { RollenPlatzhalter(it, onAbmelden = abmelden) }

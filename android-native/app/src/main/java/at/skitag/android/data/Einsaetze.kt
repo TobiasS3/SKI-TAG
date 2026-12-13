@@ -234,12 +234,12 @@ object FakeEinsaetze {
      * „Der Server“, einmal pro Sekunde: Kollegen nehmen an, Helfer kommen an, nicht angenommene Alarme
      * gehen nach 60 s weiter. ich = eigene Mitarbeiter-ID, seit = wann der Leitstand geöffnet wurde.
      */
-    suspend fun takt(context: Context, ich: String, seit: Long) {
+    suspend fun takt(context: Context, ich: String, seit: Long, beispiel: Boolean = true) {
         val s = _stand.value ?: return
         val t = jetzt()
         fun gewartet(at: Long) = (t - maxOf(at, seit)) / 1000.0
         val e = eingehend
-        if (e != null && !s.beispielGeschickt && (t - seit) / 1000 > e.afterSec) {
+        if (beispiel && e != null && !s.beispielGeschickt && (t - seit) / 1000 > e.afterSec) {
             aendern { it.copy(beispielGeschickt = true) }
             neu(context, e.type, e.source, e.chip, e.pos[0], e.pos[1], e.battery)
             return
