@@ -27,6 +27,8 @@ jobs:
           cache: gradle
 
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Browser-App kopieren und in Android einbauen
         working-directory: android-app
