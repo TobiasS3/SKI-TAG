@@ -32,9 +32,11 @@ function PistenSchicht() {
         Kein Umland-Bild (<Overlay>) hier: react-native-maps legt nach jedem Kachel-Update alle anderen Overlays
         neu obendrauf, das Umland lag dann über der Winterkarte und den Pisten. Und kein tileCachePath: beide
         Schichten schrieben gleichzeitig in denselben Ordner. Die Kacheln cacht iOS über die HTTP-Header ohnehin.
+        shouldReplaceMapContent: Apple zeichnet seine eigene Karte dann gar nicht mehr. Vorher blitzte sie beim
+        Zoomen grün durch, solange unsere Kacheln noch luden, das sah aus wie ein Wechsel zwischen zwei Karten.
       */}
-      <UrlTile urlTemplate={KACHELN} tileSize={512} minimumZ={11} maximumZ={19} maximumNativeZ={15} zIndex={-2} />
-      <UrlTile urlTemplate={KACHELN} minimumZ={11} maximumZ={15} zIndex={-1} />
+      <UrlTile urlTemplate={KACHELN} tileSize={512} minimumZ={11} maximumZ={19} maximumNativeZ={15} shouldReplaceMapContent zIndex={-2} />
+      <UrlTile urlTemplate={KACHELN} minimumZ={11} maximumZ={15} shouldReplaceMapContent zIndex={-1} />
       {/* Erst alle weißen Ränder, dann die Farben, sonst schneidet ein Rand die Nachbarpiste ab */}
       {pisten.map((p, i) => (
         <Polyline key={`r${i}`} coordinates={p.k} strokeColor="rgba(255,255,255,0.9)" strokeWidth={6} lineCap="round" lineJoin="round" zIndex={1} />
