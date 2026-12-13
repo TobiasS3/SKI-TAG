@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texte aus js/core/i18n.js (Deutsch, Sie-Form). Neue Texte bitte dort und hier gleich halten. -->
+<resources>
+    <string name="app_name">Ski Tag</string>
+
+    <!-- Login -->
+    <string name="login_film_credit">Echte Pisten von KitzSki. Kartendaten © OpenStreetMap</string>
+    <string name="login_resort">KitzSki, Tirol</string>
+    <string name="login_title">Ihr Skitag.</string>
+    <string name="login_lead">Geben Sie Ihren Namen und den Code von Ihrem Mietbeleg ein.</string>
+    <string name="login_name">Ihr Vorname</string>
+    <string name="login_label">Ihr Code</string>
+    <string name="login_button">Einloggen</string>
+    <string name="login_loading">Prüfe Code …</string>
+    <string name="login_hint">Den Code bekommen Sie am Automaten oder an der Kassa. Er gilt bis Mitternacht.</string>
+    <string name="login_error_format">Der Code hat 6 Zeichen.</string>
+    <string name="login_error_no_name">Bitte geben Sie Ihren Vornamen ein.</string>
+    <string name="login_error_name">Der Name passt nicht zu diesem Code. Bitte so eingeben wie auf dem Mietbeleg.</string>
+    <string name="login_error_unknown">Diesen Code gibt es nicht. Bitte prüfen Sie die Zeichen auf Ihrem Beleg.</string>
+    <string name="login_error_offline">Keine Verbindung. Bitte versuchen Sie es gleich nochmal.</string>
+    <string name="login_error_locked">Zu viele Versuche. Bitte warten Sie ein paar Minuten.</string>
+    <string name="login_demo">Test-Codes</string>
+    <string name="login_board_lifts">Lifte offen</string>
+    <string name="login_board_temp">Am Berg</string>
+    <string name="login_board_snow">Schnee am Berg</string>
+
+    <!-- Rollen -->
+    <string name="role_guest">Gast</string>
+    <string name="role_staff">Bergbahn</string>
+    <string name="role_school">Skischule</string>
+    <string name="role_teacher">Skilehrer</string>
+    <string name="role_office">Skischul-Büro</string>
+    <string name="role_private">Privatlehrer</string>
+    <string name="role_soon_title">Kommt als Nächstes</string>
+    <string name="role_soon_text">Die Ansicht für %1$s baue ich in der nächsten Stufe nach. Bis dahin finden Sie alles in der Browser-App.</string>
+    <string name="role_hello">Hallo %1$s</string>
+
+    <!-- Abmelden -->
+    <string name="logout_title">Abmelden?</string>
+    <string name="logout_text">Ihr Tag bleibt gespeichert, solange Sie ihn nicht löschen. Mit Ihrem Code kommen Sie bis Mitternacht wieder rein.</string>
+    <string name="logout_ok">Abmelden</string>
+    <string name="cancel">Abbrechen</string>
+
+    <!-- Tabs -->
+    <string name="tab_map">Karte</string>
+    <string name="tab_group">Gruppe</string>
+    <string name="tab_day">Mein Tag</string>
+    <string name="tab_weather">Wetter</string>
+
+    <!-- Karte -->
+    <string name="map_me">Sie</string>
+    <string name="map_locate">Zu mir</string>
+    <string name="lifts_open_left">Noch offen</string>
+    <string name="lifts_closed">Lifte zu</string>
+
+    <!-- Mein Tag -->
+    <string name="day_title">Bereit für den Berg?</string>
+    <string name="day_lead">Ihr Chip zeichnet jede Abfahrt auf, sobald Sie starten.</string>
+    <string name="day_start">Tracking starten</string>
+    <string name="day_stop">Tag beenden</string>
+    <string name="day_stop_title">Tag beenden?</string>
+    <string name="day_stop_text">Die Aufzeichnung stoppt und Sie bekommen Ihre Tages-Übersicht mit Karte, Zahlen und Download. Danach zeigt die App nur noch diese Übersicht.</string>
+    <string name="day_stop_keep">Weiterfahren</string>
+    <string name="day_started">Aufzeichnung läuft</string>
+    <string name="day_ended">Tag beendet</string>
+    <string name="day_km">Pisten-km</string>
+    <string name="day_runs">Abfahrten</string>
+    <string name="day_lifts">Liftfahrten</string>
+    <string name="day_time">Unterwegs</string>
+    <string name="day_descent">Höhenmeter</string>
+    <string name="day_max_alt">Höchster Punkt</string>
+    <string name="day_profile">Höhenprofil</string>
+    <string name="day_no_profile">Sobald Sie fahren, entsteht hier Ihr Höhenprofil.</string>
+    <string name="day_run_list">Ihre Abfahrten</string>
+    <string name="day_run">Abfahrt</string>
+    <string name="day_run_now">läuft</string>
+    <string name="day_on_lift">%1$s hoch</string>
+    <string name="day_on_piste">%1$s runter</string>
+    <string name="day_waiting">Wartet am Lift</string>
+    <string name="day_standing">Steht</string>
+    <string name="day_coach">Tracking starten nicht vergessen</string>
+    <string name="day_coach_text">Erst dann zeichnet Ihr Chip Abfahrten, Hütten und Abzeichen auf.</string>
+    <string name="day_coach_later">Später oben rechts über Ihren Chip</string>
+    <string name="day_stop_where">Am Abend oben rechts über Ihren Chip</string>
+    <string name="day_start_now">Jetzt starten</string>
+    <string name="day_not_now">Jetzt nicht</string>
+
+    <!-- Gruppe -->
+    <string name="group_title">Ihre Gruppe</string>
+    <string name="group_lead">%1$d Personen, live auf der Karte</string>
+    <string name="group_you">Sie</string>
+    <string name="group_kid">Kind</string>
+    <string name="group_show">Zeigen</string>
+    <string name="group_signal">Vibrieren</string>
+    <string name="group_signal_title">%1$ss Chip vibrieren lassen?</string>
+    <string name="group_signal_text">Der Chip vibriert als Zeichen: Bitte bei der Gruppe melden. Das ist kein Notruf.</string>
+    <string name="group_signal_ok">Vibrieren lassen</string>
+    <string name="group_signal_sent">Signal an %1$s gesendet</string>
+    <string name="group_signal_all">Ganze Gruppe rufen</string>
+    <string name="group_signal_all_title">Alle Chips vibrieren lassen?</string>
+    <string name="group_signal_all_text">Alle Chips vibrieren als Zeichen zum Treffen. Kein Notruf.</string>
+    <string name="group_signal_all_sent">Signal an die ganze Gruppe gesendet</string>
+    <string name="group_on_lift">im Lift</string>
+    <string name="group_on_piste">auf der Piste</string>
+    <string name="group_still">steht</string>
+    <string name="group_away">%1$s von Ihnen</string>
+    <string name="group_far">weit weg</string>
+    <string name="group_none">Sie sind in keiner Gruppe. Gruppen werden beim Mieten an der Kassa angelegt.</string>
+    <string name="group_no_signal">kein Signal</string>
+
+    <!-- Wetter -->
+    <string name="weather_title">Wetter am Berg</string>
+    <string name="weather_wind">Wind</string>
+    <string name="weather_gusts">Böen %1$d km/h</string>
+    <string name="weather_wind_from">aus %1$s</string>
+    <string name="weather_snow">Schnee am Berg</string>
+    <string name="weather_valley">Im Tal %1$d cm</string>
+    <string name="weather_fresh">Neuschnee</string>
+    <string name="weather_last24h">letzte 24 h</string>
+    <string name="weather_sun">Sonne</string>
+    <string name="weather_freezing">Nullgradgrenze</string>
+    <string name="weather_freezing_hint">Darüber friert es</string>
+    <string name="weather_hourly">Heute</string>
+    <string name="weather_by_altitude">Temperatur am Berg</string>
+    <string name="weather_feels">Gefühlt %1$s</string>
+    <string name="weather_unavailable">Wetter gerade nicht verfügbar.</string>
+    <string name="weather_source">Live von %1$s, Stand %2$s</string>
+    <string name="weather_fallback">Keine Verbindung: Beispieldaten</string>
+    <string name="weather_uv">UV-Index %1$s</string>
+
+    <!-- Chip -->
+    <string name="chip_title">Ihr Chip</string>
+    <string name="chip_battery">Akku</string>
+    <string name="chip_connected">Chip verbunden</string>
+    <string name="chip_rental">Gemietet bei %1$s</string>
+    <string name="chip_menu">Chip-Menü</string>
+
+    <!-- SOS -->
+    <string name="sos_hold_hint">3 Sekunden halten für Notruf</string>
+    <string name="sos_hold">halten</string>
+    <string name="sos_keep_holding">Weiter halten …</string>
+    <string name="sos_countdown_kicker">Notruf</string>
+    <string name="sos_countdown_title">Notruf wird gesendet</string>
+    <string name="sos_countdown_text">Die Bergbahn bekommt Ihre Position. Aus Versehen gedrückt? Jetzt abbrechen.</string>
+    <string name="sos_cancel">Abbrechen</string>
+    <string name="sos_send_now">Sofort senden</string>
+    <string name="sos_cancelled">Notruf abgebrochen. Es wurde nichts gesendet.</string>
+    <string name="sos_failed">Notruf konnte nicht gesendet werden</string>
+    <string name="sos_failed_text">Keine Verbindung zum Server. Rufen Sie direkt die Bergrettung an.</string>
+    <string name="sos_call140">Bergrettung 140</string>
+    <string name="sos_active">Notruf aktiv</string>
+    <string name="sos_on_the_way">Hilfe ist unterwegs</string>
+    <string name="sos_distance">Noch %1$s</string>
+    <string name="sos_stay">Bleiben Sie, wo Sie sind. Ihr Chip sendet weiter Ihre Position.</string>
+    <string name="sos_group_informed">Ihre Gruppe wurde informiert</string>
+    <string name="sos_im_ok">Mir geht’s gut, Notruf beenden</string>
+    <string name="sos_end_title">Notruf beenden?</string>
+    <string name="sos_end_text">Der Mitarbeiter wird zurückgerufen. Beenden Sie den Notruf nur, wenn Sie wirklich keine Hilfe brauchen.</string>
+    <string name="sos_end_ok">Notruf beenden</string>
+    <string name="sos_end_keep">Hilfe weiter anfordern</string>
+    <string name="sos_ended">Notruf beendet</string>
+</resources>

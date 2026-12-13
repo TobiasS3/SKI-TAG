@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Aus css/base/variables.css -->
+    <color name="skitag_sky">#2F6DFF</color>
+    <color name="skitag_snow">#EFEFF1</color>
+    <color name="skitag_night">#0E0E10</color>
+</resources>

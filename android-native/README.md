@@ -1,0 +1,63 @@
+# Ski Tag für Android (nativ)
+
+Die Android-App, neu geschrieben in Kotlin mit Jetpack Compose und Material 3.
+Sie steht neben der Browser-App (Repo-Wurzel) und der iPhone-App; deren Code wird hier nicht verwendet.
+Was sie braucht, holt sie sich beim Bauen aus dem Repo: `data/fake`, `data/skimap/kitzski.json`
+und Tobis Winterkarte aus `assets/terrain`.
+
+## Was schon geht (Stufe 1)
+
+- Login mit Vorname und Code in sechs Kästchen. Der Code bestimmt die Rolle.
+  Test-Codes aus `data/fake/codes.json` gehen ohne Netz, alle anderen fragt die App beim Server (`/login`).
+- Gast (`K7M2X9`):
+  - Karte mit Winterkacheln, Pisten nach Farbe, Liften, eigener Position und Gruppe (MapLibre).
+  - Tabs Karte, Gruppe, Mein Tag und Wetter. Das Wetter kommt live von Open-Meteo, ohne Netz aus `weather.json`.
+  - Chip-Menü als Bottom Sheet, „Tracking starten“ und „Tag beenden“ stehen ganz unten.
+  - SOS: 3 Sekunden halten, dann 5 Sekunden Countdown mit Abbrechen. Mit Test-Code geht nichts an die Bergbahn.
+  - Gruppe vibrieren lassen, jede Person einzeln oder alle auf einmal.
+- Bergbahn, Skilehrer, Privatlehrer und Büro sehen vorerst eine Seite mit Rolle und Abmelden.
+- Hell und dunkel, je nach Systemeinstellung. Farben aus `css/base/variables.css`, keine dynamischen Farben.
+
+Mit Test-Codes bewegen sich die Chips über die echten Pisten und Lifte, wie in der Browser-App
+(gleiche Zufallsfolge, achtfaches Tempo, Uhr startet um 11:00).
+
+## Bauen
+
+Android Studio öffnen, den Ordner `android-native` wählen, auf Run drücken.
+
+Ohne Android Studio, in PowerShell:
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+.\android-native\gradlew.bat -p android-native assembleDebug
+```
+
+Die APK liegt dann unter `android-native/app/build/outputs/apk/debug/app-debug.apk`.
+Ist das Android SDK nicht gefunden, eine `local.properties` mit `sdk.dir=...` daneben legen.
+
+Bei jedem Push baut GitHub die APK auch selbst (`.github/workflows/android-native-apk.yml`,
+Artefakt `skitag-android-native-apk`).
+
+## Aufbau
+
+```
+app/src/main/java/at/skitag/android/
+  MainActivity.kt        Start, Navigation zwischen Login, Gast und Rolle
+  data/                  Login, Sitzung (DataStore), Skikarte, Chip-Simulation, Live-Daten, Wetter, Mein Tag
+  ui/Theme.kt            Farben, Formen, Schrift
+  ui/login/              Anmeldung
+  ui/karte/              MapLibre-Karte mit Winterkacheln
+  ui/gast/               Gast-Ansicht mit Tabs, Chip-Menü und SOS
+  ui/rolle/              Platzhalter für die anderen Rollen
+```
+
+Texte stehen in `res/values/strings.xml`, übernommen aus `js/core/i18n.js` (Sie-Form).
+Symbole sind Material Symbols Rounded (Apache 2.0) als Vector Drawables.
+
+## Was noch fehlt
+
+- Ansichten für Bergbahn, Skischule, Büro und Privatlehrer
+- Lawinenwarnstufe, Abzeichen, Hüttenpass, Suche
+- Tagesfilm (MP4)
+- Mein Tag übersteht keinen Neustart der App
+- Ablauf um Mitternacht, solange die App offen ist
