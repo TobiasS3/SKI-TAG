@@ -1,5 +1,11 @@
 package at.skitag.android.ui.schule
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.ui.draw.clip
+import at.skitag.android.ui.schatten1
+import androidx.compose.ui.unit.sp
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -88,23 +94,25 @@ fun GruppeTab(
 
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
-            Card(Modifier.fillMaxWidth().padding(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-                Column(Modifier.padding(16.dp)) {
+            // schwarze Instrument-Karte wie .count-card in der Browser-App
+            Card(Modifier.fillMaxWidth().padding(16.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(32.dp),
+                colors = CardDefaults.cardColors(containerColor = SkiFarben.night, contentColor = Color.White)) {
+                Column(Modifier.padding(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("$da", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold,
+                        Text("$da", style = at.skitag.android.ui.anzeigeStil(64.sp),
                             color = if (da < kinder.size) FARBE_WEG else SkiFarben.ok)
-                        Text(" / ${kinder.size}", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.width(12.dp))
+                        Text("/${kinder.size}", style = at.skitag.android.ui.anzeigeStil(28.sp), color = SkiFarben.nightMuted)
+                        Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
                                 if (da >= kinder.size) stringResource(R.string.school_all_here, g.radius)
                                 else stringResource(R.string.school_some_away, kinder.size - da, g.radius),
-                                style = MaterialTheme.typography.titleSmall,
+                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold,
                             )
                             val z = modell.zaehlungen.lastOrNull()
                             Text(
                                 if (z != null) stringResource(R.string.school_last_count, uhrzeit(z.at), z.da, z.alle) else stringResource(R.string.school_never_counted),
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodyMedium, color = SkiFarben.nightMuted,
                             )
                         }
                     }
@@ -114,7 +122,7 @@ fun GruppeTab(
                         kinder.forEachIndexed { i, k ->
                             val weg = modell.istWeg(k.chip)
                             val aktiv = zaehlt < 0 || i <= zaehlt
-                            Box(Modifier.size(34.dp).background(
+                            Box(Modifier.size(40.dp).background(
                                 (if (weg) FARBE_WEG else farbe(k.color)).copy(alpha = if (aktiv) 1f else 0.25f), CircleShape,
                             ), contentAlignment = Alignment.Center) {
                                 Text(k.name.take(1), color = Color.White, fontWeight = FontWeight.Bold)
@@ -125,6 +133,8 @@ fun GruppeTab(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             enabled = zaehlt < 0 && kinder.isNotEmpty(),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = SkiFarben.ink),
+                            contentPadding = PaddingValues(horizontal = 12.dp),
                             onClick = {
                                 scope.launch {
                                     for (i in kinder.indices) { zaehlt = i; delay(120) }
@@ -134,15 +144,20 @@ fun GruppeTab(
                                     else context.getString(R.string.school_count_missing, z.fehlen.joinToString()))
                                 }
                             },
-                            modifier = Modifier.weight(1f),
-                        ) { Text(stringResource(R.string.school_count)) }
-                        FilledTonalButton(
+                            modifier = Modifier.weight(1f).height(54.dp),
+                        ) {
+                            Symbol(R.drawable.ic_js_headcount, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.school_count), fontWeight = FontWeight.Bold)
+                        }
+                        Button(
                             onClick = { modell.anpiepsen(kinder.map { it.chip }); onMelden(context.getString(R.string.school_gathered)) },
-                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = SkiFarben.night3, contentColor = Color.White),
+                            contentPadding = PaddingValues(horizontal = 12.dp),
+                            modifier = Modifier.weight(1f).height(54.dp),
                         ) {
                             Symbol(R.drawable.ic_vibration, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.school_gather))
+                            Text(stringResource(R.string.school_gather), fontWeight = FontWeight.Bold, maxLines = 1)
                         }
                     }
                 }
@@ -162,14 +177,15 @@ fun GruppeTab(
                 (p?.speed ?: 0.0) > 3 -> stringResource(R.string.school_kid_skiing)
                 else -> stringResource(R.string.school_kid_standing)
             }
-            Column(Modifier.segment(i, kinder.size)) {
+            val kartenForm = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 5.dp).schatten1(kartenForm).clip(kartenForm).background(at.skitag.android.ui.papier)) {
                 ListItem(
                     colors = ohneGrund,
                     modifier = Modifier.clickable { onWaehlen(if (offen) null else k.chip) },
-                    leadingContent = { KindKreis(k.name, if (weg) FARBE_WEG else farbe(k.color)) },
+                    leadingContent = { KindKreis(k.name, if (weg) FARBE_WEG else farbe(k.color), 48.dp) },
                     headlineContent = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(k.name, fontWeight = FontWeight.SemiBold)
+                            Text(k.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                             k.age?.let { Text("  " + stringResource(R.string.school_age, it), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                             if (k.note != null) { Spacer(Modifier.width(6.dp)); Symbol(R.drawable.ic_warning, null, Modifier.size(16.dp), SkiFarben.sun) }
                         }
@@ -178,7 +194,7 @@ fun GruppeTab(
                         Text(listOfNotNull(d?.let { meterText(it) }, tun).joinToString(" · "),
                             color = if (weg || alarm != null) FARBE_WEG else MaterialTheme.colorScheme.onSurfaceVariant)
                     },
-                    trailingContent = { p?.battery?.let { Text("$it %", style = MaterialTheme.typography.labelMedium) } },
+                    trailingContent = { p?.battery?.let { Text("$it%", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = at.skitag.android.ui.tinte3) } },
                 )
                 AnimatedVisibility(offen) {
                     Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -270,16 +286,20 @@ fun KursTab(modell: SchulModell, g: SchulGruppe, sekunde: Long, onMelden: (Strin
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             val rest = sekundenBis(jetzt, g.pickup.time)
-            Card(Modifier.fillMaxWidth().padding(16.dp), colors = CardDefaults.cardColors(containerColor = SkiFarben.night, contentColor = Color.White)) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Symbol(R.drawable.ic_timer, null, Modifier.size(28.dp), SkiFarben.sun)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.school_pickup_title), style = MaterialTheme.typography.labelLarge, color = SkiFarben.nightText)
-                        Text("${g.pickup.time} · ${g.pickup.place}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Card(Modifier.fillMaxWidth().padding(16.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+                colors = CardDefaults.cardColors(containerColor = SkiFarben.night, contentColor = Color.White)) {
+                Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(52.dp).background(SkiFarben.night3, androidx.compose.foundation.shape.RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+                        Symbol(R.drawable.ic_flag, null, Modifier.size(26.dp), if (rest in 1..1799) SkiFarben.sun else Color.White)
                     }
-                    Text(if (rest > 0) stringResource(R.string.school_plan_in, dauer(rest)) else stringResource(R.string.school_pickup_now),
-                        fontWeight = FontWeight.Bold, color = if (rest in 1..1799) SkiFarben.sun else Color.White)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.school_pickup_title).uppercase(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 1.6.sp, color = SkiFarben.nightMuted)
+                        Text("${g.pickup.time} · ${g.pickup.place}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                    }
+                    Text(if (rest > 0) dauer(rest) else stringResource(R.string.school_pickup_now),
+                        style = at.skitag.android.ui.anzeigeStil(22.sp), color = if (rest in 1..1799) SkiFarben.sun else Color.White)
                 }
             }
         }
@@ -287,24 +307,38 @@ fun KursTab(modell: SchulModell, g: SchulGruppe, sekunde: Long, onMelden: (Strin
         if (g.plan.isEmpty()) item { Fussnote(stringResource(R.string.school_plan_none)) }
         val zeiten = g.plan.map { runCatching { LocalTime.parse(it.time) }.getOrNull() }
         val jetztIdx = zeiten.indexOfLast { it != null && !it.isAfter(jetzt) }
-        items(g.plan.size) { i ->
-            val p = g.plan[i]
-            val vorbei = i < jetztIdx
-            val istJetzt = i == jetztIdx
-            ListItem(
-                colors = ohneGrund,
-                modifier = Modifier.segment(i, g.plan.size, farbe = if (istJetzt) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest),
-                leadingContent = { Symbol(planSymbol(p.kind), null, farbe = if (vorbei) MaterialTheme.colorScheme.outline else SkiFarben.sky) },
-                headlineContent = { Text(p.text, color = if (vorbei) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
-                    fontWeight = if (istJetzt) FontWeight.Bold else FontWeight.Normal) },
-                overlineContent = { Text(p.time) },
-                trailingContent = {
-                    when {
-                        istJetzt -> Text(stringResource(R.string.school_plan_now), color = SkiFarben.sky, fontWeight = FontWeight.Bold)
-                        i > jetztIdx -> zeiten[i]?.let { Text(stringResource(R.string.school_plan_in, dauer(sekundenBis(jetzt, p.time))), style = MaterialTheme.typography.labelMedium) }
+        // Tagesplan als Zeitleiste in einer weißen Karte (.plan in der Browser-App)
+        if (g.plan.isNotEmpty()) item {
+            at.skitag.android.ui.Papier(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                Column(Modifier.padding(vertical = 10.dp)) {
+                    g.plan.forEachIndexed { i, p ->
+                        val vorbei = i < jetztIdx
+                        val istJetzt = i == jetztIdx
+                        val grau = at.skitag.android.ui.tinte3
+                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(p.time, Modifier.width(56.dp), style = at.skitag.android.ui.anzeigeStil(18.sp), color = if (vorbei) grau else MaterialTheme.colorScheme.onSurface)
+                            Box(Modifier.width(48.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                                // gestrichelte Linie wie im Plan
+                                Box(Modifier.width(2.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outlineVariant))
+                                Box(
+                                    Modifier.size(if (istJetzt) 44.dp else 38.dp)
+                                        .then(if (istJetzt) Modifier.border(4.dp, SkiFarben.sky.copy(alpha = 0.2f), CircleShape) else Modifier)
+                                        .background(if (istJetzt) SkiFarben.sky else at.skitag.android.ui.eis, CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) { Symbol(planSymbol(p.kind), null, Modifier.size(20.dp), if (istJetzt) Color.White else if (vorbei) grau else MaterialTheme.colorScheme.onSurface) }
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f).padding(vertical = 12.dp)) {
+                                Text(p.text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = if (vorbei) grau else MaterialTheme.colorScheme.onSurface)
+                                when {
+                                    istJetzt -> Text(stringResource(R.string.school_plan_now), color = SkiFarben.sky, fontWeight = FontWeight.Bold)
+                                    i > jetztIdx && i == jetztIdx + 1 -> zeiten[i]?.let { Text(stringResource(R.string.school_plan_in, dauer(sekundenBis(jetzt, p.time))), color = grau) }
+                                }
+                            }
+                        }
                     }
-                },
-            )
+                }
+            }
         }
         item {
             Ueberschrift(stringResource(R.string.school_msg_title))

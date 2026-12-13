@@ -83,8 +83,8 @@ fun anrufen(context: Context, nummer: String) =
 /** Runder Kreis mit Anfangsbuchstaben in der Farbe des Kindes */
 @Composable
 fun KindKreis(name: String, farbe: Color, groesse: Dp = 40.dp) {
-    // Kinder bekommen die gewellte Keks-Form aus Material 3 Expressive, Erwachsene bleiben rund
-    at.skitag.android.ui.Avatar(name, farbe, groesse, keks = true)
+    // rund wie in der Browser-App
+    at.skitag.android.ui.Avatar(name, farbe, groesse)
 }
 
 /** Kleine Kacheln mit Zahl und Titel */
@@ -104,7 +104,8 @@ fun Zahlen(vararg werte: Triple<String, String, Color?>) {
 
 @Composable
 fun Ueberschrift(text: String) {
-    Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp))
+    // wie .ops-h: Großbuchstaben, gesperrt, grau
+    at.skitag.android.ui.AbschnittTitel(text)
 }
 
 @Composable
