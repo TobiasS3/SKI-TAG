@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 
 const android = join(dirname(dirname(fileURLToPath(import.meta.url))), 'android');
 const windows = process.platform === 'win32';
-const befehl = windows ? 'gradlew.bat' : './gradlew';
+// Voller Pfad: Windows sucht sonst je nach Einstellung (NoDefaultCurrentDirectoryInExePath) nicht im Ordner selbst
+const befehl = windows ? `"${join(android, 'gradlew.bat')}"` : './gradlew';
 const r = spawnSync(befehl, process.argv.slice(2), { cwd: android, stdio: 'inherit', shell: windows });
 if (r.status !== 0) process.exit(r.status ?? 1);
 

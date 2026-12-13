@@ -69,5 +69,28 @@
     return altesKlicken.call(this);
   };
 
+  // 3. Statusleiste: Uhrzeit und Akku hell auf dunklen Bildschirmen (Login, „Wie fahren Sie heute?“), sonst dunkel.
+  // SystemBars-Stil: 'DARK' = helle Symbole für dunklen Hintergrund, 'LIGHT' = dunkle Symbole für hellen.
+  const DUNKEL = '.login, .mode-choice';
+  let stil = '';
+  let geplant = false;
+  function leistePruefen() {
+    geplant = false;
+    const neu = document.querySelector(DUNKEL) ? 'DARK' : 'LIGHT';
+    if (neu === stil) return;
+    stil = neu;
+    nativ('SystemBars', 'setStyle', { style: neu, bar: 'StatusBar' }).catch(() => { stil = ''; });
+  }
+  function leisteSpaeter() {
+    if (geplant) return;
+    geplant = true;
+    requestAnimationFrame(leistePruefen);
+  }
+  window.addEventListener('hashchange', leisteSpaeter);
+  document.addEventListener('DOMContentLoaded', () => {
+    new MutationObserver(leisteSpaeter).observe(document.body, { childList: true, subtree: true });
+    leisteSpaeter();
+  });
+
   document.documentElement.classList.add('android-app');
 })();
