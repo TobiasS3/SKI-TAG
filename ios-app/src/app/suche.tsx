@@ -102,7 +102,6 @@ export default function Suche() {
         data={vorschlaege ? gruppen : liste}
         keyExtractor={(x: any, i) => (vorschlaege ? `sg-${x.id}` : `${x.type}-${x.name}-${i}`)}
         ListHeaderComponent={kopf}
-        stickyHeaderIndices={[0]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={{ paddingBottom: 60 }}
