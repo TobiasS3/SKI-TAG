@@ -6,8 +6,10 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -111,5 +113,26 @@ class SitzungsSpeicher(private val context: Context) {
 
     suspend fun abmelden() {
         context.speicher.edit { it.remove(SITZUNG) }
+    }
+}
+
+@Serializable
+private data class GespeicherterTag(val code: String, val gueltigBis: Long, val stand: TagStand)
+
+private val TAG = stringPreferencesKey("tag")
+
+/**
+ * „Mein Tag“ im Gerät. Bleibt beim Abmelden liegen (so verspricht es der Abmelde-Text)
+ * und gilt nur für denselben Code bis Mitternacht.
+ */
+class TagSpeicher(private val context: Context) {
+    suspend fun laden(code: String): TagStand? = context.speicher.data.first()[TAG]
+        ?.let { runCatching { json.decodeFromString<GespeicherterTag>(it) }.getOrNull() }
+        ?.takeIf { it.code == code && it.gueltigBis > System.currentTimeMillis() }
+        ?.stand
+
+    suspend fun speichern(code: String, stand: TagStand) {
+        val text = json.encodeToString(GespeicherterTag.serializer(), GespeicherterTag(code, mitternacht(), stand))
+        context.speicher.edit { it[TAG] = text }
     }
 }

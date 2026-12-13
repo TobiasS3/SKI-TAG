@@ -144,8 +144,10 @@ class GastLive(
 }
 
 /** Eine Abfahrt in „Mein Tag“ */
+@kotlinx.serialization.Serializable
 data class Lauf(val nr: Int, val name: String?, val farbe: String, var meter: Double = 0.0, var hoehenmeter: Int = 0)
 
+@kotlinx.serialization.Serializable
 data class TagStand(
     val laeuft: Boolean = false,
     val beendet: Boolean = false,
@@ -160,7 +162,7 @@ data class TagStand(
     val laeufe: List<Lauf> = emptyList(),
     val gerade: Position? = null,
 ) {
-    val minutenUnterwegs: Long get() = if (startZeit == 0L) 0 else (jetztZeit - startZeit) / 60_000
+    val minutenUnterwegs: Long get() = if (startZeit == 0L) 0 else ((jetztZeit - startZeit) / 60_000).coerceAtLeast(0)
 }
 
 /**
@@ -172,19 +174,31 @@ class TagZaehler(private val karte: SkiKarte) {
     val stand: StateFlow<TagStand> = _stand.asStateFlow()
     private var vorher: Position? = null
     private var lauf: Lauf? = null
+    /** Nach einem Neustart fängt die Uhr der Simulation neu an: neue Zeiten schließen an die gespeicherten an. */
+    private var korrektur: Long? = 0L
+
+    /** Gespeicherten Tag nach einem Neustart der App wieder aufnehmen */
+    fun wiederherstellen(s: TagStand) {
+        _stand.value = s
+        vorher = null
+        lauf = null
+        korrektur = null
+    }
 
     fun starten(zeit: Long) {
         _stand.value = TagStand(laeuft = true, startZeit = zeit, jetztZeit = zeit)
-        vorher = null; lauf = null
+        vorher = null; lauf = null; korrektur = 0L
     }
 
     fun beenden() {
         _stand.update { it.copy(laeuft = false, beendet = true) }
     }
 
-    fun neu(p: Position) {
+    fun neu(roh: Position) {
         val s = _stand.value
         if (!s.laeuft) return
+        val k = korrektur ?: (s.jetztZeit - roh.time).coerceAtLeast(0).also { korrektur = it }
+        val p = if (k == 0L) roh else roh.copy(time = roh.time + k)
         val v = vorher
         vorher = p
         var neu = s.copy(jetztZeit = p.time, gerade = p, maxHoehe = maxOf(s.maxHoehe, p.alt))

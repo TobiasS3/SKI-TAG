@@ -10,6 +10,7 @@ import at.skitag.android.data.Position
 import at.skitag.android.data.SERVER_URL
 import at.skitag.android.data.Sitzung
 import at.skitag.android.data.SkiKarte
+import at.skitag.android.data.TagSpeicher
 import at.skitag.android.data.TagStand
 import at.skitag.android.data.TagZaehler
 import at.skitag.android.data.Uhr
@@ -76,7 +77,25 @@ class GastModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(app)
             val k = Daten.karte(app)
             _karte.value = k
             val z = TagZaehler(k).also { zaehler = it }
+            val speicher = TagSpeicher(app)
+            speicher.laden(sitzung.code)?.let { gespeichert ->
+                z.wiederherstellen(gespeichert)
+                if (gespeichert.laeuft || gespeichert.beendet) _hinweis.value = false
+            }
             launch { z.stand.collect { _tag.value = it } }
+            // Speichern: sofort bei Start/Ende, sonst höchstens alle 10 s (schont den Speicher)
+            launch {
+                var zuletzt = 0L
+                var vorher: Pair<Boolean, Boolean>? = null
+                z.stand.collect { st ->
+                    val zustand = st.laeuft to st.beendet
+                    val jetzt = System.currentTimeMillis()
+                    if (zustand != vorher || jetzt - zuletzt > 10_000) {
+                        if (st.laeuft || st.beendet) speicher.speichern(sitzung.code, st)
+                        zuletzt = jetzt; vorher = zustand
+                    }
+                }
+            }
             val l = GastLive(app, k, sitzung, viewModelScope).also { live = it }
             l.beiEigenerPosition = z::neu
             launch { l.positionen.collect { _positionen.value = it } }
