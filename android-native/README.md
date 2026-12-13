@@ -84,11 +84,17 @@ app/src/main/java/at/skitag/android/
 ```
 
 Texte stehen in `res/values/strings.xml`, übernommen aus `js/core/i18n.js` (Sie-Form).
-Symbole sind Material Symbols Rounded (Apache 2.0) als Vector Drawables.
 
-Design: Material 3 Expressive (Compose Material 3 1.5.0). Gemeinsame Bausteine stehen in `ui/Ausdruck.kt`:
-segmentierte Listen (`SegZeile`, `Modifier.segment`), Konto-Menü mit Gruppen, verbundene Knöpfe (`VerbundeneWahl`),
-Avatare (Kinder in Keks-Form) und die Ladeanzeige mit wechselnden Formen. SkiTag-Farben bleiben, keine dynamischen Farben.
+Design: Die App sieht aus wie die Browser-App. Die Werte kommen aus deren CSS (`css/base/variables.css` und die Ansichten):
+Farben, Rundungen, Schatten, Tab-Leiste mit gleitendem Feld, Kopfkarte mit großer Zahl. Die Bausteine dafür stehen in
+`ui/JsStil.kt` (`Papier`, `TabLeiste`, `Kopfkarte`, `KartenPille`, `PillenKnopf`, `StatKachel` …).
+Die Symbole sind die Strich-Icons aus `js/components/icons.js`, umgewandelt in Vector Drawables (`ic_*`, `ic_js_*`).
+Die Gast-Ansicht nutzt die Schrift Bricolage Grotesque aus `assets/fonts` (`res/font/bricolage.ttf`, OFL) und die Gast-Farben
+Dunkelblau und Orange (`GastFarben`). Mitarbeiter-Ansichten bleiben bei der Systemschrift, große Zahlen schmal wie `--font-display`.
+Rot nur für Notfälle, keine dynamischen Farben. Material 3 (Compose 1.5.0) bleibt die Grundlage für Dialoge, Blatt und Bewegung.
+
+Gast: Nach dem Login wählt man „Solo-Fahrt“, „Familie & Gruppe“ oder „Alles im Blick“. Die Wahl bestimmt, welche Tabs im Blatt
+stehen, und lässt sich im Chip-Menü oben rechts jederzeit ändern. Eine Route für Gäste gibt es nativ noch nicht.
 
 ## Was noch fehlt
 
