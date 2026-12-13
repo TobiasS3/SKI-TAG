@@ -58,6 +58,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -200,25 +201,18 @@ fun BergbahnAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
     BottomSheetScaffold(
         scaffoldState = sheet,
         sheetPeekHeight = peek,
+        sheetContainerColor = MaterialTheme.colorScheme.background,
+        sheetShape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        sheetShadowElevation = 12.dp,
         snackbarHost = { SnackbarHost(snackbar) },
         sheetContent = {
             Column(Modifier.fillMaxWidth().height(sheetHoehe)) {
-                PrimaryTabRow(selectedTabIndex = tab, containerColor = Color.Transparent) {
-                    LeitTab.entries.forEach { t ->
-                        Tab(
-                            selected = tab == t.ordinal,
-                            onClick = { tab = t.ordinal },
-                            text = { Text(stringResource(t.titel), maxLines = 1) },
-                            icon = {
-                                if (t == LeitTab.EINSAETZE && wartend > 0) {
-                                    BadgedBox(badge = { Badge(containerColor = FARBE_SOS) { Text("$wartend") } }) { Symbol(t.symbol, null) }
-                                } else {
-                                    Symbol(t.symbol, null)
-                                }
-                            },
-                        )
-                    }
-                }
+                Spacer(Modifier.height(4.dp))
+                at.skitag.android.ui.TabLeiste(
+                    LeitTab.entries.map { t -> at.skitag.android.ui.TabEintrag(stringResource(t.titel), t.symbol, punkt = t == LeitTab.EINSAETZE && wartend > 0) },
+                    gewaehlt = tab, onWahl = { tab = it },
+                )
+                Spacer(Modifier.height(8.dp))
                 Box(Modifier.weight(1f)) {
                     val k = karte
                     if (stand == null || k == null) {
@@ -279,7 +273,7 @@ fun BergbahnAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
                 onAbmelden = { abmeldenFragen = true },
             )
 
-            // Kartenwerkzeuge als schwebende Werkzeugleiste (Material 3 Expressive)
+            // Kartenwerkzeuge als Pillen wie in der Browser-App
             KartenWerkzeuge(
                 flotteAn = flotteAn,
                 onFlotte = { flotteAn = !flotteAn },
@@ -331,59 +325,53 @@ private fun Kopfleiste(
     onAbmelden: () -> Unit,
 ) {
     var menue by remember { mutableStateOf(false) }
-    Surface(
-        Modifier.statusBarsPadding().padding(12.dp).fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = SkiFarben.night.copy(alpha = 0.92f),
-        contentColor = Color.White,
-        shadowElevation = 6.dp,
+    @Suppress("UNUSED_EXPRESSION") sekunde
+    at.skitag.android.ui.Kopfkarte(
+        kicker = stringResource(R.string.ops_live),
+        punkt = if (pause) SkiFarben.ink3 else SkiFarben.ok,
+        modifier = Modifier.statusBarsPadding(),
+        links = {
+            Text(modell.uhr.zeit().format(DateTimeFormatter.ofPattern("HH:mm")), style = at.skitag.android.ui.anzeigeStil(46.sp))
+        },
     ) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(8.dp).background(SkiFarben.ok, CircleShape))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.ops_live), style = MaterialTheme.typography.labelLarge, color = SkiFarben.nightText)
-                }
-                @Suppress("UNUSED_EXPRESSION") sekunde
-                Text(modell.uhr.zeit().format(DateTimeFormatter.ofPattern("HH:mm")), style = MaterialTheme.typography.headlineSmall)
-            }
-            Surface(
-                onClick = onAlarme, shape = CircleShape,
-                color = when { wartend > 0 -> FARBE_SOS; offen > 0 -> Color.White.copy(alpha = 0.18f); else -> Color.White.copy(alpha = 0.1f) },
+            // offene Einsätze: rot nur, wenn es wirklich Einsätze gibt (Rot = Notfall)
+            at.skitag.android.ui.KopfKachel(
+                onClick = onAlarme,
+                grund = when { wartend > 0 -> FARBE_SOS; else -> at.skitag.android.ui.eis },
+                farbe = when { wartend > 0 -> Color.White; offen > 0 -> FARBE_SOS; else -> at.skitag.android.ui.tinte2 },
             ) {
-                Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Symbol(R.drawable.ic_e911_emergency, null, Modifier.size(20.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("$offen", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                }
+                Symbol(R.drawable.ic_e911_emergency, null, Modifier.size(22.dp))
+                Text("$offen", style = at.skitag.android.ui.anzeigeStil(24.sp))
             }
             if (boeen != null) {
-                Spacer(Modifier.width(8.dp))
-                Surface(onClick = onWind, shape = CircleShape, color = if (boeen >= 50) SkiFarben.sun else Color.White.copy(alpha = 0.1f)) {
-                    Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Symbol(R.drawable.ic_air, null, Modifier.size(20.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("$boeen", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text(" km/h", style = MaterialTheme.typography.labelSmall)
-                    }
+                val warn = boeen >= 50
+                at.skitag.android.ui.KopfKachel(
+                    onClick = onWind,
+                    grund = if (warn) SkiFarben.sunSoft else at.skitag.android.ui.eis,
+                    farbe = if (warn) SkiFarben.sunDeep else at.skitag.android.ui.tinte2,
+                    modifier = Modifier.width(62.dp),
+                ) {
+                    Symbol(R.drawable.ic_air, null, Modifier.size(18.dp))
+                    Text("$boeen", style = at.skitag.android.ui.anzeigeStil(24.sp))
+                    Text("km/h", style = MaterialTheme.typography.labelSmall)
                 }
             }
-            Spacer(Modifier.width(8.dp))
             Box {
-                Surface(onClick = { menue = true }, shape = CircleShape, color = if (pause) SkiFarben.ink3 else SkiFarben.sky) {
-                    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                        Text(modell.sitzung.name.take(1).uppercase(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    }
-                }
+                at.skitag.android.ui.NamensQuadrat(modell.sitzung.name.take(1).uppercase(), onClick = { menue = true },
+                    grund = if (pause) SkiFarben.ink3 else MaterialTheme.colorScheme.primary)
                 val ich = modell.ich
                 KontoMenue(
                     offen = menue, onSchliessen = { menue = false },
-                    name = ich?.name ?: modell.sitzung.name,
-                    unter = listOfNotNull(ich?.role, ich?.station).filter { it.isNotEmpty() }.joinToString(" · "),
+                    name = listOfNotNull(ich?.name ?: modell.sitzung.name, ich?.role?.takeIf { it.isNotEmpty() }).joinToString(" · "),
+                    unter = ich?.station.orEmpty(),
                     farbe = if (pause) SkiFarben.ink3 else SkiFarben.sky,
+                    kopf = {
+                        at.skitag.android.ui.Schiene(
+                            stringResource(R.string.ops_duty_free) to R.drawable.ic_shield, stringResource(R.string.ops_duty_break) to R.drawable.ic_pause,
+                            linksAn = !pause, onWahl = { dienst -> if (dienst == pause) onPause(!dienst) },
+                        )
+                    },
                     gruppen = listOf(
-                        listOf(MenuPunkt(stringResource(if (pause) R.string.ops_duty_free else R.string.ops_duty_break), if (pause) R.drawable.ic_shield else R.drawable.ic_pause) { onPause(!pause) }),
                         if (modell.sitzung.istFake) listOf(
                             MenuPunkt(stringResource(R.string.ops_test_alarm), R.drawable.ic_e911_emergency) { onTestAlarm() },
                             MenuPunkt(stringResource(R.string.ops_test_reset), R.drawable.ic_today) { onZuruecksetzen() },
@@ -392,32 +380,17 @@ private fun Kopfleiste(
                     ),
                 )
             }
-        }
     }
 }
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun KartenWerkzeuge(flotteAn: Boolean, onFlotte: () -> Unit, onIch: () -> Unit, modifier: Modifier = Modifier) {
-    androidx.compose.material3.VerticalFloatingToolbar(
-        expanded = true,
-        modifier = modifier,
-        colors = androidx.compose.material3.FloatingToolbarDefaults.standardFloatingToolbarColors(
-            toolbarContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        ),
-    ) {
-        androidx.compose.material3.IconToggleButton(
-            checked = flotteAn,
-            onCheckedChange = { onFlotte() },
-            shapes = androidx.compose.material3.IconButtonDefaults.toggleableShapes(),
-        ) {
-            Symbol(
-                if (flotteAn) R.drawable.ic_visibility else R.drawable.ic_visibility_off,
-                stringResource(if (flotteAn) R.string.ops_fleet_hide else R.string.ops_fleet_show),
-            )
-        }
-        androidx.compose.material3.IconButton(onClick = onIch, shapes = androidx.compose.material3.IconButtonDefaults.shapes()) {
-            Symbol(R.drawable.ic_my_location, stringResource(R.string.ops_locate_me))
-        }
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        at.skitag.android.ui.KartenPille(
+            stringResource(if (flotteAn) R.string.ops_fleet_hide else R.string.ops_fleet_show),
+            if (flotteAn) R.drawable.ic_visibility else R.drawable.ic_visibility_off, onFlotte,
+        )
+        at.skitag.android.ui.KartenRund(R.drawable.ic_my_location, stringResource(R.string.ops_locate_me), onIch)
     }
 }

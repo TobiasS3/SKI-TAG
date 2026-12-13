@@ -378,8 +378,7 @@ private fun SchuelerListe(
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(suche, { suche = it }, placeholder = { Text(stringResource(R.string.office_search)) }, singleLine = true,
-                    leadingIcon = { Symbol(R.drawable.ic_search, null) }, modifier = Modifier.weight(1f))
+                at.skitag.android.ui.SuchFeld(suche, { suche = it }, stringResource(R.string.office_search), Modifier.weight(1f))
                 Spacer(Modifier.width(8.dp))
                 FilledTonalButton(onClick = { neu = true }) {
                     Symbol(R.drawable.ic_add, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.office_new).substringBefore(' '))

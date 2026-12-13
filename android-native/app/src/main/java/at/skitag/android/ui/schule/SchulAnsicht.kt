@@ -1,5 +1,7 @@
 package at.skitag.android.ui.schule
 
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.unit.sp
 import android.app.Application
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -95,7 +97,7 @@ data class RouteAnzeige(val linie: List<Pair<Double, Double>>, val aufnahme: Boo
 
 private enum class SchulTab(val titel: Int, val symbol: Int) {
     GRUPPE(R.string.school_tab_kids, R.drawable.ic_group),
-    KURS(R.string.school_tab_course, R.drawable.ic_timer),
+    KURS(R.string.school_tab_course, R.drawable.ic_js_clock),
     ROUTE(R.string.school_tab_route, R.drawable.ic_route),
     SCHULE(R.string.school_tab_school, R.drawable.ic_school),
 }
@@ -224,24 +226,22 @@ fun SchulAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
     BottomSheetScaffold(
         scaffoldState = sheet,
         sheetPeekHeight = peek,
+        sheetContainerColor = MaterialTheme.colorScheme.background,
+        sheetShape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        sheetShadowElevation = 12.dp,
         snackbarHost = { SnackbarHost(snackbar) },
         sheetContent = {
             Column(Modifier.fillMaxWidth().height(sheetHoehe)) {
-                PrimaryTabRow(selectedTabIndex = tab, containerColor = Color.Transparent) {
-                    SchulTab.entries.forEach { t ->
+                Spacer(Modifier.height(4.dp))
+                at.skitag.android.ui.TabLeiste(
+                    SchulTab.entries.map { t ->
                         val titel = if (t == SchulTab.SCHULE && privat) R.string.school_tab_loan else t.titel
                         val symbol = if (t == SchulTab.SCHULE && privat) R.drawable.ic_battery_5_bar else t.symbol
-                        Tab(
-                            selected = tab == t.ordinal, onClick = { tab = t.ordinal },
-                            text = { Text(stringResource(titel), maxLines = 1) },
-                            icon = {
-                                if (t == SchulTab.GRUPPE && weg.isNotEmpty()) {
-                                    BadgedBox(badge = { Badge(containerColor = FARBE_WEG) { Text("${weg.size}") } }) { Symbol(symbol, null) }
-                                } else Symbol(symbol, null)
-                            },
-                        )
-                    }
-                }
+                        at.skitag.android.ui.TabEintrag(stringResource(titel), symbol, punkt = t == SchulTab.GRUPPE && weg.isNotEmpty())
+                    },
+                    gewaehlt = tab, onWahl = { tab = it },
+                )
+                Spacer(Modifier.height(8.dp))
                 Box(Modifier.weight(1f)) {
                     val s = schule
                     if (s == null || g == null) {
@@ -284,7 +284,7 @@ fun SchulAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
                 )
             }
 
-            Column(Modifier.statusBarsPadding().padding(12.dp)) {
+            Column(Modifier.statusBarsPadding().padding(vertical = 4.dp)) {
                 SchulKopf(modell, g?.name ?: "", modell.beisammen(), modell.kinder.size, g?.pickup?.time, sekunde, privat,
                     onZaehlen = { tab = SchulTab.GRUPPE.ordinal; scope.launch { sheet.bottomSheetState.expand() } },
                     onAbholung = { tab = SchulTab.KURS.ordinal; scope.launch { sheet.bottomSheetState.expand() } },
@@ -318,12 +318,19 @@ fun SchulAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
                 }
             }
 
-            Column(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = peek + 16.dp)) {
-                SmallFloatingActionButton(
+            // wie in der Browser-App: Pille „Gruppe“ (alle ins Bild) und runder Knopf, blau solange die Karte folgt
+            Row(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = peek + 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                at.skitag.android.ui.KartenPille(stringResource(R.string.school_tab_kids), R.drawable.ic_js_headcount, onClick = {
+                    folgen = false
+                    val ps = modell.kinder.mapNotNull { modell.pos(it.chip) }
+                    if (ps.isNotEmpty()) kameraZiel = KameraZiel(ps.map { it.lat }.average(), ps.map { it.lng }.average(), 15.8)
+                })
+                at.skitag.android.ui.KartenRund(
+                    R.drawable.ic_my_location, stringResource(R.string.school_show_group),
                     onClick = { folgen = true; mein?.let { kameraZiel = KameraZiel(it.lehrer.lat, it.lehrer.lng, 15.5) } },
-                    containerColor = if (folgen) SkiFarben.sky else MaterialTheme.colorScheme.surface,
-                    contentColor = if (folgen) Color.White else MaterialTheme.colorScheme.onSurface,
-                ) { Symbol(R.drawable.ic_my_location, stringResource(R.string.school_show_group)) }
+                    grund = if (folgen) SkiFarben.sky else at.skitag.android.ui.papier,
+                    farbe = if (folgen) Color.White else MaterialTheme.colorScheme.onSurface,
+                )
             }
         }
     }
@@ -348,38 +355,35 @@ private fun SchulKopf(
 ) {
     var menue by remember { mutableStateOf(false) }
     @Suppress("UNUSED_EXPRESSION") sekunde
-    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = SkiFarben.night.copy(alpha = 0.92f),
-        contentColor = Color.White, shadowElevation = 6.dp) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                Text(gruppe, style = MaterialTheme.typography.labelLarge, color = SkiFarben.nightText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text("$da", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
-                        color = if (da < alle) FARBE_WEG else Color.White)
-                    Text("/$alle", style = MaterialTheme.typography.titleMedium, color = SkiFarben.nightText, modifier = Modifier.padding(bottom = 2.dp))
-                }
+    at.skitag.android.ui.Kopfkarte(
+        kicker = gruppe,
+        punkt = if (da < alle) FARBE_WEG else SkiFarben.ok,
+        links = {
+            Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.clickable(onClick = onZaehlen)) {
+                Text("$da", style = at.skitag.android.ui.anzeigeStil(46.sp), color = if (da < alle) FARBE_WEG else MaterialTheme.colorScheme.onSurface)
+                Text("/$alle", style = at.skitag.android.ui.anzeigeStil(22.sp), color = at.skitag.android.ui.tinte2, modifier = Modifier.padding(bottom = 4.dp))
             }
+        },
+    ) {
             if (abholung != null) {
                 val rest = sekundenBis(modell.uhr.zeit(), abholung)
-                Surface(onClick = onAbholung, shape = CircleShape, color = if (rest in 1..1799) SkiFarben.sun else Color.White.copy(alpha = 0.12f)) {
-                    Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Symbol(R.drawable.ic_timer, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(if (rest > 0) dauer(rest) else stringResource(R.string.school_pickup_now), fontWeight = FontWeight.Bold)
-                    }
+                val bald = rest in 1..1799
+                at.skitag.android.ui.KopfKachel(
+                    onClick = onAbholung,
+                    grund = if (bald) SkiFarben.sunSoft else at.skitag.android.ui.eis,
+                    farbe = if (bald) SkiFarben.sunDeep else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.width(66.dp),
+                ) {
+                    Symbol(R.drawable.ic_js_clock, null, Modifier.size(20.dp))
+                    Text(if (rest > 0) dauer(rest) else stringResource(R.string.school_pickup_now), style = at.skitag.android.ui.anzeigeStil(20.sp), maxLines = 1)
                 }
-                Spacer(Modifier.width(8.dp))
             }
-            Surface(onClick = onSammeln, shape = CircleShape, color = Color.White.copy(alpha = 0.12f)) {
-                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { Symbol(R.drawable.ic_vibration, stringResource(R.string.school_gather)) }
+            // alle anpiepsen: schwarzes Feld wie .pill-beep
+            at.skitag.android.ui.KopfKachel(onClick = onSammeln, grund = MaterialTheme.colorScheme.primary, farbe = MaterialTheme.colorScheme.onPrimary) {
+                Symbol(R.drawable.ic_vibration, stringResource(R.string.school_gather), Modifier.size(24.dp))
             }
-            Spacer(Modifier.width(8.dp))
             Box {
-                Surface(onClick = { menue = true }, shape = CircleShape, color = SkiFarben.sky) {
-                    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                        Text(modell.sitzung.name.take(1).uppercase(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    }
-                }
+                at.skitag.android.ui.NamensQuadrat(modell.sitzung.name.take(1).uppercase(), onClick = { menue = true })
                 KontoMenue(
                     offen = menue, onSchliessen = { menue = false },
                     name = "${modell.sitzung.name} · $gruppe",
@@ -395,15 +399,14 @@ private fun SchulKopf(
                     ),
                 )
             }
-        }
     }
 }
 
 /** Farbiger Hinweis unter der Kopfleiste (wer hängt hinten, SOS) */
 @Composable
 fun Banner(farbe: Color, titel: String, text: String, knopf: String, onKnopf: () -> Unit, onZeigen: (() -> Unit)? = null) {
-    Spacer(Modifier.height(8.dp))
-    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = farbe, contentColor = Color.White, shadowElevation = 4.dp) {
+    Spacer(Modifier.height(4.dp))
+    Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp), color = farbe, contentColor = Color.White, shadowElevation = 4.dp) {
         Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Symbol(R.drawable.ic_warning, null, Modifier.size(22.dp))
             Spacer(Modifier.width(10.dp))

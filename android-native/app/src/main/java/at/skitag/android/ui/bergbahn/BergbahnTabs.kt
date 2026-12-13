@@ -1,5 +1,15 @@
 package at.skitag.android.ui.bergbahn
 
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import at.skitag.android.ui.Streifen
+import at.skitag.android.ui.schattenTinte
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.border
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -12,6 +22,7 @@ import android.os.VibratorManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -188,15 +199,7 @@ private fun anrufen(context: Context, nummer: String) =
 private fun Kennzahlen(vararg werte: Triple<Int, String, Color?>) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         werte.forEach { (n, titel, farbe) ->
-            Surface(
-                Modifier.weight(1f), shape = MaterialTheme.shapes.large,
-                color = farbe?.copy(alpha = 0.12f) ?: MaterialTheme.colorScheme.surfaceContainer,
-            ) {
-                Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                    Text("$n", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = farbe ?: MaterialTheme.colorScheme.onSurface)
-                    Text(titel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                }
-            }
+            at.skitag.android.ui.StatKachel("$n", titel, Modifier.weight(1f), farbe = farbe)
         }
     }
 }
@@ -265,21 +268,27 @@ fun EinsaetzeTab(
             )
         }
         if (erledigt.isNotEmpty()) {
-            item { at.skitag.android.ui.BlockTitel(stringResource(R.string.ops_done_today)) }
-            itemsIndexed(erledigt, key = { _, a -> "e-" + a.id }) { i, a ->
-                val reagiert = a.onsiteAt?.let { ((it - a.at) / 60_000).toInt() }
-                at.skitag.android.ui.SegZeile(
-                    i, erledigt.size,
-                    headlineContent = { Text(ortText(karte, a), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    supportingContent = {
-                        Text(listOfNotNull(
-                            "${a.id} · ${uhrzeit(modell.uhr, a.at)}",
-                            stringResource(ausgangText(a.outcome)),
-                            reagiert?.let { stringResource(R.string.ops_react, it) },
-                        ).joinToString(" · "))
-                    },
-                    leadingContent = { Symbol(R.drawable.ic_check, null, farbe = SkiFarben.ok) },
-                )
+            item { at.skitag.android.ui.AbschnittTitel(stringResource(R.string.ops_done_today)) }
+            item {
+                at.skitag.android.ui.Papier(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    erledigt.forEachIndexed { i, a ->
+                        if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        val reagiert = a.onsiteAt?.let { ((it - a.at) / 60_000).toInt() }
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(uhrzeit(modell.uhr, a.at), style = at.skitag.android.ui.anzeigeStil(20.sp))
+                            Spacer(Modifier.width(14.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text((if (a.type == "search") stringResource(R.string.ops_search) else "SOS") + " · " + ortText(karte, a),
+                                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(listOfNotNull(FakeEinsaetze.name(a.staff).takeIf { it != "–" }, reagiert?.let { stringResource(R.string.ops_react, it) }).joinToString(" · "),
+                                    style = MaterialTheme.typography.bodySmall, color = at.skitag.android.ui.tinte3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            at.skitag.android.ui.StatusPille(stringResource(ausgangText(a.outcome)),
+                                when (a.outcome) { "transport" -> FARBE_SOS; "cancelled", "false" -> SkiFarben.ink3; else -> SkiFarben.ok })
+                        }
+                    }
+                }
             }
         }
         item {
@@ -325,23 +334,33 @@ private fun EinsatzKarte(
     val context = LocalContext.current
     val meiner = a.staff == modell.ichId
     val farbe = if (a.type == "search") FARBE_SUCHE else FARBE_SOS
-    Card(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(
-            containerColor = if (a.status == "new") farbe.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
-        border = if (ausgewaehlt || (meiner && a.status == "new")) androidx.compose.foundation.BorderStroke(2.dp, farbe) else null,
+    // vor Ort = grüner Streifen und schwarzes Feld, sonst Farbe des Einsatzes (.ops-card.is-onsite)
+    val vorOrt = a.status == "onsite"
+    val streifen = if (vorOrt) SkiFarben.ok else farbe
+    val kartenForm = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
+    at.skitag.android.ui.Papier(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+            .let { if (ausgewaehlt || (meiner && a.status == "new")) it.border(2.dp, farbe, kartenForm) else it },
+        form = kartenForm,
     ) {
-        Row(Modifier.clickable(onClick = onKopf).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).background(farbe, CircleShape), contentAlignment = Alignment.Center) {
-                Symbol(if (a.type == "search") R.drawable.ic_search else R.drawable.ic_e911_emergency, null, Modifier.size(22.dp), Color.White)
+      Row(Modifier.height(IntrinsicSize.Min)) {
+       Streifen(streifen)
+       Column(Modifier.weight(1f)) {
+        Row(Modifier.clickable(onClick = onKopf).padding(start = 14.dp, end = 16.dp, top = 16.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            val feld = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+            Box(
+                Modifier.size(52.dp).then(if (vorOrt) Modifier else Modifier.schattenTinte(feld))
+                    .background(if (vorOrt) MaterialTheme.colorScheme.primary else farbe, feld),
+                contentAlignment = Alignment.Center,
+            ) {
+                Symbol(if (a.type == "search") R.drawable.ic_search else R.drawable.ic_e911_emergency, null, Modifier.size(26.dp),
+                    if (vorOrt) MaterialTheme.colorScheme.onPrimary else Color.White)
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (a.type == "search") stringResource(R.string.ops_search) else "SOS", fontWeight = FontWeight.Black, color = farbe,
-                        style = MaterialTheme.typography.labelLarge)
+                    Text(if (a.type == "search") stringResource(R.string.ops_search).uppercase() else "SOS", fontWeight = FontWeight.Black, color = farbe,
+                        style = MaterialTheme.typography.labelLarge, letterSpacing = 1.2.sp)
                     Text("  ${a.id}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (meiner) {
                         Spacer(Modifier.width(8.dp))
@@ -351,18 +370,20 @@ private fun EinsatzKarte(
                 }
                 Text(
                     if (a.type == "search") "${a.name} · ${ortText(karte, a)}" else ortText(karte, a),
-                    style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Text(statusZeile(modell, a), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(seitText(context, a.at), style = MaterialTheme.typography.labelLarge)
+            Text(seitText(context, a.at), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = at.skitag.android.ui.tinte2)
+            Symbol(R.drawable.ic_chevron_right, null, Modifier.size(20.dp), at.skitag.android.ui.tinte3)
         }
         if (a.status == "accepted") {
-            androidx.compose.material3.LinearWavyProgressIndicator(
-                progress = { modell.helfer(a.staff ?: "").f.toFloat() },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp),
-                color = farbe,
-            )
+            // Fortschritt wie .ops-card-bar: dünner Balken auf Eis
+            val anteil = modell.helfer(a.staff ?: "").f.toFloat().coerceIn(0f, 1f)
+            Box(Modifier.fillMaxWidth().padding(start = 14.dp, end = 16.dp, bottom = 14.dp).height(6.dp)
+                .background(at.skitag.android.ui.eis, CircleShape)) {
+                Box(Modifier.fillMaxWidth(anteil).height(6.dp).background(farbe, CircleShape))
+            }
         }
         AnimatedVisibility(ausgewaehlt) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
@@ -440,6 +461,8 @@ private fun EinsatzKarte(
                 Verlauf(a, modell.uhr)
             }
         }
+       }
+      }
     }
 }
 
@@ -528,81 +551,90 @@ fun TeamTab(
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
-            Card(Modifier.fillMaxWidth().padding(16.dp), shape = MaterialTheme.shapes.extraLarge,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                Column(Modifier.padding(16.dp)) {
+            at.skitag.android.ui.Papier(Modifier.fillMaxWidth().padding(16.dp)) {
+                Column(Modifier.padding(18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(44.dp).background(SkiFarben.sky, CircleShape), contentAlignment = Alignment.Center) {
-                            Text((ich?.name ?: "?").take(1), color = Color.White, fontWeight = FontWeight.Bold)
-                        }
-                        Spacer(Modifier.width(12.dp))
+                        RingAvatar((ich?.name ?: "?").take(1), SkiFarben.sky, farbe(meinZustand), 56.dp)
+                        Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("${ich?.name} · ${stringResource(R.string.ops_me)}", style = MaterialTheme.typography.titleMedium)
-                            Text("${ich?.role} · ${ich?.station}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("${ich?.name} · ${stringResource(R.string.ops_me)}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                            Text("${ich?.role} · ${ich?.station}", style = MaterialTheme.typography.bodyMedium, color = at.skitag.android.ui.tinte3, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        Text(stringResource(titel(meinZustand)), color = farbe(meinZustand), fontWeight = FontWeight.Bold)
+                        at.skitag.android.ui.StatusPille(stringResource(titel(meinZustand)), farbe(meinZustand))
                     }
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(14.dp))
                     val pause = modell.ichId in stand.pause
-                    at.skitag.android.ui.VerbundeneWahl(
-                        optionen = listOf(
-                            at.skitag.android.ui.Wahl(stringResource(R.string.ops_duty_free), R.drawable.ic_shield, SkiFarben.ok),
-                            at.skitag.android.ui.Wahl(stringResource(R.string.ops_duty_break), R.drawable.ic_pause),
-                        ),
-                        gewaehlt = if (pause) 1 else 0,
-                        onWahl = { i ->
-                            val p = i == 1
+                    at.skitag.android.ui.Schiene(
+                        stringResource(R.string.ops_duty_free) to R.drawable.ic_shield, stringResource(R.string.ops_duty_break) to R.drawable.ic_pause,
+                        linksAn = !pause,
+                        onWahl = { dienst ->
+                            val p = !dienst
                             if (pause != p) {
                                 modell.pause(p)
                                 onMelden(context.getString(if (p) R.string.ops_duty_break_toast else R.string.ops_duty_free_toast))
                             }
                         },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = meinZustand != "busy",
+                        aktiv = meinZustand != "busy",
                     )
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(12.dp))
                     Text(
                         stringResource(when { meinZustand == "busy" -> R.string.ops_team_hint_busy; modell.ichId in stand.pause -> R.string.ops_team_hint_break; else -> R.string.ops_team_hint_free }),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium, color = at.skitag.android.ui.tinte3,
                     )
                 }
             }
         }
         item {
-            Kennzahlen(
-                Triple(zustaende.count { it == "free" }, stringResource(R.string.ops_team_free), SkiFarben.ok),
-                Triple(zustaende.count { it == "busy" }, stringResource(R.string.ops_team_busy), FARBE_SOS),
-                Triple(zustaende.count { it == "break" }, stringResource(R.string.ops_team_break), null),
-            )
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                at.skitag.android.ui.StatKachel("${zustaende.count { it == "free" }}", stringResource(R.string.ops_team_free), Modifier.weight(1f), punkt = SkiFarben.ok)
+                at.skitag.android.ui.StatKachel("${zustaende.count { it == "busy" }}", stringResource(R.string.ops_team_busy), Modifier.weight(1f), punkt = FARBE_SOS)
+                at.skitag.android.ui.StatKachel("${zustaende.count { it == "break" }}", stringResource(R.string.ops_team_break), Modifier.weight(1f), punkt = SkiFarben.ink3.copy(alpha = 0.5f))
+            }
         }
         val andere = modell.team.filter { it.id != modell.ichId }
             .map { m -> val h = modell.helfer(m.id); Triple(m, h, abstand(la, ln, h.lat, h.lng)) }
             .sortedBy { it.third }
         item { Spacer(Modifier.height(12.dp)) }
-        itemsIndexed(andere, key = { _, t -> t.first.id }) { i, (m, h, d) ->
-            val (k, a) = zustand(m.id)
-            at.skitag.android.ui.SegZeile(
-                i, andere.size,
-                onClick = { if (a != null) onEinsatz(a.id) else onZeigen(h.lat, h.lng) },
-                headlineContent = { Text(m.name, fontWeight = FontWeight.SemiBold) },
-                supportingContent = {
-                    Text(
-                        if (a != null) "${a.id} · ${stringResource(if (a.status == "onsite") R.string.ops_state_onsite else R.string.ops_state_accepted)} · ${meterText(d)}"
-                        else "${m.role} · ${m.station} · ${meterText(d)}",
-                        maxLines = 2,
-                    )
-                },
-                leadingContent = { at.skitag.android.ui.Avatar(m.name, farbe(k), 40.dp) },
-                trailingContent = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(titel(k)), color = farbe(k), style = MaterialTheme.typography.labelLarge)
-                        IconButton(onClick = { anrufen(context, m.phone) }) {
-                            Symbol(R.drawable.ic_call, stringResource(R.string.ops_team_call, m.name))
+        item {
+            at.skitag.android.ui.Papier(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                andere.forEachIndexed { i, (m, h, d) ->
+                    if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    val (k, a) = zustand(m.id)
+                    Row(
+                        Modifier.fillMaxWidth().clickable { if (a != null) onEinsatz(a.id) else onZeigen(h.lat, h.lng) }
+                            .padding(start = 14.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RingAvatar(m.name.take(1), MaterialTheme.colorScheme.primary, farbe(k), 52.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(m.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+                            Text(
+                                if (a != null) "${a.id} · ${stringResource(if (a.status == "onsite") R.string.ops_state_onsite else R.string.ops_state_accepted)} · ${meterText(d)}"
+                                else "${m.role} · ${m.station} · ${meterText(d)}",
+                                style = MaterialTheme.typography.bodyMedium, color = at.skitag.android.ui.tinte3, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
                         }
+                        Spacer(Modifier.width(8.dp))
+                        at.skitag.android.ui.StatusPille(stringResource(titel(k)), farbe(k))
+                        Spacer(Modifier.width(8.dp))
+                        Box(
+                            Modifier.size(48.dp).clip(CircleShape).background(at.skitag.android.ui.eis).clickable { anrufen(context, m.phone) },
+                            contentAlignment = Alignment.Center,
+                        ) { Symbol(R.drawable.ic_call, stringResource(R.string.ops_team_call, m.name), Modifier.size(22.dp)) }
                     }
-                },
-            )
+                }
+            }
         }
+    }
+}
+
+/** Avatar mit farbigem Ring (grün frei, rot im Einsatz, grau Pause) wie .team-avatar */
+@Composable
+private fun RingAvatar(buchstabe: String, grund: Color, ring: Color, groesse: androidx.compose.ui.unit.Dp) {
+    Box(Modifier.size(groesse).border(3.dp, ring, CircleShape).padding(5.dp).clip(CircleShape).background(grund), contentAlignment = Alignment.Center) {
+        Text(buchstabe.uppercase(), color = if (grund == MaterialTheme.colorScheme.primary) MaterialTheme.colorScheme.onPrimary else Color.White,
+            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
     }
 }
 
@@ -655,14 +687,7 @@ fun LifteTab(modell: BergbahnModell, karte: SkiKarte, stand: OpsStand, wetter: W
             )
             Text(stringResource(R.string.ops_lifts_hint), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp))
-            OutlinedTextField(
-                value = suche, onValueChange = { suche = it }, singleLine = true,
-                placeholder = { Text(stringResource(R.string.ops_lifts_filter)) },
-                leadingIcon = { Symbol(R.drawable.ic_search, null) },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                shape = CircleShape,
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-            )
+            at.skitag.android.ui.SuchFeld(suche, { suche = it }, stringResource(R.string.ops_lifts_filter), Modifier.fillMaxWidth().padding(16.dp))
         }
         gefiltert.groupBy { it.first.gebiet }.toSortedMap().forEach { (gebiet, zeilen) ->
             item(key = "g$gebiet") { at.skitag.android.ui.BlockTitel(karte.daten.areas.getOrNull(gebiet) ?: "") }
@@ -676,31 +701,28 @@ fun LifteTab(modell: BergbahnModell, karte: SkiKarte, stand: OpsStand, wetter: W
                     "done" -> "${stringResource(R.string.lifts_state_done)} · ${z.open}–${z.close}"
                     else -> "${stringResource(R.string.lifts_state_open)} · ${z.open}–${z.close}"
                 } + if (z.vonBergbahn) " · " + stringResource(R.string.ops_lifts_by_you) else ""
-                Column(Modifier.segment(i, zeilen.size).padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Column(Modifier.segment(i, zeilen.size).padding(horizontal = 14.dp, vertical = 12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Symbol(R.drawable.ic_gondola_lift, null, Modifier.size(20.dp),
-                            when (modus) { "hold" -> SkiFarben.sun; "closed" -> MaterialTheme.colorScheme.onSurfaceVariant; else -> if (z.laeuft) SkiFarben.ok else SkiFarben.ink3 })
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(zeile, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        Box(Modifier.size(44.dp).background(at.skitag.android.ui.eis, androidx.compose.foundation.shape.RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                            Symbol(liftSymbol(eintrag.lift.type), null, Modifier.size(22.dp),
+                                when (modus) { "hold" -> SkiFarben.sun; "closed" -> at.skitag.android.ui.tinte3; else -> if (z.laeuft) SkiFarben.ok else at.skitag.android.ui.tinte3 })
                         }
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    val modi = listOf("open", "hold", "closed")
-                    at.skitag.android.ui.VerbundeneWahl(
-                        optionen = listOf(
-                            at.skitag.android.ui.Wahl(stringResource(R.string.ops_lifts_set_open), farbe = SkiFarben.ok),
-                            at.skitag.android.ui.Wahl(stringResource(R.string.ops_lifts_set_hold), farbe = SkiFarben.sun),
-                            at.skitag.android.ui.Wahl(stringResource(R.string.ops_lifts_set_closed), farbe = SkiFarben.ink2),
-                        ),
-                        gewaehlt = modi.indexOf(modus),
-                        onWahl = { i ->
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(zeile, style = MaterialTheme.typography.bodySmall, color = at.skitag.android.ui.tinte3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        val modi = listOf("open", "hold", "closed")
+                        LiftSchalter(
+                            listOf(stringResource(R.string.ops_lifts_set_open), stringResource(R.string.ops_lifts_set_hold), stringResource(R.string.ops_lifts_set_closed)),
+                            listOf(SkiFarben.ok, SkiFarben.sun, MaterialTheme.colorScheme.primary),
+                            modi.indexOf(modus),
+                        ) { i ->
                             val m = modi[i]
                             if (m == "closed" && modus != "closed") frage = name else if (m != modus) setzen(name, m)
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                        }
+                    }
                     if (frage == name) {
                         Text(stringResource(R.string.ops_lifts_why), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -711,6 +733,33 @@ fun LifteTab(modell: BergbahnModell, karte: SkiKarte, stand: OpsStand, wetter: W
                         TextButton(onClick = { frage = null }) { Text(stringResource(R.string.cancel)) }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Symbol zur Lift-Art wie liftIcon() in icons.js */
+private fun liftSymbol(typ: String?) = when (typ) {
+    "gondola", "cable_car", "mixed_lift" -> R.drawable.ic_js_gondola
+    "t-bar", "j-bar", "platter", "rope_tow" -> R.drawable.ic_js_tbar
+    "magic_carpet" -> R.drawable.ic_js_carpet
+    else -> R.drawable.ic_js_chair
+}
+
+/** Kleine Dreier-Schiene „Läuft | Stopp | Zu“ (.lift-seg) */
+@Composable
+private fun LiftSchalter(texte: List<String>, farben: List<Color>, gewaehlt: Int, onWahl: (Int) -> Unit) {
+    val aussen = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+    val innen = androidx.compose.foundation.shape.RoundedCornerShape(11.dp)
+    Row(Modifier.clip(aussen).background(at.skitag.android.ui.eis).padding(3.dp)) {
+        texte.forEachIndexed { i, t ->
+            val an = i == gewaehlt
+            Box(
+                Modifier.height(40.dp).clip(innen).background(if (an) farben[i] else Color.Transparent).clickable { onWahl(i) }.padding(horizontal = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(t, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1,
+                    color = if (an) (if (farben[i] == MaterialTheme.colorScheme.primary) MaterialTheme.colorScheme.onPrimary else Color.White) else at.skitag.android.ui.tinte2)
             }
         }
     }
@@ -755,13 +804,7 @@ fun ChipsTab(
                 Triple(modell.chips.count { it.kind == "kid" }, stringResource(R.string.ops_chips_kids), Color(0xFF8A5CF6)),
                 Triple(flotte.values.count { it.battery < 20 }, stringResource(R.string.ops_chips_low), FARBE_SUCHE),
             )
-            OutlinedTextField(
-                value = suche, onValueChange = { suche = it }, singleLine = true,
-                placeholder = { Text(stringResource(R.string.ops_chips_filter), maxLines = 1) },
-                leadingIcon = { Symbol(R.drawable.ic_search, null) },
-                shape = CircleShape,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            )
+            at.skitag.android.ui.SuchFeld(suche, { suche = it }, stringResource(R.string.ops_chips_filter), Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
         }
         val c = modell.chips.firstOrNull { it.id == gewaehlt }
         if (c != null) {
@@ -881,61 +924,70 @@ fun EingehenderAlarm(
         onDismissRequest = {},
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false, decorFitsSystemWindows = false),
     ) {
-        Surface(Modifier.fillMaxSize(), color = grund, contentColor = Color.White) {
+        // wie .ops-incoming: rot getönter Grund, darauf eine schwarze Karte mit rotem Rand
+        Box(Modifier.fillMaxSize().background(grund.copy(alpha = 0.62f)), contentAlignment = Alignment.Center) {
+            val form = androidx.compose.foundation.shape.RoundedCornerShape(40.dp)
             Column(
-                Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+                Modifier.statusBarsPadding().navigationBarsPadding().padding(14.dp).fillMaxWidth()
+                    .border(4.dp, grund, form).clip(form).background(SkiFarben.night)
+                    .verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 28.dp),
             ) {
+                CompositionLocalProvider(LocalContentColor provides Color.White) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(10.dp).background(Color.White, CircleShape))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(if (suche) R.string.ops_inc_search_kicker else R.string.ops_inc_kicker).uppercase(),
-                        style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black)
+                    Row(Modifier.clip(CircleShape).background(grund).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(9.dp).background(Color.White, CircleShape))
+                        Spacer(Modifier.width(10.dp))
+                        Text(stringResource(if (suche) R.string.ops_inc_search_kicker else R.string.ops_inc_kicker).uppercase(),
+                            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
+                    }
                 }
-                Spacer(Modifier.height(16.dp))
-                Text("${a.id} · ${uhrzeit(modell.uhr, a.at)}", style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.8f))
-                Text(ortText(karte, a), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Black)
-                Spacer(Modifier.height(8.dp))
-                Text(personZeile(modell, a), style = MaterialTheme.typography.bodyLarge)
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(18.dp))
+                Text("${a.id} · ${uhrzeit(modell.uhr, a.at)}", style = at.skitag.android.ui.anzeigeStil(17.sp), color = SkiFarben.nightMuted)
+                Spacer(Modifier.height(6.dp))
+                Text(ortText(karte, a), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
+                Spacer(Modifier.height(6.dp))
+                Text(personZeile(modell, a), style = MaterialTheme.typography.bodyLarge, color = SkiFarben.nightMuted)
+                Spacer(Modifier.height(18.dp))
                 val vm = vonMir(modell, a)
                 val ort = remember(a.id) { karte.ortBei(a.lat, a.lng) }
-                Row(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     VollbildFakt(meterText(vm.meter), stringResource(R.string.ops_inc_away, vm.richtung), Modifier.weight(1f))
                     VollbildFakt("~${vm.minuten}", stringResource(R.string.ops_inc_minutes), Modifier.weight(1f))
                     VollbildFakt(ort?.hoehe?.toString() ?: "–", stringResource(R.string.ops_inc_ele), Modifier.weight(1f))
                     VollbildFakt(a.battery?.let { "$it%" } ?: "–", stringResource(R.string.ops_fact_battery), Modifier.weight(1f))
                 }
-                Spacer(Modifier.weight(1f).height(24.dp))
+                Spacer(Modifier.height(20.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(
                             progress = { (rest / ANGEBOT_S).toFloat() },
-                            modifier = Modifier.size(72.dp), color = Color.White, strokeWidth = 6.dp,
-                            trackColor = Color.White.copy(alpha = 0.25f),
+                            modifier = Modifier.size(64.dp), color = grund, strokeWidth = 5.dp,
+                            trackColor = Color.White.copy(alpha = 0.12f),
                         )
-                        Text("${ceil(rest).toInt()}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Text("${ceil(rest).toInt()}", style = at.skitag.android.ui.anzeigeStil(22.sp))
                     }
                     Spacer(Modifier.width(16.dp))
-                    Text(stringResource(R.string.ops_inc_timer), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.ops_inc_timer), style = MaterialTheme.typography.bodyLarge, color = SkiFarben.nightMuted)
                 }
-                Spacer(Modifier.height(24.dp))
-                Button(
-                    onClick = onAnnehmen,
-                    modifier = Modifier.fillMaxWidth().height(64.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = grund),
+                Spacer(Modifier.height(22.dp))
+                // Knöpfe bleiben so groß wie vorher (64 / 56) – nur das Aussehen folgt der Browser-App
+                Row(
+                    Modifier.fillMaxWidth().height(64.dp)
+                        .dropShadow(CircleShape, androidx.compose.ui.graphics.shadow.Shadow(radius = 22.dp, color = grund, alpha = 0.55f))
+                        .clip(CircleShape).background(grund).clickable(onClick = onAnnehmen),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
                 ) {
-                    Symbol(R.drawable.ic_check, null); Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.ops_accept), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Symbol(R.drawable.ic_check, null, Modifier.size(26.dp)); Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.ops_accept), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
                 }
                 Spacer(Modifier.height(12.dp))
-                OutlinedButton(
-                    onClick = onWeitergeben,
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                    border = androidx.compose.foundation.BorderStroke(2.dp, Color.White),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                Row(
+                    Modifier.fillMaxWidth().height(60.dp).clip(CircleShape).background(SkiFarben.night3).clickable(onClick = onWeitergeben),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
                 ) {
-                    Symbol(R.drawable.ic_arrow_forward, null); Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.ops_pass), style = MaterialTheme.typography.titleMedium)
+                    Symbol(R.drawable.ic_arrow_forward, null, Modifier.size(24.dp)); Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.ops_pass), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                }
                 }
             }
         }
@@ -944,8 +996,9 @@ fun EingehenderAlarm(
 
 @Composable
 private fun VollbildFakt(wert: String, titel: String, modifier: Modifier) {
-    Column(modifier) {
-        Text(wert, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text(titel, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.85f))
+    Column(modifier.border(1.dp, Color.White.copy(alpha = 0.12f), androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+        .background(SkiFarben.night2, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).padding(horizontal = 10.dp, vertical = 10.dp)) {
+        Text(wert, style = at.skitag.android.ui.anzeigeStil(if (wert.length > 5) 16.sp else 20.sp), maxLines = 1)
+        Text(titel, style = MaterialTheme.typography.labelMedium, color = SkiFarben.nightMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

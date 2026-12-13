@@ -3,6 +3,10 @@ package at.skitag.android.ui
 import androidx.compose.ui.graphics.luminance
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -132,37 +136,69 @@ fun KontoMenue(
     unter: String,
     farbe: Color,
     gruppen: List<List<MenuPunkt>>,
+    kopf: (@Composable () -> Unit)? = null,
 ) {
-    val alle = gruppen.filter { it.isNotEmpty() }
-    val anzahl = alle.size + 1
-    DropdownMenuPopup(expanded = offen, onDismissRequest = onSchliessen, modifier = Modifier.width(IntrinsicSize.Max)) {
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, anzahl), modifier = Modifier.fillMaxWidth(), containerColor = menuFarbe()) {
-            Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Avatar(name, farbe, 40.dp)
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text(name, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    // wie das Menü der Browser-App (.menu): eine weiße Karte, Rundung 28, Kopf mit Name, darunter schlichte Zeilen
+    @Suppress("UNUSED_EXPRESSION") farbe
+    if (!offen) return
+    val dichte = androidx.compose.ui.platform.LocalDensity.current
+    val zu = remember { androidx.compose.animation.core.MutableTransitionState(false) }.apply { targetState = true }
+    androidx.compose.ui.window.Popup(
+        alignment = Alignment.TopEnd,
+        offset = with(dichte) { androidx.compose.ui.unit.IntOffset(0, 62.dp.roundToPx()) },
+        onDismissRequest = onSchliessen,
+        properties = androidx.compose.ui.window.PopupProperties(focusable = true),
+    ) {
+        androidx.compose.animation.AnimatedVisibility(
+            zu,
+            enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.92f, transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 0f)),
+        ) {
+            val form = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
+            Column(
+                Modifier.padding(start = 24.dp, bottom = 24.dp).width(312.dp).schatten2(form).clip(form).background(papier).padding(vertical = 8.dp),
+            ) {
+                Column(Modifier.padding(start = 22.dp, end = 22.dp, top = 14.dp, bottom = 8.dp)) {
+                    Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (unter.isNotEmpty()) {
-                        Text(
-                            unter, style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        )
+                        Text(unter, style = MaterialTheme.typography.bodyMedium, color = tinte3, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                if (kopf != null) Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) { kopf() }
+                gruppen.flatten().forEach { p ->
+                    val c = if (p.gefahr) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { onSchliessen(); p.onClick() }.padding(horizontal = 22.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Symbol(p.symbol, null, Modifier.size(24.dp), c)
+                        Spacer(Modifier.width(16.dp))
+                        Text(p.text, color = c, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
                     }
                 }
             }
         }
-        alle.forEachIndexed { g, punkte ->
-            Spacer(Modifier.height(MenuDefaults.GroupSpacing))
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(g + 1, anzahl), modifier = Modifier.fillMaxWidth(), containerColor = menuFarbe()) {
-                punkte.forEachIndexed { i, p ->
-                    val c = if (p.gefahr) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-                    DropdownMenuItem(
-                        onClick = { onSchliessen(); p.onClick() },
-                        text = { Text(p.text, color = c) },
-                        shape = MenuDefaults.itemShape(i, punkte.size).shape,
-                        leadingIcon = { Symbol(p.symbol, null, farbe = c) },
-                    )
-                }
+    }
+}
+
+/** Zwei Knöpfe in einer Eis-Schiene, der gewählte schwarz (.seg wie „Im Dienst | Pause“) */
+@Composable
+fun Schiene(links: Pair<String, Int>, rechts: Pair<String, Int>, linksAn: Boolean, onWahl: (Boolean) -> Unit, modifier: Modifier = Modifier, aktiv: Boolean = true) {
+    val aussen = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
+    val innen = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
+    Row(modifier.fillMaxWidth().clip(aussen).background(eis).padding(4.dp)) {
+        listOf(true to links, false to rechts).forEach { (istLinks, t) ->
+            val an = istLinks == linksAn
+            Row(
+                Modifier.weight(1f).height(50.dp)
+                    .let { if (an) it.schattenTinte(innen).clip(innen).background(MaterialTheme.colorScheme.primary) else it.clip(innen) }
+                    .clickable(enabled = aktiv) { onWahl(istLinks) },
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+            ) {
+                val c = if (an) MaterialTheme.colorScheme.onPrimary else tinte2
+                Symbol(t.second, null, Modifier.size(20.dp), c)
+                Spacer(Modifier.width(8.dp))
+                Text(t.first, color = c, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
     }
