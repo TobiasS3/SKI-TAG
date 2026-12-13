@@ -4,7 +4,7 @@
 import { router } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useMemo, useState } from 'react';
-import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
 import { useAngemeldet } from '@/data/sitzung';
@@ -42,8 +42,7 @@ export default function Suche() {
   const liste = offen ? offen.items.filter(offen.filters?.find((f: any) => f.id === filter)?.test || (() => true)) : treffer;
   const vorschlaege = !text.trim() && !offen;
 
-  // Suchfeld, Zurück und Filter stehen als festes Kopfstück IN der Liste. Als eigene View über der Liste
-  // hat das Blatt (formSheet) die Liste darübergelegt und das Suchfeld verdeckt.
+  // Suchfeld, Zurück und Filter oben in der ScrollView
   const kopf = (
     <View style={styles.kopf}>
       <View style={styles.feld}>
@@ -71,23 +70,18 @@ export default function Suche() {
             <Text style={styles.zurueckText}>{t(`search.sg.${offen.id}`)}</Text>
           </Druck>
           {offen.filters ? (
-            <FlatList
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              data={offen.filters}
-              keyExtractor={(f: any) => f.id}
-              contentContainerStyle={{ gap: 8 }}
-              renderItem={({ item: f }: { item: any }) => {
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              {offen.filters.map((f: any) => {
                 const n = offen.items.filter(f.test).length;
                 return (
-                  <Druck haptik="auswahl" onPress={() => setFilter(f.id)} style={[styles.chip, filter === f.id && styles.chipAn]}>
+                  <Druck key={f.id} haptik="auswahl" onPress={() => setFilter(f.id)} style={[styles.chip, filter === f.id && styles.chipAn]}>
                     {DIFF_FARBE[f.id] ? <View style={[styles.punkt, { backgroundColor: DIFF_FARBE[f.id] }]} /> : null}
                     <Text style={[styles.chipText, filter === f.id && { color: '#fff' }]}>{f.label || t(`search.f.${f.id}`)}</Text>
                     <Text style={[styles.chipZahl, filter === f.id && { color: 'rgba(255,255,255,0.7)' }]}>{n}</Text>
                   </Druck>
                 );
-              }}
-            />
+              })}
+            </ScrollView>
           ) : null}
         </View>
       ) : null}
@@ -95,40 +89,40 @@ export default function Suche() {
     </View>
   );
 
+  const daten: any[] = vorschlaege ? gruppen : liste;
   return (
-    <View style={{ flex: 1, backgroundColor: farbe.flaeche }}>
-      {/* Eine Liste für alles: wechselt nicht beim ersten Buchstaben, sonst ginge der Fokus im Suchfeld verloren */}
-      <FlatList
-        data={vorschlaege ? gruppen : liste}
-        keyExtractor={(x: any, i) => (vorschlaege ? `sg-${x.id}` : `${x.type}-${x.name}-${i}`)}
-        ListHeaderComponent={kopf}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        contentContainerStyle={{ paddingBottom: 60 }}
-        ItemSeparatorComponent={() => <View style={{ height: vorschlaege ? 10 : 8 }} />}
-        ListEmptyComponent={
-          vorschlaege ? undefined : (
-            <Animated.View entering={FadeIn} style={{ padding: 30, alignItems: 'center', gap: 8 }}>
-              <SymbolView name="magnifyingglass" size={30} tintColor={farbe.text3} />
-              <Text style={[styles.leise, { textAlign: 'center' }]}>{offen ? t('search.f.none') : t('search.empty')}</Text>
-            </Animated.View>
-          )
-        }
-        renderItem={({ item, index }: { item: any; index: number }) =>
+    // Wie die anderen Blätter (Lifte, Neuer Schüler): eine ScrollView ganz außen, sonst nichts. Mit einer View
+    // davor hat das Blatt die Liste über das Suchfeld gelegt, mit FlatList im Blatt blieb es leer.
+    // Die ScrollView bleibt beim Tippen dieselbe, so behält das Suchfeld den Fokus.
+    <ScrollView
+      style={{ backgroundColor: farbe.flaeche }}
+      contentContainerStyle={{ paddingBottom: 60 }}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+    >
+      {kopf}
+      <View style={{ gap: vorschlaege ? 10 : 8 }}>
+        {daten.length === 0 && !vorschlaege ? (
+          <Animated.View entering={FadeIn} style={{ padding: 30, alignItems: 'center', gap: 8 }}>
+            <SymbolView name="magnifyingglass" size={30} tintColor={farbe.text3} />
+            <Text style={[styles.leise, { textAlign: 'center' }]}>{offen ? t('search.f.none') : t('search.empty')}</Text>
+          </Animated.View>
+        ) : null}
+        {daten.map((item: any, index: number) =>
           vorschlaege ? (
-            <Vorschlag sg={item} index={index} onPress={() => { setGruppe(item.id); setFilter('all'); }} />
+            <Vorschlag key={`sg-${item.id}`} sg={item} index={index} onPress={() => { setGruppe(item.id); setFilter('all'); }} />
           ) : (
-            <View style={{ paddingHorizontal: 14 }}>
+            <View key={`${item.type}-${item.name}-${index}`} style={{ paddingHorizontal: 14 }}>
               <Treffer item={item} index={index} offen={!!offen} filter={filter} oeffne={oeffne} ziel={() => {
                 r.setZiel(routeTarget(item, filter));
                 router.dismissAll();
                 setTimeout(() => router.navigate('/route'), 50);
               }} />
             </View>
-          )
-        }
-      />
-    </View>
+          ),
+        )}
+      </View>
+    </ScrollView>
   );
 }
 

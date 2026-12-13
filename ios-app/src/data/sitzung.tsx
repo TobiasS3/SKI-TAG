@@ -1,5 +1,6 @@
 // Wer ist angemeldet? Bleibt im Schlüsselbund des iPhones (SecureStore) bis Mitternacht, wie beim Server-Token.
 
+import { router } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
@@ -46,6 +47,15 @@ export function SitzungProvider({ children }: { children: ReactNode }) {
     setSitzung(null);
     setS(null);
     await SecureStore.deleteItemAsync(KEY).catch(() => {});
+    // Stack.Protected sollte von selbst zum Login wechseln. Aus einem Tab heraus blieb die App aber stehen,
+    // darum zusätzlich ausdrücklich hin (kurz warten, bis der Wächter umgestellt hat)
+    setTimeout(() => {
+      try {
+        router.replace('/login');
+      } catch {
+        /* schon dort */
+      }
+    }, 60);
   }, []);
 
   const wert = useMemo(() => ({ sitzung, geladen, anmelden, abmelden }), [sitzung, geladen, anmelden, abmelden]);
@@ -61,6 +71,11 @@ export function useSitzung() {
 /** In Ansichten nach dem Login: Sitzung ist sicher da */
 export function useAngemeldet(): Sitzung {
   const { sitzung } = useSitzung();
-  if (!sitzung) throw new Error('nicht angemeldet');
-  return sitzung;
+  // Beim Abmelden sind die Ansichten noch kurz da, bis der Login kommt. Statt eines Fehlers (der das
+  // Abmelden mittendrin anhielt) bekommen sie so lange die letzte Sitzung.
+  if (sitzung) letzte = sitzung;
+  if (!letzte) throw new Error('nicht angemeldet');
+  return letzte;
 }
+
+let letzte: Sitzung | null = null;
