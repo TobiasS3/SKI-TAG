@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import at.skitag.android.R
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /** SkiTag-Farben aus css/base/variables.css. Keine dynamischen Farben vom Handy-Hintergrund. */
 object SkiFarben {
@@ -175,8 +176,8 @@ fun GastSchrift(inhalt: @Composable () -> Unit) {
             displaySmall = t.displaySmall.copy(fontFamily = f), headlineLarge = t.headlineLarge.copy(fontFamily = f),
             headlineMedium = t.headlineMedium.copy(fontFamily = f), headlineSmall = t.headlineSmall.copy(fontFamily = f),
             titleLarge = t.titleLarge.copy(fontFamily = f), titleMedium = t.titleMedium.copy(fontFamily = f),
-            titleSmall = t.titleSmall.copy(fontFamily = f), bodyLarge = t.bodyLarge.copy(fontFamily = f),
-            bodyMedium = t.bodyMedium.copy(fontFamily = f), bodySmall = t.bodySmall.copy(fontFamily = f),
+            titleSmall = t.titleSmall.copy(fontFamily = f), bodyLarge = t.bodyLarge.copy(fontFamily = f, letterSpacing = 0.sp),
+            bodyMedium = t.bodyMedium.copy(fontFamily = f, letterSpacing = 0.sp), bodySmall = t.bodySmall.copy(fontFamily = f, letterSpacing = 0.sp),
             labelLarge = t.labelLarge.copy(fontFamily = f), labelMedium = t.labelMedium.copy(fontFamily = f),
             labelSmall = t.labelSmall.copy(fontFamily = f),
         ),

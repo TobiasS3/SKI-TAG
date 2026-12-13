@@ -506,4 +506,26 @@
     <string name="office_route_title">Route nachfahren</string>
     <string name="office_route_none">Heute ist diese Gruppe noch keine Route nachgefahren.</string>
     <string name="office_test_reset">Test: Skischule zurücksetzen</string>
+    <!-- Gast: Ansicht wählen (wie views/guest/guest-mode.js). Route gibt es nativ noch nicht, darum ohne Route. -->
+    <string name="mode_title">Wie fahren Sie heute?</string>
+    <string name="mode_hint_title">Jederzeit änderbar</string>
+    <string name="mode_hint">Oben rechts über diesen Knopf</string>
+    <string name="mode_menu_title">Ansicht</string>
+    <string name="mode_solo">Solo-Fahrt</string>
+    <string name="mode_solo_lead">Für alle, die allein fahren.</string>
+    <string name="mode_solo_what">Ihre Spur, Abfahrten und Abzeichen stehen vorne. Ohne Gruppe.</string>
+    <string name="mode_solo_short">Mein Tag und Wetter, ohne Gruppe</string>
+    <string name="mode_group">Familie &amp; Gruppe</string>
+    <string name="mode_group_lead">Für Familien und Gruppen.</string>
+    <string name="mode_group_what">Sie sehen immer, wo Ihre Leute sind. Ihr Tag zeichnet im Hintergrund mit.</string>
+    <string name="mode_group_short">Gruppe vorne, Mein Tag daneben</string>
+    <string name="mode_all">Alles im Blick</string>
+    <string name="mode_all_lead">Für Geübte am Smartphone.</string>
+    <string name="mode_all_what">Mein Tag, Gruppe und Wetter gleichzeitig. Mehr Knöpfe, mehr Funktionen.</string>
+    <string name="mode_all_short">Alle Funktionen, für Geübte</string>
+    <string name="mode_switched">Ansicht gewechselt</string>
+    <string name="top_weather">Wetter</string>
+    <string name="menu_day_start_sub">Zeichnet Abfahrten, Hütten und Abzeichen auf</string>
+    <string name="group_signal_explain">Alle Chips vibrieren als Zeichen zum Treffen. Kein Notruf.</string>
+    <string name="day_lifts_left">Lifte schließen in %1$s</string>
 </resources>

@@ -1,5 +1,8 @@
 package at.skitag.android.ui.gast
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -67,34 +70,17 @@ import at.skitag.android.ui.Symbol
 import at.skitag.android.ui.farbeAus
 import java.util.Locale
 
-/**
- * Gerüst für die Tabs: großer flexibler Titel (Material 3 Expressive) mit Untertitel,
- * der beim Scrollen kleiner wird, rechts der Chip-Knopf als runde Tonfläche.
- */
-@OptIn(ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+/** Gerüst für die Tabs im Blatt: großer Titel und grauer Untertitel wie .panel-head der Browser-App. */
 @Composable
-private fun TabSeite(titel: String, onChip: () -> Unit, untertitel: String? = null, inhalt: @Composable (PaddingValues) -> Unit) {
-    val verhalten = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    Scaffold(
-        modifier = Modifier.nestedScroll(verhalten.nestedScrollConnection),
-        topBar = {
-            androidx.compose.material3.LargeFlexibleTopAppBar(
-                title = { Text(titel, fontWeight = FontWeight.ExtraBold) },
-                subtitle = untertitel?.let { { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) } },
-                actions = {
-                    androidx.compose.material3.FilledTonalIconButton(
-                        onClick = onChip,
-                        shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
-                        modifier = Modifier.padding(end = 8.dp),
-                    ) { Symbol(R.drawable.ic_battery_5_bar, stringResource(R.string.chip_menu)) }
-                },
-                scrollBehavior = verhalten,
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background, scrolledContainerColor = MaterialTheme.colorScheme.background),
-            )
-        },
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
-    ) { inhalt(it) }
+private fun TabSeite(titel: String?, onChip: () -> Unit, untertitel: String? = null, inhalt: @Composable (PaddingValues) -> Unit) {
+    @Suppress("UNUSED_EXPRESSION") onChip
+    Column(Modifier.fillMaxSize()) {
+        if (titel != null) Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 10.dp)) {
+            Text(titel, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold, color = at.skitag.android.ui.GastFarben.navy)
+            untertitel?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = at.skitag.android.ui.GastFarben.ink3) }
+        }
+        Box(Modifier.weight(1f)) { inhalt(PaddingValues(top = if (titel == null) 12.dp else 0.dp, bottom = 24.dp)) }
+    }
 }
 
 // --- Gruppe ------------------------------------------------------------------------------------
@@ -111,7 +97,7 @@ fun GruppenTab(
     var frage by remember { mutableStateOf<Pair<String?, String>?>(null) }
     var filter by remember { mutableStateOf("alle") }
     val ich = sitzung.chip?.let { positionen[it] }
-    TabSeite(gruppe?.name ?: stringResource(R.string.group_title), onChip, gruppe?.let { stringResource(R.string.group_lead, it.members.size) }) { innen ->
+    TabSeite(stringResource(R.string.group_title), onChip, gruppe?.let { stringResource(R.string.group_lead, it.members.size) }) { innen ->
         if (gruppe == null) {
             Text(stringResource(R.string.group_none), Modifier.padding(innen).padding(24.dp), style = MaterialTheme.typography.bodyLarge)
             return@TabSeite
@@ -124,7 +110,7 @@ fun GruppenTab(
                     optionen = listOf(at.skitag.android.ui.Wahl("Alle", R.drawable.ic_group), at.skitag.android.ui.Wahl("Kinder")),
                     gewaehlt = if (filter == "kinder") 1 else 0,
                     onWahl = { filter = if (it == 1) "kinder" else "alle" },
-                    modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp).fillMaxWidth(0.62f),
+                    modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 6.dp).fillMaxWidth(0.62f),
                 )
             }
             itemsIndexed(gezeigt, key = { _, m -> m.chip }) { i, m ->
@@ -136,48 +122,48 @@ fun GruppenTab(
                     p.kind == "piste" -> stringResource(R.string.group_on_piste)
                     else -> stringResource(R.string.group_still)
                 }
-                at.skitag.android.ui.SegZeile(
-                    i, gezeigt.size,
-                    onClick = { p?.let(onZeigen) },
-                    headlineContent = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(m.name, fontWeight = FontWeight.SemiBold)
-                            if (m.kid) {
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    stringResource(R.string.group_kid),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    modifier = Modifier.background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape).padding(horizontal = 8.dp, vertical = 2.dp),
-                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                )
+                val gf = at.skitag.android.ui.GastFarben
+                val farbe = farbeAus(m.color)
+                at.skitag.android.ui.Papier(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), form = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)) {
+                    Row(Modifier.padding(start = 14.dp, end = 12.dp, top = 14.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        // Kinder bekommen einen gestrichelten Ring wie in der Browser-App
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(60.dp)) {
+                            if (m.kid) androidx.compose.foundation.Canvas(Modifier.size(60.dp)) {
+                                drawCircle(farbe, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5.dp.toPx(),
+                                    pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(7.dp.toPx(), 5.dp.toPx()))))
                             }
+                            at.skitag.android.ui.Avatar(m.name, farbe, if (m.kid) 48.dp else 56.dp)
+                            Box(Modifier.align(Alignment.BottomEnd).size(14.dp).background(Color.White, CircleShape).padding(2.5.dp)
+                                .background(if (p != null) SkiFarben.ok else SkiFarben.ink3, CircleShape))
                         }
-                    },
-                    supportingContent = {
-                        Text(
-                            listOfNotNull(status, weg?.let { stringResource(R.string.group_away, meterText(it)) }, p?.let { "${it.battery} %" }).joinToString(" · "),
-                            color = if ((weg ?: 0.0) > 1500) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    },
-                    leadingContent = { at.skitag.android.ui.Avatar(m.name, farbeAus(m.color), keks = m.kid) },
-                    trailingContent = {
-                        androidx.compose.material3.FilledTonalIconButton(onClick = { frage = m.chip to m.name }, shapes = androidx.compose.material3.IconButtonDefaults.shapes()) {
-                            Symbol(R.drawable.ic_vibration, stringResource(R.string.group_signal))
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(m.name, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = gf.navy, maxLines = 1)
+                                if (m.kid) {
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(stringResource(R.string.group_kid), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = gf.navy,
+                                        modifier = Modifier.background(farbe.copy(alpha = 0.18f), CircleShape).padding(horizontal = 10.dp, vertical = 2.dp))
+                                }
+                            }
+                            Text(status, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = gf.navy, maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            Text(listOfNotNull(weg?.let { meterText(it) }, p?.let { "${it.battery} %" }).joinToString(" · "),
+                                style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold,
+                                color = if ((weg ?: 0.0) > 1500) gf.sun else gf.ink3)
                         }
-                    },
-                )
+                        GastKnopf(R.drawable.ic_vibration, stringResource(R.string.group_signal)) { frage = m.chip to m.name }
+                        Spacer(Modifier.width(8.dp))
+                        GastKnopf(R.drawable.ic_my_location, stringResource(R.string.group_show), aktiv = p != null) { p?.let(onZeigen) }
+                    }
+                }
             }
             item {
-                Button(
-                    onClick = { frage = null to "" },
-                    modifier = Modifier.padding(16.dp).fillMaxWidth().height(56.dp),
-                    shapes = androidx.compose.material3.ButtonDefaults.shapes(),
-                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = SkiFarben.sky, contentColor = Color.White),
-                ) {
-                    Symbol(R.drawable.ic_vibration, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.group_signal_all))
-                }
+                at.skitag.android.ui.PillenKnopf(stringResource(R.string.group_signal_all), onClick = { frage = null to "" },
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp).fillMaxWidth(), symbol = R.drawable.ic_vibration,
+                    grund = at.skitag.android.ui.GastFarben.sun, farbe = Color.White)
+                Text(stringResource(R.string.group_signal_explain), style = MaterialTheme.typography.bodyMedium, color = at.skitag.android.ui.GastFarben.ink3,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 10.dp))
             }
         }
     }
@@ -196,29 +182,26 @@ fun GruppenTab(
 // --- Mein Tag ------------------------------------------------------------------------------------
 
 @Composable
-fun MeinTagTab(tag: TagStand, karte: SkiKarte?, onStart: () -> Unit, onChip: () -> Unit) {
-    TabSeite(stringResource(R.string.tab_day), onChip) { innen ->
+fun MeinTagTab(tag: TagStand, karte: SkiKarte?, onStart: () -> Unit, onChip: () -> Unit, restMinuten: Long = 0) {
+    TabSeite(null, onChip) { innen ->
         LazyColumn(contentPadding = innen, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Card(
                     Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (androidx.compose.foundation.isSystemInDarkTheme()) MaterialTheme.colorScheme.surfaceContainerHigh else SkiFarben.night,
-                        contentColor = Color.White,
-                    ),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(32.dp),
+                    colors = CardDefaults.cardColors(containerColor = at.skitag.android.ui.GastFarben.navy, contentColor = Color.White),
                 ) {
-                    Column(Modifier.padding(20.dp)) {
+                    Column(Modifier.padding(22.dp)) {
                         if (!tag.laeuft && !tag.beendet) {
-                            Text(stringResource(R.string.day_title), style = MaterialTheme.typography.headlineSmall)
-                            Spacer(Modifier.height(6.dp))
-                            Text(stringResource(R.string.day_lead), color = SkiFarben.nightMuted)
-                            Spacer(Modifier.height(16.dp))
-                            Button(onClick = onStart, colors = ButtonDefaults.buttonColors(containerColor = SkiFarben.sun, contentColor = Color.White)) {
-                                Symbol(R.drawable.ic_play_arrow, null)
-                                Spacer(Modifier.width(6.dp))
-                                Text(stringResource(R.string.day_start))
-                            }
+                            Text(stringResource(R.string.day_title), fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.ExtraBold)
+                            Spacer(Modifier.height(10.dp))
+                            Text(stringResource(R.string.day_lead), style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.8f))
+                            Spacer(Modifier.height(20.dp))
+                            at.skitag.android.ui.PillenKnopf(stringResource(R.string.day_start), onClick = onStart, modifier = Modifier.fillMaxWidth(),
+                                symbol = R.drawable.ic_play_arrow, grund = at.skitag.android.ui.GastFarben.sun, farbe = Color.White)
+                            if (restMinuten > 0) Text(stringResource(R.string.day_lifts_left, dauerText(restMinuten)),
+                                style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.75f),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 14.dp))
                             return@Column
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -255,7 +238,7 @@ fun MeinTagTab(tag: TagStand, karte: SkiKarte?, onStart: () -> Unit, onChip: () 
             }
             if (tag.laeuft || tag.beendet) {
                 item {
-                    Card(Modifier.padding(horizontal = 16.dp).fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Card(Modifier.padding(horizontal = 16.dp).fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                         Column(Modifier.padding(20.dp)) {
                             Text(stringResource(R.string.day_profile), style = MaterialTheme.typography.titleLarge)
                             Spacer(Modifier.height(12.dp))
@@ -439,4 +422,17 @@ fun wetterSymbol(zustand: String) = when (zustand) {
     "rain" -> R.drawable.ic_rainy
     "storm" -> R.drawable.ic_thunderstorm
     else -> R.drawable.ic_cloud
+}
+
+@Composable
+private fun GastKnopf(symbol: Int, text: String, aktiv: Boolean = true, onClick: () -> Unit) {
+    val gf = at.skitag.android.ui.GastFarben
+    Column(
+        Modifier.size(width = 66.dp, height = 64.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(gf.ice)
+            .clickable(enabled = aktiv, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+    ) {
+        Symbol(symbol, null, Modifier.size(24.dp), if (aktiv) gf.navy else gf.ink3)
+        Text(text, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = if (aktiv) gf.navy else gf.ink3, maxLines = 1)
+    }
 }

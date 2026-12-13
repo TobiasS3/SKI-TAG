@@ -4,53 +4,53 @@ import android.app.Application
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -64,39 +64,61 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import at.skitag.android.R
 import at.skitag.android.data.Sitzung
 import at.skitag.android.data.meterText
+import at.skitag.android.ui.GastFarben
+import at.skitag.android.ui.GastSchrift
 import at.skitag.android.ui.SkiFarben
+import at.skitag.android.ui.SkiSchrift
 import at.skitag.android.ui.Symbol
 import at.skitag.android.ui.farbeAus
 import at.skitag.android.ui.karte.KameraZiel
 import at.skitag.android.ui.karte.Markierung
 import at.skitag.android.ui.karte.WinterKarte
+import at.skitag.android.ui.schatten2
+import at.skitag.android.ui.schattenTinte
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.LocalTime
 
 enum class Tab(val titel: Int, val symbol: Int) {
-    KARTE(R.string.tab_map, R.drawable.ic_map),
-    GRUPPE(R.string.tab_group, R.drawable.ic_group),
     TAG(R.string.tab_day, R.drawable.ic_downhill_skiing),
+    GRUPPE(R.string.tab_group, R.drawable.ic_group),
     WETTER(R.string.tab_weather, R.drawable.ic_partly_cloudy_day),
+}
+
+/** Die drei Ansichten nach dem Login (wie views/guest/guest-mode.js) */
+enum class Modus(
+    @StringRes val titel: Int, @StringRes val lead: Int, @StringRes val was: Int, @StringRes val kurz: Int,
+    @DrawableRes val symbol: Int, val farbe: Color, val tabs: List<Tab>,
+) {
+    SOLO(R.string.mode_solo, R.string.mode_solo_lead, R.string.mode_solo_what, R.string.mode_solo_short,
+        R.drawable.ic_downhill_skiing, GastFarben.solo, listOf(Tab.TAG, Tab.WETTER)),
+    GRUPPE(R.string.mode_group, R.string.mode_group_lead, R.string.mode_group_what, R.string.mode_group_short,
+        R.drawable.ic_group, GastFarben.gruppe, listOf(Tab.GRUPPE, Tab.TAG, Tab.WETTER)),
+    ALLES(R.string.mode_all, R.string.mode_all_lead, R.string.mode_all_what, R.string.mode_all_short,
+        R.drawable.ic_js_layers, GastFarben.alles, listOf(Tab.TAG, Tab.GRUPPE, Tab.WETTER)),
 }
 
 private val LIFTE_ZU: LocalTime = LocalTime.of(16, 30)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GastAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
     val context = LocalContext.current
@@ -104,6 +126,94 @@ fun GastAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
         key = sitzung.code,
         factory = viewModelFactory { initializer { GastModell(context.applicationContext as Application, sitzung) } },
     )
+    val positionen by modell.positionen.collectAsState()
+    val wetter by modell.wetter.collectAsState()
+
+    // Die gewählte Ansicht bleibt für diesen Zugang gespeichert (wie localStorage in der Browser-App)
+    val ablage = remember { context.getSharedPreferences("gast", android.content.Context.MODE_PRIVATE) }
+    var modus by remember { mutableStateOf(ablage.getString("modus_${sitzung.code}", null)?.let { runCatching { Modus.valueOf(it) }.getOrNull() }) }
+    val setzen: (Modus) -> Unit = { m -> modus = m; ablage.edit().putString("modus_${sitzung.code}", m.name).apply() }
+
+    GastSchrift {
+        val m = modus
+        if (m == null) ModusWahl(akku = sitzung.chip?.let { positionen[it] }?.battery, temp = wetter?.berg?.temp, onWahl = setzen)
+        else GastKarte(sitzung, modell, m, onModus = setzen, onAbmelden = onAbmelden)
+    }
+}
+
+/** „Wie fahren Sie heute?“: dunkelblauer Grund, drei weiße Karten */
+@Composable
+private fun ModusWahl(akku: Int?, temp: Int?, onWahl: (Modus) -> Unit) {
+    Column(
+        Modifier.fillMaxSize().background(GastFarben.navy).verticalScroll(rememberScrollState())
+            .statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Spacer(Modifier.height(40.dp))
+        Text(stringResource(R.string.mode_title), color = Color.White, fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.ExtraBold,
+            fontFamily = SkiSchrift.bricolage)
+        Spacer(Modifier.height(18.dp))
+        // Hinweis: oben rechts lässt sich die Ansicht jederzeit ändern
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.07f))
+                .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(24.dp)).padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.mode_hint_title), color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+                Text(stringResource(R.string.mode_hint), color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.bodyMedium)
+            }
+            Kachel(GastFarben.navy2, Modifier.width(58.dp)) {
+                Text(stringResource(R.string.top_weather), color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp)
+                Text(temp?.let { "$it°" } ?: "–", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+            }
+            Spacer(Modifier.width(6.dp))
+            Box(
+                Modifier.size(62.dp).border(2.5.dp, GastFarben.sun, RoundedCornerShape(18.dp)).padding(4.dp).clip(RoundedCornerShape(14.dp))
+                    .background(GastFarben.navy2),
+                contentAlignment = Alignment.Center,
+            ) {
+                Symbol(R.drawable.ic_battery_5_bar, null, Modifier.size(26.dp), if ((akku ?: 100) > 20) SkiFarben.ok else GastFarben.sun)
+            }
+        }
+        Spacer(Modifier.height(20.dp))
+        Modus.entries.forEach { m ->
+            val form = RoundedCornerShape(30.dp)
+            Row(
+                Modifier.padding(vertical = 8.dp).fillMaxWidth().clip(form).background(Color.White).clickable { onWahl(m) }
+                    .padding(start = 18.dp, end = 14.dp, top = 22.dp, bottom = 22.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(62.dp).background(m.farbe, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
+                    Symbol(m.symbol, null, Modifier.size(28.dp), Color.White)
+                }
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(m.titel), color = GastFarben.navy, fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(m.lead), color = GastFarben.navy2, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+                    Spacer(Modifier.height(4.dp))
+                    Text(stringResource(m.was), color = GastFarben.ink3, style = MaterialTheme.typography.bodyLarge)
+                }
+                Symbol(R.drawable.ic_chevron_right, null, Modifier.size(24.dp), GastFarben.navy)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Kachel(grund: Color, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, inhalt: @Composable () -> Unit) {
+    val form = RoundedCornerShape(18.dp)
+    Column(
+        modifier.heightIn(min = 60.dp).clip(form).background(grund).let { if (onClick != null) it.clickable(onClick = onClick) else it }
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.Center,
+    ) { inhalt() }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun GastKarte(sitzung: Sitzung, modell: GastModell, modus: Modus, onModus: (Modus) -> Unit, onAbmelden: () -> Unit) {
+    val context = LocalContext.current
     val karte by modell.karte.collectAsState()
     val positionen by modell.positionen.collectAsState()
     val gruppe by modell.gruppe.collectAsState()
@@ -112,14 +222,14 @@ fun GastAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
     val notruf by modell.notruf.collectAsState()
     val hinweis by modell.hinweis.collectAsState()
 
-    var tab by rememberSaveable { mutableStateOf(Tab.KARTE) }
+    var tab by rememberSaveable(modus) { mutableStateOf(0) }
+    val tabs = modus.tabs
+    val aktuell = tabs.getOrElse(tab) { tabs.first() }
     var chipMenue by remember { mutableStateOf(false) }
     var kameraZiel by remember { mutableStateOf<KameraZiel?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-
-    // Zurück-Geste: von einem Tab erst zur Karte (Predictive Back zeigt das an)
-    BackHandler(enabled = tab != Tab.KARTE) { tab = Tab.KARTE }
+    val sheet = rememberBottomSheetScaffoldState()
 
     val ich = sitzung.chip?.let { positionen[it] }
     val markierungen = remember(positionen, gruppe) {
@@ -140,92 +250,91 @@ fun GastAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
     LaunchedEffect(ich != null) {
         if (ich != null && !ersteKamera) { ersteKamera = true; kameraZiel = KameraZiel(ich.lat, ich.lng, 13.6) }
     }
+    // Zurück-Geste: offenes Blatt erst einklappen
+    BackHandler(enabled = sheet.bottomSheetState.currentValue == androidx.compose.material3.SheetValue.Expanded) {
+        scope.launch { sheet.bottomSheetState.partialExpand() }
+    }
 
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbar) },
-        contentWindowInsets = WindowInsets(0),
-        bottomBar = {
-            NavigationBar {
-                Tab.entries.forEach { t ->
-                    NavigationBarItem(
-                        selected = tab == t,
-                        onClick = { tab = t },
-                        icon = { Symbol(t.symbol, null) },
-                        label = { Text(stringResource(t.titel)) },
+    val dichte = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val peek = 200.dp
+        val hoehe = maxHeight - 190.dp
+        BottomSheetScaffold(
+            scaffoldState = sheet,
+            sheetPeekHeight = peek,
+            sheetContainerColor = GastFarben.snow,
+            sheetContentColor = GastFarben.navy,
+            sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            sheetShadowElevation = 12.dp,
+            snackbarHost = { SnackbarHost(snackbar) },
+            sheetContent = {
+                Column(Modifier.fillMaxWidth().height(hoehe)) {
+                    Spacer(Modifier.height(4.dp))
+                    at.skitag.android.ui.TabLeiste(
+                        tabs.map { t -> at.skitag.android.ui.TabEintrag(stringResource(t.titel), t.symbol) },
+                        gewaehlt = tabs.indexOf(aktuell), onWahl = { tab = it; scope.launch { sheet.bottomSheetState.expand() } }, navy = true,
                     )
+                    Box(Modifier.weight(1f)) {
+                        when (aktuell) {
+                            Tab.GRUPPE -> GruppenTab(
+                                sitzung, gruppe, positionen,
+                                onZeigen = { p -> kameraZiel = KameraZiel(p.lat, p.lng, 15.0); scope.launch { sheet.bottomSheetState.partialExpand() } },
+                                onVibrieren = { chip, name ->
+                                    scope.launch {
+                                        val ok = modell.vibrieren(chip)
+                                        snackbar.showSnackbar(
+                                            if (!ok) context.getString(R.string.login_error_offline)
+                                            else if (chip == null) context.getString(R.string.group_signal_all_sent)
+                                            else context.getString(R.string.group_signal_sent, name),
+                                        )
+                                    }
+                                },
+                                onChip = { chipMenue = true },
+                            )
+                            Tab.TAG -> MeinTagTab(tag, karte, onStart = modell::trackingStarten, onChip = { chipMenue = true },
+                                restMinuten = Duration.between(modell.uhr.zeit(), LIFTE_ZU).toMinutes())
+                            Tab.WETTER -> WetterTab(wetter, onNeu = modell::wetterNeu, onChip = { chipMenue = true })
+                        }
+                    }
                 }
-            }
-        },
-    ) { innen ->
-        val dichte = LocalDensity.current
-        Box(Modifier.fillMaxSize().padding(bottom = innen.calculateBottomPadding())) {
-            karte?.let { k ->
-                WinterKarte(
-                    karte = k, markierungen = markierungen, kameraZiel = kameraZiel,
-                    modifier = Modifier.fillMaxSize(),
-                    obenFrei = with(dichte) { 140.dp.roundToPx() },
-                )
-            } ?: Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
-                at.skitag.android.ui.Laden()
-            }
-
-            // --- Über der Karte ---------------------------------------------------------------
-            Column(Modifier.statusBarsPadding().padding(12.dp)) {
-                StatusLeiste(
-                    restMinuten = Duration.between(modell.uhr.zeit(), LIFTE_ZU).toMinutes(),
-                    temp = wetter?.berg?.temp,
-                    akku = ich?.battery,
-                    laeuft = tag.laeuft,
-                    onWetter = { tab = Tab.WETTER },
-                    onChip = { chipMenue = true },
-                )
-                AnimatedVisibility(hinweis && !tag.laeuft && !tag.beendet && tab == Tab.KARTE, enter = slideInVertically() + fadeIn(), exit = fadeOut()) {
-                    TrackingHinweis(
-                        onStart = { modell.trackingStarten(); scope.launch { snackbar.showSnackbar(context.getString(R.string.day_stop_where)) } },
-                        onSpaeter = { modell.hinweisWeg(); scope.launch { snackbar.showSnackbar(context.getString(R.string.day_coach_later)) } },
+            },
+        ) {
+            Box(Modifier.fillMaxSize()) {
+                karte?.let { k ->
+                    WinterKarte(
+                        karte = k, markierungen = markierungen, kameraZiel = kameraZiel,
+                        modifier = Modifier.fillMaxSize(),
+                        obenFrei = with(dichte) { 140.dp.roundToPx() }, untenFrei = with(dichte) { peek.roundToPx() },
                     )
-                }
-            }
+                } ?: Box(Modifier.fillMaxSize().background(GastFarben.snow), contentAlignment = Alignment.Center) { at.skitag.android.ui.Laden() }
 
-            if (tab == Tab.KARTE) {
-                Column(
-                    Modifier.align(Alignment.BottomEnd).padding(16.dp),
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    SmallFloatingActionButton(
-                        onClick = { ich?.let { kameraZiel = KameraZiel(it.lat, it.lng, 14.8) } },
-                        containerColor = MaterialTheme.colorScheme.surface,
-                    ) { Symbol(R.drawable.ic_my_location, stringResource(R.string.map_locate)) }
+                // SOS links über dem Blatt wie in der Browser-App; Größe und das Halten bleiben gleich
+                Box(Modifier.align(Alignment.BottomStart).padding(start = 14.dp, bottom = peek + 14.dp)) {
                     SosKnopf(
                         onGehalten = modell::notrufCountdown,
                         onZuKurz = { scope.launch { snackbar.showSnackbar(context.getString(R.string.sos_hold_hint)) } },
                     )
                 }
-            }
+                at.skitag.android.ui.KartenRund(
+                    R.drawable.ic_my_location, stringResource(R.string.map_locate),
+                    onClick = { ich?.let { kameraZiel = KameraZiel(it.lat, it.lng, 14.8) } },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = peek + 16.dp),
+                )
 
-            // --- Andere Tabs liegen über der Karte (die Karte bleibt geladen) ---------------------
-            if (tab != Tab.KARTE) {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    when (tab) {
-                        Tab.GRUPPE -> GruppenTab(
-                            sitzung, gruppe, positionen,
-                            onZeigen = { p -> tab = Tab.KARTE; kameraZiel = KameraZiel(p.lat, p.lng, 15.0) },
-                            onVibrieren = { chip, name ->
-                                scope.launch {
-                                    val ok = modell.vibrieren(chip)
-                                    snackbar.showSnackbar(
-                                        if (!ok) context.getString(R.string.login_error_offline)
-                                        else if (chip == null) context.getString(R.string.group_signal_all_sent)
-                                        else context.getString(R.string.group_signal_sent, name),
-                                    )
-                                }
-                            },
-                            onChip = { chipMenue = true },
+                Column(Modifier.statusBarsPadding().padding(12.dp)) {
+                    StatusLeiste(
+                        restMinuten = Duration.between(modell.uhr.zeit(), LIFTE_ZU).toMinutes(),
+                        temp = wetter?.berg?.temp,
+                        akku = ich?.battery,
+                        markiert = hinweis && !tag.laeuft && !tag.beendet,
+                        onWetter = { tabs.indexOf(Tab.WETTER).takeIf { it >= 0 }?.let { tab = it }; scope.launch { sheet.bottomSheetState.expand() } },
+                        onChip = { chipMenue = true },
+                    )
+                    AnimatedVisibility(hinweis && !tag.laeuft && !tag.beendet && !chipMenue, enter = slideInVertically() + fadeIn(), exit = fadeOut()) {
+                        TrackingHinweis(
+                            onStart = { modell.trackingStarten(); scope.launch { snackbar.showSnackbar(context.getString(R.string.day_stop_where)) } },
+                            onSpaeter = { modell.hinweisWeg(); scope.launch { snackbar.showSnackbar(context.getString(R.string.day_coach_later)) } },
                         )
-                        Tab.TAG -> MeinTagTab(tag, karte, onStart = modell::trackingStarten, onChip = { chipMenue = true })
-                        Tab.WETTER -> WetterTab(wetter, onNeu = modell::wetterNeu, onChip = { chipMenue = true })
-                        Tab.KARTE -> Unit
                     }
                 }
             }
@@ -234,9 +343,10 @@ fun GastAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
 
     if (chipMenue) {
         ChipMenue(
-            sitzung = sitzung, akku = ich?.battery, laeuft = tag.laeuft, beendet = tag.beendet,
+            sitzung = sitzung, akku = ich?.battery, laeuft = tag.laeuft, beendet = tag.beendet, modus = modus,
+            onModus = { m -> chipMenue = false; if (m != modus) { onModus(m); scope.launch { snackbar.showSnackbar(context.getString(R.string.mode_switched)) } } },
             onStart = { modell.trackingStarten(); chipMenue = false },
-            onBeenden = { modell.tagBeenden(); chipMenue = false; tab = Tab.TAG },
+            onBeenden = { modell.tagBeenden(); chipMenue = false; tabs.indexOf(Tab.TAG).takeIf { it >= 0 }?.let { tab = it } },
             onAbmelden = onAbmelden,
             onZu = { chipMenue = false },
         )
@@ -256,50 +366,47 @@ fun GastAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
     )
 }
 
-/** Oben: Restzeit bis Liftschluss, Wetter und der Chip-Knopf mit Akku (öffnet das Chip-Menü). */
+/** Oben (.topbar der Gast-Ansicht): dunkelblaue Karte mit Restzeit, Wetter und Chip-Knopf. */
 @Composable
-private fun StatusLeiste(restMinuten: Long, temp: Int?, akku: Int?, laeuft: Boolean, onWetter: () -> Unit, onChip: () -> Unit) {
-    Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = SkiFarben.night.copy(alpha = 0.92f),
-        contentColor = Color.White,
-        shadowElevation = 6.dp,
-        modifier = Modifier.fillMaxWidth(),
+private fun StatusLeiste(restMinuten: Long, temp: Int?, akku: Int?, markiert: Boolean, onWetter: () -> Unit, onChip: () -> Unit) {
+    val form = RoundedCornerShape(28.dp)
+    Row(
+        Modifier.fillMaxWidth().schatten2(form).clip(form).background(GastFarben.navy).padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(8.dp).background(if (restMinuten > 0) SkiFarben.ok else SkiFarben.ink3, CircleShape))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        stringResource(if (restMinuten > 0) R.string.lifts_open_left else R.string.lifts_closed),
-                        style = MaterialTheme.typography.labelLarge, color = SkiFarben.nightText,
-                    )
-                }
-                if (restMinuten > 0) {
-                    Text(
-                        "%d:%02d h".format(restMinuten / 60, restMinuten % 60),
-                        style = MaterialTheme.typography.headlineMedium,
-                    )
-                }
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(9.dp).background(if (restMinuten > 0) SkiFarben.ok else SkiFarben.ink3, CircleShape))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(if (restMinuten > 0) R.string.lifts_open_left else R.string.lifts_closed),
+                    style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.85f))
             }
-            Surface(onClick = onWetter, shape = MaterialTheme.shapes.large, color = Color.White.copy(alpha = 0.1f)) {
-                Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Symbol(R.drawable.ic_partly_cloudy_day, null, Modifier.size(22.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(temp?.let { "$it°" } ?: "–", style = MaterialTheme.typography.titleLarge)
-                }
+            if (restMinuten > 0) Row(verticalAlignment = Alignment.Bottom) {
+                Text("%d:%02d".format(restMinuten / 60, restMinuten % 60), color = Color.White, fontSize = 42.sp, lineHeight = 44.sp,
+                    fontWeight = FontWeight.ExtraBold, fontFamily = SkiSchrift.bricolage)
+                Text(" h", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(bottom = 4.dp))
             }
-            Spacer(Modifier.width(8.dp))
-            Surface(
-                onClick = onChip,
-                shape = MaterialTheme.shapes.large,
-                color = if (laeuft) SkiFarben.sun else Color.White.copy(alpha = 0.1f),
-            ) {
-                Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Symbol(R.drawable.ic_battery_5_bar, stringResource(R.string.chip_menu), Modifier.size(22.dp))
-                    Text(akku?.let { "$it %" } ?: "", style = MaterialTheme.typography.labelLarge)
-                }
+        }
+        Kachel(GastFarben.navy2, Modifier.width(80.dp), onClick = onWetter) {
+            Text(stringResource(R.string.top_weather), color = Color.White.copy(alpha = 0.65f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Symbol(R.drawable.ic_partly_cloudy_day, null, Modifier.size(18.dp), Color.White)
+                Spacer(Modifier.width(4.dp))
+                Text(temp?.let { "$it°" } ?: "–", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            }
+        }
+        Spacer(Modifier.width(6.dp))
+        // Chip-Knopf: Akku, öffnet das Chip-Menü. Orange umrandet, solange das Tracking noch nicht läuft.
+        Box(
+            Modifier.size(64.dp)
+                .let { if (markiert) it.border(2.5.dp, GastFarben.sun, RoundedCornerShape(20.dp)).padding(4.dp) else it.padding(2.dp) }
+                .clip(RoundedCornerShape(16.dp)).background(GastFarben.navy2).clickable(onClick = onChip),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Symbol(R.drawable.ic_battery_5_bar, stringResource(R.string.chip_menu), Modifier.size(26.dp),
+                    if ((akku ?: 100) > 20) SkiFarben.ok else GastFarben.sun)
+                akku?.let { Text("$it%", color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp, fontWeight = FontWeight.Bold) }
             }
         }
     }
@@ -307,29 +414,30 @@ private fun StatusLeiste(restMinuten: Long, temp: Int?, akku: Int?, laeuft: Bool
 
 @Composable
 private fun TrackingHinweis(onStart: () -> Unit, onSpaeter: () -> Unit) {
-    Card(
-        Modifier.fillMaxWidth().padding(top = 10.dp),
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(6.dp),
+    val form = RoundedCornerShape(28.dp)
+    Column(
+        Modifier.fillMaxWidth().padding(top = 10.dp).schatten2(form).clip(form).background(Color.White)
+            .border(2.dp, GastFarben.navy, form).padding(20.dp),
     ) {
-        Column(Modifier.padding(18.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(44.dp).background(SkiFarben.sun, MaterialTheme.shapes.medium), contentAlignment = Alignment.Center) {
-                    Symbol(R.drawable.ic_play_arrow, null, farbe = Color.White)
-                }
-                Spacer(Modifier.width(12.dp))
-                Text(stringResource(R.string.day_coach), style = MaterialTheme.typography.titleLarge)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(52.dp).background(GastFarben.solo, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+                Symbol(R.drawable.ic_play_arrow, null, Modifier.size(26.dp), Color.White)
             }
-            Spacer(Modifier.height(8.dp))
-            Text(stringResource(R.string.day_coach_text), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = onStart, colors = ButtonDefaults.buttonColors(containerColor = SkiFarben.sun, contentColor = Color.White)) {
-                    Text(stringResource(R.string.day_start_now))
-                }
-                OutlinedButton(onClick = onSpaeter) { Text(stringResource(R.string.day_not_now)) }
-            }
+            Spacer(Modifier.width(14.dp))
+            Text(stringResource(R.string.day_start), color = GastFarben.navy, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+        }
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(R.string.day_coach_text), style = MaterialTheme.typography.bodyLarge, color = GastFarben.ink3)
+        Spacer(Modifier.height(16.dp))
+        at.skitag.android.ui.PillenKnopf(stringResource(R.string.day_start_now), onClick = onStart, modifier = Modifier.fillMaxWidth(),
+            symbol = R.drawable.ic_play_arrow, grund = GastFarben.sun, farbe = Color.White)
+        Spacer(Modifier.height(8.dp))
+        Box(
+            Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(RoundedCornerShape(18.dp)).border(1.5.dp, GastFarben.line, RoundedCornerShape(18.dp))
+                .clickable(onClick = onSpaeter),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(stringResource(R.string.day_not_now), color = GastFarben.navy, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
         }
     }
 }
@@ -451,14 +559,15 @@ private fun NotrufDialoge(notruf: Notruf, onAbbrechen: () -> Unit, onSofort: () 
     }
 }
 
-/** Chip-Menü als Bottom Sheet. „Tracking starten“ und „Tag beenden“ liegen ganz unten, wie in der Browser-App. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Chip-Menü als dunkelblaue Karte oben rechts (wie .menu in der Gast-Ansicht): Ansicht wählen, Abmelden, Tracking. */
 @Composable
 private fun ChipMenue(
     sitzung: Sitzung,
     akku: Int?,
     laeuft: Boolean,
     beendet: Boolean,
+    modus: Modus,
+    onModus: (Modus) -> Unit,
     onStart: () -> Unit,
     onBeenden: () -> Unit,
     onAbmelden: () -> Unit,
@@ -466,75 +575,105 @@ private fun ChipMenue(
 ) {
     var abmeldenFragen by remember { mutableStateOf(false) }
     var beendenFragen by remember { mutableStateOf(false) }
-    ModalBottomSheet(onDismissRequest = onZu, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
-            Text(stringResource(R.string.chip_title), style = MaterialTheme.typography.headlineSmall)
-            Spacer(Modifier.height(8.dp))
-            at.skitag.android.ui.SegZeile(
-                0, 3, rand = 0.dp,
-                headlineContent = { Text(sitzung.chip ?: "–") },
-                supportingContent = { Text(stringResource(R.string.chip_connected)) },
-                leadingContent = { Symbol(R.drawable.ic_vibration, null) },
-            )
-            at.skitag.android.ui.SegZeile(
-                1, 3, rand = 0.dp,
-                headlineContent = { Text(akku?.let { "$it %" } ?: "–") },
-                supportingContent = { Text(stringResource(R.string.chip_battery)) },
-                leadingContent = { Symbol(R.drawable.ic_battery_5_bar, null) },
-            )
-            at.skitag.android.ui.SegZeile(
-                2, 3, rand = 0.dp,
-                headlineContent = { Text(sitzung.name) },
-                supportingContent = { sitzung.mietstelle?.let { Text(stringResource(R.string.chip_rental, it)) } },
-                leadingContent = { Symbol(R.drawable.ic_person, null) },
-            )
-            Spacer(Modifier.height(12.dp))
-            at.skitag.android.ui.SegZeile(
-                0, 1, rand = 0.dp,
-                onClick = { abmeldenFragen = true },
-                leadingContent = { Symbol(R.drawable.ic_logout, null) },
-                headlineContent = { Text(stringResource(R.string.logout_ok)) },
-            )
-            Spacer(Modifier.height(16.dp))
-            when {
-                laeuft -> Button(
-                    onClick = { beendenFragen = true },
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                    colors = ButtonDefaults.buttonColors(),
+    val dichte = LocalDensity.current
+    val auf = remember { MutableTransitionState(false) }.apply { targetState = true }
+    if (!abmeldenFragen && !beendenFragen) Popup(
+        alignment = Alignment.TopEnd,
+        offset = with(dichte) { IntOffset(-12.dp.roundToPx(), 110.dp.roundToPx()) },
+        onDismissRequest = onZu,
+        properties = PopupProperties(focusable = true),
+    ) {
+        AnimatedVisibility(auf, enter = fadeIn() + scaleIn(initialScale = 0.92f, transformOrigin = TransformOrigin(1f, 0f))) {
+            GastSchrift {
+                val form = RoundedCornerShape(30.dp)
+                Column(
+                    Modifier.padding(start = 24.dp, bottom = 24.dp).width(340.dp).schatten2(form).clip(form).background(GastFarben.navy)
+                        .verticalScroll(rememberScrollState()).padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Symbol(R.drawable.ic_stop, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.day_stop), style = MaterialTheme.typography.titleMedium)
+                    // Kopf: Name, Chip und Akku
+                    Column(Modifier.padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 4.dp)) {
+                        Text(sitzung.name, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(listOfNotNull(sitzung.chip, akku?.let { "$it %" }, sitzung.mietstelle).joinToString(" · "),
+                            color = Color.White.copy(alpha = 0.65f), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Text(stringResource(R.string.mode_menu_title).uppercase(), color = Color.White.copy(alpha = 0.55f), fontSize = 12.sp,
+                        fontWeight = FontWeight.ExtraBold, letterSpacing = 1.6.sp, modifier = Modifier.padding(start = 10.dp, top = 4.dp))
+                    Modus.entries.forEach { m ->
+                        val an = m == modus
+                        val f = RoundedCornerShape(22.dp)
+                        Row(
+                            Modifier.fillMaxWidth().clip(f).background(if (an) Color.White else GastFarben.navy2)
+                                .let { if (an) it.border(2.5.dp, GastFarben.sun, f) else it }.clickable { onModus(m) }.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(Modifier.size(48.dp).background(if (m == Modus.ALLES) SkiFarben.ink else m.farbe, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                                Symbol(m.symbol, null, Modifier.size(24.dp), Color.White)
+                            }
+                            Spacer(Modifier.width(14.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(stringResource(m.titel), color = if (an) GastFarben.navy else Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                                Text(stringResource(m.kurz), color = if (an) GastFarben.ink3 else Color.White.copy(alpha = 0.65f), style = MaterialTheme.typography.bodyMedium)
+                            }
+                            if (an) Symbol(R.drawable.ic_check, null, Modifier.size(26.dp), GastFarben.sun)
+                        }
+                    }
+                    // Abmelden
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).clickable { abmeldenFragen = true }.padding(horizontal = 14.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Symbol(R.drawable.ic_logout, null, Modifier.size(22.dp), Color.White.copy(alpha = 0.8f))
+                        Spacer(Modifier.width(14.dp))
+                        Text(stringResource(R.string.logout_ok), color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    }
+                    // Tracking starten / Tag beenden ganz unten
+                    when {
+                        laeuft -> MenueGross(stringResource(R.string.day_stop), null, R.drawable.ic_stop, Color.White, GastFarben.navy, onClick = { beendenFragen = true })
+                        !beendet -> MenueGross(stringResource(R.string.day_start), stringResource(R.string.menu_day_start_sub), R.drawable.ic_play_arrow,
+                            GastFarben.sun, Color.White, onClick = onStart)
+                        else -> Text(stringResource(R.string.day_ended), color = Color.White, style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(14.dp))
+                    }
                 }
-                !beendet -> Button(
-                    onClick = onStart,
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = SkiFarben.sun, contentColor = Color.White),
-                ) {
-                    Symbol(R.drawable.ic_play_arrow, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.day_start), style = MaterialTheme.typography.titleMedium)
-                }
-                else -> Text(stringResource(R.string.day_ended), style = MaterialTheme.typography.titleMedium)
             }
         }
     }
     if (abmeldenFragen) {
         AlertDialog(
-            onDismissRequest = { abmeldenFragen = false },
+            onDismissRequest = { abmeldenFragen = false; onZu() },
             title = { Text(stringResource(R.string.logout_title)) },
             text = { Text(stringResource(R.string.logout_text)) },
             confirmButton = { Button(onClick = { abmeldenFragen = false; onAbmelden() }) { Text(stringResource(R.string.logout_ok)) } },
-            dismissButton = { TextButton(onClick = { abmeldenFragen = false }) { Text(stringResource(R.string.cancel)) } },
+            dismissButton = { TextButton(onClick = { abmeldenFragen = false; onZu() }) { Text(stringResource(R.string.cancel)) } },
         )
     }
     if (beendenFragen) {
         AlertDialog(
-            onDismissRequest = { beendenFragen = false },
+            onDismissRequest = { beendenFragen = false; onZu() },
             title = { Text(stringResource(R.string.day_stop_title)) },
             text = { Text(stringResource(R.string.day_stop_text)) },
             confirmButton = { Button(onClick = { beendenFragen = false; onBeenden() }) { Text(stringResource(R.string.day_stop)) } },
-            dismissButton = { Button(onClick = { beendenFragen = false }) { Text(stringResource(R.string.day_stop_keep)) } },
+            dismissButton = { Button(onClick = { beendenFragen = false; onZu() }) { Text(stringResource(R.string.day_stop_keep)) } },
         )
+    }
+}
+
+@Composable
+private fun MenueGross(titel: String, unter: String?, @DrawableRes symbol: Int, grund: Color, farbe: Color, onClick: () -> Unit) {
+    val f = RoundedCornerShape(24.dp)
+    Row(
+        Modifier.fillMaxWidth().schattenTinte(f).clip(f).background(grund).clickable(onClick = onClick).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(52.dp).background(farbe.copy(alpha = 0.18f), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+            Symbol(symbol, null, Modifier.size(26.dp), farbe)
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(titel, color = farbe, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            unter?.let { Text(it, color = farbe.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyMedium) }
+        }
+        Symbol(R.drawable.ic_chevron_right, null, Modifier.size(22.dp), farbe)
     }
 }
