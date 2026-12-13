@@ -1,0 +1,621 @@
+{
+  "SKS-KITZ": {
+    "name": "Skischule Hahnenkamm",
+    "phone": "+43 5356 00000",
+    "office": "Büro Talstation Hahnenkammbahn",
+    "groups": {
+      "BLAU": {
+        "name": "Bambini Blau",
+        "level": "Kinder · Anfänger",
+        "teacher": "Anna",
+        "teacherChip": "CHIP-0201",
+        "color": "#2f6dff",
+        "start": [
+          47.42681,
+          12.37252
+        ],
+        "mode": "easyOnly",
+        "radius": 120,
+        "pickup": {
+          "time": "15:30",
+          "place": "Talstation Hahnenkammbahn"
+        },
+        "plan": [
+          {
+            "time": "10:00",
+            "kind": "meet",
+            "text": "Treffpunkt Talstation Hahnenkammbahn"
+          },
+          {
+            "time": "10:20",
+            "kind": "lift",
+            "text": "Hahnenkammbahn hoch"
+          },
+          {
+            "time": "10:45",
+            "kind": "ski",
+            "text": "Übungen am Hahnenkamm (Piste 36)"
+          },
+          {
+            "time": "11:45",
+            "kind": "hut",
+            "text": "Trinkpause Hochkitzbühel"
+          },
+          {
+            "time": "12:30",
+            "kind": "hut",
+            "text": "Mittagessen Hochkitzbühel"
+          },
+          {
+            "time": "13:30",
+            "kind": "ski",
+            "text": "Kurven fahren am Walde (Piste 21)"
+          },
+          {
+            "time": "15:00",
+            "kind": "ski",
+            "text": "Abfahrt ins Tal"
+          },
+          {
+            "time": "15:30",
+            "kind": "meet",
+            "text": "Abholung Talstation Hahnenkammbahn"
+          }
+        ],
+        "kids": [
+          {
+            "chip": "CHIP-0211",
+            "name": "Emma",
+            "age": 6,
+            "level": "Pizza-Profi",
+            "color": "#e8457a",
+            "parent": {
+              "name": "Julia M.",
+              "phone": "+43 660 1110001"
+            },
+            "student": "S-0211"
+          },
+          {
+            "chip": "CHIP-0212",
+            "name": "Felix",
+            "age": 7,
+            "level": "Erste Kurven",
+            "color": "#f2a33a",
+            "parent": {
+              "name": "Stefan B.",
+              "phone": "+43 660 1110002"
+            },
+            "drifter": true,
+            "student": "S-0212"
+          },
+          {
+            "chip": "CHIP-0213",
+            "name": "Mia",
+            "age": 5,
+            "level": "Pizza-Profi",
+            "color": "#16b46b",
+            "parent": {
+              "name": "Sarah K.",
+              "phone": "+43 660 1110003"
+            },
+            "note": "Allergie: Nüsse. Notfall-Spray im Rucksack.",
+            "student": "S-0213"
+          },
+          {
+            "chip": "CHIP-0214",
+            "name": "Noah",
+            "age": 7,
+            "level": "Erste Kurven",
+            "color": "#8a5cf6",
+            "parent": {
+              "name": "Daniel R.",
+              "phone": "+43 660 1110004"
+            },
+            "student": "S-0214"
+          },
+          {
+            "chip": "CHIP-0215",
+            "name": "Lea",
+            "age": 6,
+            "level": "Erste Kurven",
+            "color": "#00a3a3",
+            "parent": {
+              "name": "Nina H.",
+              "phone": "+43 660 1110005"
+            },
+            "note": "Spricht nur Englisch.",
+            "student": "S-0215"
+          },
+          {
+            "chip": "CHIP-0216",
+            "name": "Paul",
+            "age": 6,
+            "level": "Pizza-Profi",
+            "color": "#d24f00",
+            "parent": {
+              "name": "Thomas W.",
+              "phone": "+43 660 1110006"
+            },
+            "student": "S-0216"
+          },
+          {
+            "chip": "CHIP-0217",
+            "name": "Ida",
+            "age": 5,
+            "level": "Pizza-Profi",
+            "color": "#c03fd1",
+            "parent": {
+              "name": "Lisa F.",
+              "phone": "+43 660 1110007"
+            },
+            "note": "Wird um 14:00 früher abgeholt.",
+            "student": "S-0217"
+          },
+          {
+            "chip": "CHIP-0218",
+            "name": "Ben",
+            "age": 7,
+            "level": "Erste Kurven",
+            "color": "#5a7d1a",
+            "parent": {
+              "name": "Markus G.",
+              "phone": "+43 660 1110008"
+            },
+            "student": "S-0218"
+          }
+        ],
+        "phone": "+43 660 2220001"
+      },
+      "ROT": {
+        "name": "Kids Rot",
+        "level": "Kinder · Fortgeschritten",
+        "teacher": "Jakob",
+        "teacherChip": "CHIP-0202",
+        "phone": "+43 660 2220002",
+        "color": "#e0242f",
+        "start": [
+          47.41864,
+          12.35932
+        ],
+        "mode": "avoidBlack",
+        "pickup": {
+          "time": "15:30",
+          "place": "Talstation Fleckalmbahn"
+        },
+        "radius": 150,
+        "kids": [
+          {
+            "chip": "CHIP-0221",
+            "name": "Luis",
+            "age": 9,
+            "level": "Parallelschwung",
+            "color": "#e8457a",
+            "parent": {
+              "name": "Petra L.",
+              "phone": "+43 660 3330221"
+            },
+            "student": "S-0221"
+          },
+          {
+            "chip": "CHIP-0222",
+            "name": "Hanna",
+            "age": 8,
+            "level": "Kurzschwung",
+            "color": "#f2a33a",
+            "parent": {
+              "name": "Michael H.",
+              "phone": "+43 660 3330222"
+            },
+            "student": "S-0222"
+          },
+          {
+            "chip": "CHIP-0223",
+            "name": "Elias",
+            "age": 10,
+            "level": "Parallelschwung",
+            "color": "#16b46b",
+            "parent": {
+              "name": "Andrea E.",
+              "phone": "+43 660 3330223"
+            },
+            "student": "S-0223"
+          },
+          {
+            "chip": "CHIP-0224",
+            "name": "Sophie",
+            "age": 9,
+            "level": "Kurzschwung",
+            "color": "#8a5cf6",
+            "parent": {
+              "name": "Martin S.",
+              "phone": "+43 660 3330224"
+            },
+            "student": "S-0224"
+          },
+          {
+            "chip": "CHIP-0225",
+            "name": "Jonas",
+            "age": 8,
+            "level": "Parallelschwung",
+            "color": "#00a3a3",
+            "parent": {
+              "name": "Claudia J.",
+              "phone": "+43 660 3330225"
+            },
+            "student": "S-0225"
+          },
+          {
+            "chip": "CHIP-0226",
+            "name": "Marie",
+            "age": 10,
+            "level": "Kurzschwung",
+            "color": "#d24f00",
+            "parent": {
+              "name": "Robert M.",
+              "phone": "+43 660 3330226"
+            },
+            "student": "S-0226"
+          },
+          {
+            "chip": "CHIP-0227",
+            "name": "Tim",
+            "age": 9,
+            "level": "Parallelschwung",
+            "color": "#c03fd1",
+            "parent": {
+              "name": "Eva T.",
+              "phone": "+43 660 3330227"
+            },
+            "student": "S-0227"
+          }
+        ]
+      },
+      "GRUEN": {
+        "name": "Teens Grün",
+        "level": "Jugend · Könner",
+        "teacher": "Lisa",
+        "teacherChip": "CHIP-0203",
+        "phone": "+43 660 2220003",
+        "color": "#16b46b",
+        "start": [
+          47.3951,
+          12.33167
+        ],
+        "mode": "fast",
+        "pickup": {
+          "time": "15:45",
+          "place": "Talstation Pengelstein I"
+        },
+        "radius": 200,
+        "kids": [
+          {
+            "chip": "CHIP-0231",
+            "name": "Lukas",
+            "age": 14,
+            "level": "Carving",
+            "color": "#e8457a",
+            "parent": {
+              "name": "Sandra L.",
+              "phone": "+43 660 3330231"
+            },
+            "student": "S-0231"
+          },
+          {
+            "chip": "CHIP-0232",
+            "name": "Anna",
+            "age": 15,
+            "level": "Buckelpiste",
+            "color": "#f2a33a",
+            "parent": {
+              "name": "Klaus A.",
+              "phone": "+43 660 3330232"
+            },
+            "student": "S-0232",
+            "note": "Fährt mit Helmkamera."
+          },
+          {
+            "chip": "CHIP-0233",
+            "name": "Moritz",
+            "age": 13,
+            "level": "Carving",
+            "color": "#16b46b",
+            "parent": {
+              "name": "Birgit M.",
+              "phone": "+43 660 3330233"
+            },
+            "student": "S-0233"
+          },
+          {
+            "chip": "CHIP-0234",
+            "name": "Lena",
+            "age": 14,
+            "level": "Buckelpiste",
+            "color": "#8a5cf6",
+            "parent": {
+              "name": "Wolfgang L.",
+              "phone": "+43 660 3330234"
+            },
+            "student": "S-0234"
+          },
+          {
+            "chip": "CHIP-0235",
+            "name": "David",
+            "age": 16,
+            "level": "Carving",
+            "color": "#00a3a3",
+            "parent": {
+              "name": "Monika D.",
+              "phone": "+43 660 3330235"
+            },
+            "student": "S-0235"
+          },
+          {
+            "chip": "CHIP-0236",
+            "name": "Julia",
+            "age": 15,
+            "level": "Buckelpiste",
+            "color": "#d24f00",
+            "parent": {
+              "name": "Peter J.",
+              "phone": "+43 660 3330236"
+            },
+            "student": "S-0236"
+          }
+        ]
+      },
+      "PRIVAT": {
+        "name": "Privatstunde",
+        "level": "Erwachsene · Carving",
+        "teacher": "Max",
+        "teacherChip": "CHIP-0204",
+        "phone": "+43 660 2220004",
+        "color": "#8a5cf6",
+        "start": [
+          47.3656,
+          12.38056
+        ],
+        "mode": "fast",
+        "pickup": {
+          "time": "13:00",
+          "place": "Wurzhöhe"
+        },
+        "radius": 150,
+        "kids": [
+          {
+            "chip": "CHIP-0241",
+            "name": "Katharina",
+            "age": 34,
+            "level": "Carving",
+            "color": "#e8457a",
+            "parent": {
+              "name": "Katharina",
+              "phone": "+43 660 3330241"
+            },
+            "student": "S-0241"
+          },
+          {
+            "chip": "CHIP-0242",
+            "name": "Florian",
+            "age": 36,
+            "level": "Carving",
+            "color": "#f2a33a",
+            "parent": {
+              "name": "Florian",
+              "phone": "+43 660 3330242"
+            },
+            "student": "S-0242"
+          }
+        ]
+      }
+    },
+    "type": "school",
+    "stations": [
+      {
+        "id": "LS-1",
+        "name": "Ladestation Büro",
+        "place": "Büro Talstation Hahnenkammbahn",
+        "slots": 24
+      },
+      {
+        "id": "LS-2",
+        "name": "Ladestation Fleckalm",
+        "place": "Sammelplatz Talstation Fleckalmbahn",
+        "slots": 12
+      }
+    ],
+    "chips": [
+      {
+        "chip": "CHIP-0201",
+        "status": "assigned"
+      },
+      {
+        "chip": "CHIP-0202",
+        "status": "assigned"
+      },
+      {
+        "chip": "CHIP-0203",
+        "status": "assigned"
+      },
+      {
+        "chip": "CHIP-0204",
+        "status": "assigned"
+      },
+      {
+        "chip": "CHIP-0251",
+        "status": "charging",
+        "station": "LS-1",
+        "battery": 92
+      },
+      {
+        "chip": "CHIP-0252",
+        "status": "charging",
+        "station": "LS-1",
+        "battery": 44
+      },
+      {
+        "chip": "CHIP-0253",
+        "status": "charging",
+        "station": "LS-1",
+        "battery": 51
+      },
+      {
+        "chip": "CHIP-0254",
+        "status": "charging",
+        "station": "LS-1",
+        "battery": 58
+      },
+      {
+        "chip": "CHIP-0255",
+        "status": "charging",
+        "station": "LS-1",
+        "battery": 65
+      },
+      {
+        "chip": "CHIP-0256",
+        "status": "charging",
+        "station": "LS-1",
+        "battery": 72
+      },
+      {
+        "chip": "CHIP-0257",
+        "status": "charging",
+        "station": "LS-1",
+        "battery": 79
+      },
+      {
+        "chip": "CHIP-0258",
+        "status": "free",
+        "station": null,
+        "battery": 86
+      },
+      {
+        "chip": "CHIP-0259",
+        "status": "free",
+        "station": null,
+        "battery": 93
+      },
+      {
+        "chip": "CHIP-0260",
+        "status": "free",
+        "station": null,
+        "battery": 45
+      },
+      {
+        "chip": "CHIP-0261",
+        "status": "free",
+        "station": null,
+        "battery": 52
+      },
+      {
+        "chip": "CHIP-0262",
+        "status": "free",
+        "station": null,
+        "battery": 59
+      },
+      {
+        "chip": "CHIP-0263",
+        "status": "lost",
+        "note": "Seit 2.12. nicht zurück (Gruppe Rot)"
+      }
+    ]
+  },
+  "PRIV-MAX": {
+    "type": "private",
+    "name": "Max Huber · Privatskilehrer",
+    "phone": "+43 660 4440001",
+    "office": "Treffpunkt Talstation Hahnenkammbahn",
+    "returnBy": "16:45",
+    "returnAt": [
+      "Automat Talstation Hahnenkammbahn",
+      "Automat Talstation Fleckalmbahn"
+    ],
+    "groups": {
+      "MAX": {
+        "name": "Privatstunde Max",
+        "level": "Privat · Familie",
+        "teacher": "Max",
+        "teacherChip": "CHIP-0904",
+        "phone": "+43 660 4440001",
+        "color": "#8a5cf6",
+        "start": [
+          47.42681,
+          12.37252
+        ],
+        "mode": "avoidBlack",
+        "radius": 150,
+        "pickup": {
+          "time": "12:30",
+          "place": "Talstation Hahnenkammbahn"
+        },
+        "plan": [
+          {
+            "time": "09:30",
+            "kind": "meet",
+            "text": "Treffpunkt Talstation Hahnenkammbahn"
+          },
+          {
+            "time": "10:00",
+            "kind": "ski",
+            "text": "Einfahren am Hahnenkamm"
+          },
+          {
+            "time": "12:30",
+            "kind": "meet",
+            "text": "Ende, Chips am Automaten zurückgeben"
+          }
+        ],
+        "kids": [
+          {
+            "student": "S-0911",
+            "chip": "CHIP-0911",
+            "name": "Clara",
+            "age": 8,
+            "level": "Erste Kurven",
+            "color": "#e8457a",
+            "parent": {
+              "name": "Verena W.",
+              "phone": "+43 660 5550001"
+            }
+          },
+          {
+            "student": "S-0912",
+            "chip": "CHIP-0912",
+            "name": "Jakob",
+            "age": 11,
+            "level": "Parallelschwung",
+            "color": "#f2a33a",
+            "parent": {
+              "name": "Verena W.",
+              "phone": "+43 660 5550001"
+            }
+          }
+        ]
+      }
+    },
+    "loans": [
+      {
+        "id": "L-2026-1204-07",
+        "teacher": "Max",
+        "since": "09:12",
+        "place": "Automat Talstation Hahnenkammbahn",
+        "returnBy": "16:45",
+        "status": "open",
+        "chips": [
+          {
+            "chip": "CHIP-0904",
+            "role": "teacher"
+          },
+          {
+            "chip": "CHIP-0911"
+          },
+          {
+            "chip": "CHIP-0912"
+          },
+          {
+            "chip": "CHIP-0913"
+          }
+        ]
+      }
+    ]
+  }
+}
