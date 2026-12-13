@@ -1,14 +1,16 @@
 // Startfilm wie in der Browser-App (views/login/hero-film.js): Flug über das echte Skigebiet aus
 // data/skimap/kitzski.json. Gelände als Punkte, Pisten und Lifte wachsen vom Tal zum Gipfel, dann
-// fahren drei Chips umher und funken. Gezeichnet mit react-native-svg, etwa 15 Bilder pro Sekunde.
-// Bei „Bewegung reduzieren“ bleibt ein Standbild. Solange die Tastatur offen ist, hält der Film an
-// (die Karte deckt ihn dann fast ganz zu, und das Tippen bleibt flüssig).
+// fahren drei Chips umher und funken.
+// Das Gebiet wird EINMAL von oben gezeichnet. Drehen und Kippen macht das iPhone selbst (3D-Transform auf
+// dem UI-Thread, Reanimated), JavaScript rechnet pro Bild nichts mehr. Vorher wurde jedes Bild in JS neu
+// projiziert, das hat das Tippen der Code-Felder gebremst. Nur die drei Chips laufen noch in JS, 10 mal
+// pro Sekunde und mit sechs Kreisen. Bei „Bewegung reduzieren“ bleibt ein Standbild.
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Svg, { Circle, G, Path } from 'react-native-svg';
 
 const FARBEN: Record<string, string> = {
   easy: '#4d8dff',
@@ -22,7 +24,6 @@ const CHIPS = ['#5b8cff', '#ff8a3d', '#2fd08a'];
 const AUFBAU_S = 4.5;
 const HOEHE_MAL = 2.4;
 const NEIGUNG = 1.02;
-const BILD_MS = 1000 / 15;
 const STUFEN = 4; // Geländepunkte nach Helligkeit in vier Pfade sortiert
 
 type Linie = { pts: Float32Array; grow: number };
@@ -133,130 +134,127 @@ function weiter(chip: Chip, walk: Szene['walk'], schritt: number): [number, numb
   return [0, 1, 2].map((o) => line[k * 3 + o] + (line[n * 3 + o] - line[k * 3 + o]) * f) as [number, number, number];
 }
 
-type Bild = { punkte: string[]; linien: [string, string][]; chips: { x: number; y: number; welle: number }[] };
+const STUFEN_WACHSEN = 10; // Linien wachsen in zehn Schritten vom Tal zum Gipfel
 
-// vorher: das letzte Bild. Ist es da, bleiben Geländepunkte (und nach dem Aufbau die Linien) wie sie sind und nur
-// die Chips fahren weiter. Das Gelände dreht sich so langsam, dass man den Unterschied nicht sieht.
-function zeichnen(s: Szene, zeit: number, w: number, h: number, ruhig: boolean, schritt: number, vorher?: Bild): Bild {
-  const hoch = h > w;
-  const winkel = -0.5 + Math.sin(zeit * 0.06) * 0.42;
-  const cos = Math.cos(winkel);
-  const sin = Math.sin(winkel);
-  const scale = (hoch ? Math.min(w * 1.25, h * 0.62) : Math.min(w * 0.62, h * 1.05)) / s.radius;
-  const cx = hoch ? w * 0.5 : w * 0.34;
-  const cy = hoch ? h * 0.27 : h * 0.5;
-  const tiefe = s.radius * 2.6;
-  const tc = Math.cos(NEIGUNG);
-  const ts = Math.sin(NEIGUNG);
-  const px = (x: number, y: number, z: number) => {
-    const rx = x * cos - y * sin;
-    const ry = x * sin + y * cos;
-    const sy = ry * tc - z * ts;
-    const p = tiefe / (tiefe + ry * ts + z * tc);
-    return [cx + rx * p * scale, cy + sy * p * scale];
-  };
-  const aufbau = ruhig ? 1 : Math.min(1, zeit / AUFBAU_S);
+type Flach = {
+  punkte: string[];
+  linien: { kind: string; stufe: number; d: string }[];
+};
 
-  // Geländepunkte: als kleine Quadrate in wenigen Pfaden, Helligkeit in Stufen
-  let punkte = vorher?.punkte;
-  if (!punkte) {
-    const stufen: string[][] = Array.from({ length: STUFEN }, () => []);
-    for (let i = 0; i < s.dots.length; i += 4) {
-      const [x, y] = px(s.dots[i], s.dots[i + 1], s.dots[i + 2]);
-      const st = Math.min(STUFEN - 1, Math.floor((s.dots[i + 3] / 0.52) * STUFEN));
-      stufen[st].push(`M${x.toFixed(1)} ${y.toFixed(1)}h1.4v1.4h-1.4z`);
-    }
-    punkte = stufen.map((p) => p.join(''));
+/** Alles von oben, in Punkten der Zeichenfläche (Mitte = Gebietsmitte). Wird nur einmal gerechnet. */
+function flachZeichnen(s: Szene, scale: number, D: number): Flach {
+  const m = D / 2;
+  const stufen: string[][] = Array.from({ length: STUFEN }, () => []);
+  for (let i = 0; i < s.dots.length; i += 4) {
+    const x = m + s.dots[i] * scale;
+    const y = m + s.dots[i + 1] * scale;
+    const st = Math.min(STUFEN - 1, Math.floor((s.dots[i + 3] / 0.52) * STUFEN));
+    stufen[st].push(`M${x.toFixed(1)} ${y.toFixed(1)}h1.6v1.6h-1.6z`);
   }
-
-  const linien: [string, string][] = vorher && aufbau >= 1 ? vorher.linien : s.lines.map(([kind, lines]) => {
-    let d = '';
+  const linien: Flach['linien'] = [];
+  for (const [kind, lines] of s.lines) {
+    const proStufe: string[] = Array.from({ length: STUFEN_WACHSEN }, () => '');
     for (const line of lines) {
-      if (line.grow > aufbau) continue;
+      const st = Math.min(STUFEN_WACHSEN - 1, Math.floor(line.grow * STUFEN_WACHSEN));
+      let d = '';
       for (let i = 0; i < line.pts.length; i += 3) {
-        const [x, y] = px(line.pts[i], line.pts[i + 1], line.pts[i + 2]);
-        d += `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
+        d += `${i ? 'L' : 'M'}${(m + line.pts[i] * scale).toFixed(1)} ${(m + line.pts[i + 1] * scale).toFixed(1)}`;
       }
+      proStufe[st] += d;
     }
-    return [kind, d];
-  });
-
-  const chips =
-    aufbau >= 1
-      ? s.chips.map((chip, i) => {
-          const pos = weiter(chip, s.walk, schritt);
-          const [x, y] = px(pos[0], pos[1], pos[2]);
-          return { x, y, welle: (zeit * 0.5 + i * 0.33) % 1 };
-        })
-      : [];
-  return { punkte, linien, chips };
+    proStufe.forEach((d, stufe) => d && linien.push({ kind, stufe, d }));
+  }
+  return { punkte: stufen.map((p) => p.join('')), linien };
 }
 
-/** Der Film. Das Gelände wird mit dem Aufbau heller, wie im Browser. */
-export const HeroFilm = memo(function HeroFilm({ breite, hoehe, pause = false }: { breite: number; hoehe: number; pause?: boolean }) {
+/** Der Film. Gelände und Linien liegen still in einer Fläche, die das iPhone dreht und kippt. */
+export const HeroFilm = memo(function HeroFilm({ breite: w, hoehe: h, pause = false }: { breite: number; hoehe: number; pause?: boolean }) {
   const ruhig = useReducedMotion();
   const szene = useMemo(() => szeneBauen(), []);
-  const [bild, setBild] = useState<Bild>(() => zeichnen(szene, ruhig ? 30 : 0, breite, hoehe, ruhig, 0));
-  const [zeit, setZeit] = useState(ruhig ? 30 : 0);
-  const zeitRef = useRef(0); // nach einer Pause läuft der Film dort weiter
+  const hoch = h > w;
+  const scale = (hoch ? Math.min(w * 1.25, h * 0.62) : Math.min(w * 0.62, h * 1.05)) / szene.radius;
+  const D = Math.ceil(szene.radius * 2 * scale) + 8;
+  const cx = hoch ? w * 0.5 : w * 0.34;
+  const cy = hoch ? h * 0.27 : h * 0.5;
+  const flach = useMemo(() => flachZeichnen(szene, scale, D), [szene, scale, D]);
 
+  // Aufbau: Stufe für Stufe einblenden (zehn Zustandswechsel in 4,5 s, sonst nichts in JS)
+  const [aufbau, setAufbau] = useState(ruhig ? STUFEN_WACHSEN : 0);
   useEffect(() => {
-    if (ruhig) {
-      setBild(zeichnen(szene, 30, breite, hoehe, true, 0));
-      return;
-    }
-    if (pause) return;
-    let raf = 0;
-    let start = 0;
-    let letzte = 0;
-    let nr = 0;
-    let altes: Bild | undefined;
-    const loop = (now: number) => {
-      raf = requestAnimationFrame(loop);
-      if (now - letzte < BILD_MS) return;
-      // Chips fahren pro Bild so weit wie im Browser bei 24 Bildern pro Sekunde
-      const schritt = letzte ? (0.35 * (now - letzte)) / (1000 / 24) : 0;
-      letzte = now;
-      start ||= now - zeitRef.current * 1000;
-      const t = (now - start) / 1000;
-      zeitRef.current = t;
-      setZeit(t);
-      // Nur jedes vierte Bild Gelände und Linien neu rechnen, dazwischen nur die Chips. Vorher wurden jedes Mal
-      // tausende Punkte neu als SVG gebaut, das hat die ganze Login-Seite ruckeln lassen.
-      altes = zeichnen(szene, t, breite, hoehe, false, Math.min(schritt, 1.5), nr++ % 4 === 0 ? undefined : altes);
-      setBild(altes);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, [szene, breite, hoehe, ruhig, pause]);
+    if (ruhig) return;
+    const ids = Array.from({ length: STUFEN_WACHSEN }, (_, i) =>
+      setTimeout(() => setAufbau(i + 1), ((i + 1) / STUFEN_WACHSEN) * AUFBAU_S * 1000),
+    );
+    return () => ids.forEach(clearTimeout);
+  }, [ruhig]);
 
-  const aufbau = Math.min(1, zeit / AUFBAU_S);
+  // Drehen und Kippen wie im Browser (dort rückt der untere Rand nach hinten, darum rotateX negativ): Winkel = -0,5 + sin(t · 0,06) · 0,42, t in Sekunden, auf dem UI-Thread
+  const t = useSharedValue(ruhig ? 30 : 0);
+  useEffect(() => {
+    if (ruhig || pause) return;
+    const rest = 3600 - t.value;
+    t.value = withTiming(3600, { duration: rest * 1000, easing: Easing.linear });
+  }, [ruhig, pause, t]);
+  const flaecheStil = useAnimatedStyle(() => {
+    const winkel = -0.5 + Math.sin(t.value * 0.06) * 0.42;
+    return {
+      transform: [{ perspective: szene.radius * 2.6 * scale }, { rotateX: `${(-NEIGUNG * 180) / Math.PI}deg` }, { rotateZ: `${winkel}rad` }],
+    };
+  });
+
+  const deckkraft = 0.35 + (aufbau / STUFEN_WACHSEN) * 0.65;
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Svg width={breite} height={hoehe}>
-        {bild.punkte.map((d, i) => (
-          <Path key={`p${i}`} d={d} fill="#c9d6ff" opacity={((i + 0.5) / STUFEN) * 0.52 * (0.35 + aufbau * 0.65)} />
-        ))}
-        {bild.linien.map(([kind, d]) =>
-          d ? (
-            <Path
-              key={kind}
-              d={d}
-              stroke={FARBEN[kind] || FARBEN.easy}
-              strokeWidth={kind === 'lift' ? 0.9 : 1.4}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-            />
-          ) : null,
-        )}
-        {bild.chips.map((c, i) => (
-          <Circle key={`r${i}`} cx={c.x} cy={c.y} r={4 + c.welle * 20} stroke={CHIPS[i]} strokeWidth={1.5} strokeOpacity={(1 - c.welle) * 0.8} fill="none" />
-        ))}
-        {bild.chips.map((c, i) => (
-          <Circle key={`c${i}`} cx={c.x} cy={c.y} r={4.5} fill={CHIPS[i]} />
-        ))}
-      </Svg>
+      <Animated.View style={[{ position: 'absolute', left: cx - D / 2, top: cy - D / 2, width: D, height: D }, flaecheStil]}>
+        <Svg width={D} height={D}>
+          {flach.punkte.map((d, i) => (
+            <Path key={`p${i}`} d={d} fill="#c9d6ff" opacity={((i + 0.5) / STUFEN) * 0.52 * deckkraft} />
+          ))}
+          {flach.linien.map((l) =>
+            l.stufe < aufbau ? (
+              <Path
+                key={`${l.kind}${l.stufe}`}
+                d={l.d}
+                stroke={FARBEN[l.kind] || FARBEN.easy}
+                strokeWidth={l.kind === 'lift' ? 1.1 : 1.7}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+              />
+            ) : null,
+          )}
+        </Svg>
+        {aufbau >= STUFEN_WACHSEN ? <Chips szene={szene} scale={scale} D={D} still={ruhig || pause} /> : null}
+      </Animated.View>
     </View>
   );
 });
+
+/** Die drei Chips fahren durchs Netz und funken. Eigene kleine Zeichnung, damit nur sie neu gezeichnet werden. */
+function Chips({ szene, scale, D, still }: { szene: Szene; scale: number; D: number; still: boolean }) {
+  const [bild, setBild] = useState(0);
+  useEffect(() => {
+    if (still) return;
+    const id = setInterval(() => setBild((b) => b + 1), 100);
+    return () => clearInterval(id);
+  }, [still]);
+  const zeit = bild / 10;
+  // 0,35 Punkte pro Bild bei 24 Bildern pro Sekunde im Browser, hier 10 Bilder pro Sekunde
+  const pos = useMemo(() => szene.chips.map((c) => weiter(c, szene.walk, still ? 0 : 0.84)), [bild]); // eslint-disable-line react-hooks/exhaustive-deps
+  const m = D / 2;
+  return (
+    <Svg width={D} height={D} style={StyleSheet.absoluteFill}>
+      {pos.map((p, i) => {
+        const welle = (zeit * 0.5 + i * 0.33) % 1;
+        const x = m + p[0] * scale;
+        const y = m + p[1] * scale;
+        return (
+          <G key={i}>
+            <Circle cx={x} cy={y} r={5 + welle * 24} stroke={CHIPS[i]} strokeWidth={1.8} strokeOpacity={(1 - welle) * 0.8} fill="none" />
+            <Circle cx={x} cy={y} r={5.5} fill={CHIPS[i]} />
+          </G>
+        );
+      })}
+    </Svg>
+  );
+}
