@@ -470,6 +470,8 @@
     <string name="office_tab_groups">Gruppen</string>
     <string name="office_tab_students">Schüler</string>
     <string name="office_tab_chips">Chips</string>
+    <string name="office_all">Alle</string>
+    <string name="office_new_short">Neu</string>
     <string name="office_on_hill">am Berg · %1$d Gruppen</string>
     <string name="office_teacher">Lehrer</string>
     <string name="office_group">Gruppe</string>

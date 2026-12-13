@@ -1,5 +1,8 @@
 package at.skitag.android.ui.schule
 
+import androidx.compose.ui.draw.clip
+import at.skitag.android.ui.schatten1
+import androidx.compose.ui.unit.sp
 import android.app.Application
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -97,8 +100,8 @@ import at.skitag.android.ui.karte.WinterKarte
 import kotlinx.coroutines.launch
 
 private enum class BueroTab(val titel: Int, val symbol: Int) {
-    GRUPPEN(R.string.office_tab_groups, R.drawable.ic_group),
-    SCHUELER(R.string.office_tab_students, R.drawable.ic_person),
+    GRUPPEN(R.string.office_tab_groups, R.drawable.ic_school),
+    SCHUELER(R.string.office_tab_students, R.drawable.ic_group),
     CHIPS(R.string.office_tab_chips, R.drawable.ic_battery_5_bar),
 }
 
@@ -155,14 +158,19 @@ fun BueroAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
     BottomSheetScaffold(
         scaffoldState = sheet,
         sheetPeekHeight = peek,
+        sheetContainerColor = MaterialTheme.colorScheme.background,
+        sheetShape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        sheetShadowElevation = 12.dp,
         snackbarHost = { SnackbarHost(snackbar) },
         sheetContent = {
             Column(Modifier.fillMaxWidth().height(sheetHoehe)) {
-                PrimaryTabRow(selectedTabIndex = tab, containerColor = Color.Transparent) {
-                    BueroTab.entries.forEach { t ->
-                        Tab(selected = tab == t.ordinal, onClick = { tab = t.ordinal }, text = { Text(stringResource(t.titel)) }, icon = { Symbol(t.symbol, null) })
-                    }
-                }
+                Spacer(Modifier.height(4.dp))
+                // vermisste Chips bekommen den orangen Punkt wie in der Browser-App
+                val leer = schule?.let { sch -> FakeSchule.bestand(sch).any { it.status == "lost" } } ?: false
+                at.skitag.android.ui.TabLeiste(
+                    BueroTab.entries.map { t -> at.skitag.android.ui.TabEintrag(stringResource(t.titel), t.symbol, punkt = t == BueroTab.CHIPS && leer) },
+                    gewaehlt = tab, onWahl = { tab = it },
+                )
                 Box(Modifier.weight(1f)) {
                     val s = schule
                     if (s == null) at.skitag.android.ui.Laden(Modifier.align(Alignment.Center))
@@ -198,30 +206,28 @@ fun BueroAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
                 },
             ) else Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
 
-            Column(Modifier.statusBarsPadding().padding(12.dp)) {
-                Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = SkiFarben.night.copy(alpha = 0.92f), contentColor = Color.White, shadowElevation = 6.dp) {
-                    Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.office_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Text("$amBerg " + stringResource(R.string.office_on_hill, schule?.groups?.size ?: 0), style = MaterialTheme.typography.bodySmall, color = SkiFarben.nightText)
+            Column(Modifier.statusBarsPadding().padding(top = 4.dp)) {
+                at.skitag.android.ui.Kopfkarte(
+                    kicker = stringResource(R.string.office_title),
+                    punkt = if (alarme.isNotEmpty()) Color(0xFFE5322D) else at.skitag.android.ui.tinte3,
+                    links = {
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text("$amBerg", style = at.skitag.android.ui.anzeigeStil(46.sp))
+                            Text(" " + stringResource(R.string.office_on_hill, schule?.groups?.size ?: 0), style = at.skitag.android.ui.anzeigeStil(20.sp),
+                                color = at.skitag.android.ui.tinte2, modifier = Modifier.padding(bottom = 4.dp), maxLines = 1)
                         }
-                        Surface(onClick = { alleZeigen() }, shape = CircleShape, color = Color.White.copy(alpha = 0.12f)) {
-                            Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { Symbol(R.drawable.ic_map, stringResource(R.string.school_show_group)) }
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        Box {
-                            Surface(onClick = { menue = true }, shape = CircleShape, color = SkiFarben.sky) {
-                                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { Text(sitzung.name.take(1), fontWeight = FontWeight.Bold) }
-                            }
-                            KontoMenue(
-                                offen = menue, onSchliessen = { menue = false },
-                                name = sitzung.name, unter = schule?.name ?: "", farbe = SkiFarben.sky,
-                                gruppen = listOf(
-                                    if (sitzung.istFake) listOf(MenuPunkt(stringResource(R.string.office_test_reset), R.drawable.ic_today) { modell.zuruecksetzen() }) else emptyList(),
-                                    listOf(MenuPunkt(stringResource(R.string.logout_ok), R.drawable.ic_logout) { abmeldenFragen = true }),
-                                ),
-                            )
-                        }
+                    },
+                ) {
+                    Box {
+                        at.skitag.android.ui.NamensQuadrat(sitzung.name.take(1).uppercase(), onClick = { menue = true })
+                        KontoMenue(
+                            offen = menue, onSchliessen = { menue = false },
+                            name = sitzung.name, unter = schule?.name ?: "", farbe = SkiFarben.sky,
+                            gruppen = listOf(
+                                if (sitzung.istFake) listOf(MenuPunkt(stringResource(R.string.office_test_reset), R.drawable.ic_today) { modell.zuruecksetzen() }) else emptyList(),
+                                listOf(MenuPunkt(stringResource(R.string.logout_ok), R.drawable.ic_logout) { abmeldenFragen = true }),
+                            ),
+                        )
                     }
                 }
                 alarme.values.firstOrNull { it.type == "sos" }?.let { a ->
@@ -231,10 +237,8 @@ fun BueroAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
                         knopf = stringResource(R.string.school_show), onKnopf = { kameraZiel = KameraZiel(a.lat, a.lng, 16.0) })
                 }
             }
-            SmallFloatingActionButton(
-                onClick = { alleZeigen() }, containerColor = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = peek + 16.dp),
-            ) { Symbol(R.drawable.ic_my_location, null) }
+            at.skitag.android.ui.KartenPille(stringResource(R.string.office_all), R.drawable.ic_js_headcount, onClick = { alleZeigen() },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = peek + 16.dp))
         }
     }
     // Beim Öffnen alle Gruppen zeigen
@@ -270,15 +274,15 @@ private fun GruppenListe(
             val l = live[id]
             val n = nahe(l, g.radius)
             val ort = l?.lehrer?.let { modell.karte.value?.chipOrt(it) }
-            Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+            at.skitag.android.ui.Papier(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp)) { Column {
                 ListItem(
                     colors = ohneGrund,
                     modifier = Modifier.clickable { onOeffnen(id) },
-                    leadingContent = { at.skitag.android.ui.Avatar(g.teacher, farbe(g.color), 40.dp) },
-                    headlineContent = { Text(g.name, fontWeight = FontWeight.SemiBold) },
+                    leadingContent = { at.skitag.android.ui.Avatar(g.teacher, farbe(g.color), 48.dp) },
+                    headlineContent = { Text(g.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold) },
                     supportingContent = { Text(listOfNotNull(g.teacher, ort, "${stringResource(R.string.school_pickup_title)} ${g.pickup.time}").joinToString(" · ")) },
                     trailingContent = {
-                        Text("$n/${g.kids.size}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                        Text("$n/${g.kids.size}", style = at.skitag.android.ui.anzeigeStil(24.sp),
                             color = if (n < g.kids.size) FARBE_WEG else SkiFarben.ok)
                     },
                 )
@@ -312,7 +316,7 @@ private fun GruppenListe(
                         RouteBox(modell, id)
                     }
                 }
-            }
+            } }
         }
     }
     wechseln?.let { k ->
@@ -380,9 +384,7 @@ private fun SchuelerListe(
             Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 at.skitag.android.ui.SuchFeld(suche, { suche = it }, stringResource(R.string.office_search), Modifier.weight(1f))
                 Spacer(Modifier.width(8.dp))
-                FilledTonalButton(onClick = { neu = true }) {
-                    Symbol(R.drawable.ic_add, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.office_new).substringBefore(' '))
-                }
+                at.skitag.android.ui.PillenKnopf(stringResource(R.string.office_new_short), onClick = { neu = true }, symbol = R.drawable.ic_add)
             }
         }
         if (treffer.isEmpty()) item { Fussnote(stringResource(R.string.office_search_none)) }
@@ -390,20 +392,22 @@ private fun SchuelerListe(
             val g = s.groups.getValue(gid)
             val p = k.chip?.let { c -> live[gid]?.kinder?.firstOrNull { it.chip == c } }
             val ort = p?.let { modell.karte.value?.chipOrt(it) }
-            Column(Modifier.segment(i, treffer.size)) {
+            val kartenForm = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 5.dp).schatten1(kartenForm).clip(kartenForm).background(at.skitag.android.ui.papier)) {
                 ListItem(
                     colors = ohneGrund,
                     modifier = Modifier.clickable { onOeffnen(k.student) },
-                    leadingContent = { KindKreis(k.name, farbe(k.color)) },
+                    leadingContent = { KindKreis(k.name, farbe(k.color), 48.dp) },
                     headlineContent = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(k.name, fontWeight = FontWeight.SemiBold)
+                            Text(k.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                             k.age?.let { Text("  " + stringResource(R.string.school_age, it), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                             if (k.note != null) { Spacer(Modifier.width(6.dp)); Symbol(R.drawable.ic_warning, null, Modifier.size(16.dp), SkiFarben.sun) }
                         }
                     },
-                    supportingContent = { Text(listOfNotNull(g.name, ort ?: if (k.chip == null) stringResource(R.string.office_no_chip) else null).joinToString(" · ")) },
-                    trailingContent = { Box(Modifier.size(12.dp).background(farbe(g.color), CircleShape)) },
+                    supportingContent = { Text(listOfNotNull(g.name, ort ?: if (k.chip == null) stringResource(R.string.office_no_chip) else null).joinToString(" · "), maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+                    trailingContent = { at.skitag.android.ui.StatusPille(g.name, farbe(g.color)) },
                 )
                 AnimatedVisibility(offen == k.student) {
                     Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -480,9 +484,9 @@ private fun chipStatus(status: String) = stringResource(when (status) {
 
 private fun statusFarbe(status: String) = when (status) {
     "assigned" -> SkiFarben.sky
-    "charging" -> SkiFarben.sun
-    "lost" -> Color(0xFFE5322D)
-    else -> SkiFarben.ok
+    "charging" -> SkiFarben.ok
+    "lost" -> FARBE_WEG
+    else -> SkiFarben.ink
 }
 
 // --- Chips --------------------------------------------------------------------------------------
@@ -496,42 +500,62 @@ private fun ChipsListe(s: Skischule) {
 
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("assigned", "charging", "free", "lost").forEach { st ->
                     val aktiv = filter == st
-                    Surface(
-                        onClick = { filter = if (aktiv) null else st }, modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.large,
-                        color = if (aktiv) statusFarbe(st) else statusFarbe(st).copy(alpha = 0.12f),
-                    ) {
-                        Column(Modifier.padding(horizontal = 10.dp, vertical = 10.dp)) {
-                            Text("${zahl[st] ?: 0}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
-                                color = if (aktiv) Color.White else statusFarbe(st))
-                            Text(chipStatus(st), style = MaterialTheme.typography.labelMedium, color = if (aktiv) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
+                    at.skitag.android.ui.Papier(Modifier.weight(1f), farbe = if (aktiv) MaterialTheme.colorScheme.primary else at.skitag.android.ui.papier,
+                        onClick = { filter = if (aktiv) null else st }) {
+                        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                            Text("${zahl[st] ?: 0}", style = at.skitag.android.ui.anzeigeStil(30.sp),
+                                color = if (aktiv) MaterialTheme.colorScheme.onPrimary else statusFarbe(st).let { if (it == SkiFarben.ink) MaterialTheme.colorScheme.onSurface else it })
+                            Text(chipStatus(st), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
+                                color = if (aktiv) MaterialTheme.colorScheme.onPrimary else at.skitag.android.ui.tinte3, maxLines = 1)
                         }
                     }
                 }
             }
             val verloren = zahl["lost"] ?: 0
-            if (verloren > 0) Fussnote(stringResource(R.string.office_stock_lost_hint, verloren))
+            if (verloren > 0) Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+                    .background(SkiFarben.sunSoft).padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Symbol(R.drawable.ic_warning, null, Modifier.size(22.dp), SkiFarben.sunDeep); Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.office_stock_lost_hint, verloren), color = SkiFarben.sunDeep, fontWeight = FontWeight.Bold)
+            }
         }
         if (filter == null && s.stations.isNotEmpty()) {
             item { Ueberschrift(stringResource(R.string.office_stations)) }
             itemsIndexed(s.stations, key = { _, st -> st.id }) { i, st ->
                 val drin = s.chips.filter { it.station == st.id && it.status == "charging" }
                 val voll = drin.count { (it.battery ?: 0) >= 95 }
-                ListItem(
-                    colors = ohneGrund,
-                    modifier = Modifier.segment(i, s.stations.size),
-                    leadingContent = { Symbol(R.drawable.ic_battery_5_bar, null, farbe = SkiFarben.sun) },
-                    headlineContent = { Text(st.name, fontWeight = FontWeight.SemiBold) },
-                    supportingContent = {
-                        Column {
-                            Text(stringResource(R.string.office_station_fill, drin.size, st.slots, voll))
-                            Spacer(Modifier.height(6.dp))
-                            LinearProgressIndicator(progress = { drin.size.toFloat() / st.slots }, modifier = Modifier.fillMaxWidth(), color = SkiFarben.sun)
+                at.skitag.android.ui.Papier(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp)) {
+                    Column(Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(52.dp).background(SkiFarben.ok.copy(alpha = 0.14f), androidx.compose.foundation.shape.RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+                                Symbol(R.drawable.ic_battery_5_bar, null, Modifier.size(24.dp), SkiFarben.ok)
+                            }
+                            Spacer(Modifier.width(14.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(st.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                                Text(stringResource(R.string.office_station_fill, drin.size, st.slots, voll), color = at.skitag.android.ui.tinte3, maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            }
                         }
-                    },
-                )
+                        Spacer(Modifier.height(12.dp))
+                        // Fächer der Ladestation wie in der Browser-App: grün belegt, sonst leer
+                        (0 until st.slots).chunked(12).forEach { reihe ->
+                            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                reihe.forEach { n ->
+                                    val belegt = n < drin.size
+                                    Box(Modifier.weight(1f).height(18.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                                        .background(if (belegt) SkiFarben.ok.copy(alpha = 0.5f) else at.skitag.android.ui.eis))
+                                }
+                                repeat(12 - reihe.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                        }
+                    }
+                }
             }
             item { Ueberschrift(stringResource(R.string.office_stock_all, bestand.size)) }
         }
@@ -543,12 +567,17 @@ private fun ChipsListe(s: Skischule) {
 private fun ChipZeile(c: BestandZeile, s: Skischule, i: Int = 0, n: Int = 1) {
     val wer = c.name ?: c.teacher?.let { "${stringResource(R.string.office_teacher)} $it" }
     val wo = c.station?.let { id -> s.stations.firstOrNull { it.id == id }?.name }
+    val f = statusFarbe(c.status).let { if (it == SkiFarben.ink) MaterialTheme.colorScheme.onSurface else it }
     ListItem(
         colors = ohneGrund,
-        modifier = Modifier.segment(i, n),
-        leadingContent = { Box(Modifier.size(12.dp).background(statusFarbe(c.status), CircleShape)) },
-        headlineContent = { Text(c.chip, fontWeight = FontWeight.SemiBold) },
-        supportingContent = { Text(listOfNotNull(chipStatus(c.status), wer, c.group?.let { s.groups[it]?.name }, wo, c.note).joinToString(" · ")) },
+        modifier = Modifier.segment(i, n, farbe = at.skitag.android.ui.papier),
+        leadingContent = {
+            Box(Modifier.width(64.dp).height(42.dp).background(f.copy(alpha = 0.12f), androidx.compose.foundation.shape.RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                Text(c.chip.takeLast(4), style = at.skitag.android.ui.anzeigeStil(20.sp), color = f)
+            }
+        },
+        headlineContent = { Text(listOfNotNull(wer, c.group?.let { s.groups[it]?.name }).joinToString(" · ").ifBlank { c.chip }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold) },
+        supportingContent = { Text(listOfNotNull(chipStatus(c.status), wo, c.note).joinToString(" · "), color = at.skitag.android.ui.tinte3) },
         trailingContent = { c.battery?.let { Text("$it %", style = MaterialTheme.typography.labelMedium) } },
     )
 }
