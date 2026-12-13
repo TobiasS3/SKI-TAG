@@ -88,6 +88,7 @@ import at.skitag.android.data.liftZustand
 import at.skitag.android.data.meterText
 import at.skitag.android.ui.SkiFarben
 import at.skitag.android.ui.Symbol
+import at.skitag.android.ui.segment
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.ZoneId
@@ -664,11 +665,8 @@ fun LifteTab(modell: BergbahnModell, karte: SkiKarte, stand: OpsStand, wetter: W
             )
         }
         gefiltert.groupBy { it.first.gebiet }.toSortedMap().forEach { (gebiet, zeilen) ->
-            item(key = "g$gebiet") {
-                Text(karte.daten.areas.getOrNull(gebiet) ?: "", style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 20.dp, top = 12.dp, bottom = 4.dp))
-            }
-            items(zeilen, key = { "${it.first.gebiet}:${it.first.lift.name}" }) { (eintrag, z) ->
+            item(key = "g$gebiet") { at.skitag.android.ui.BlockTitel(karte.daten.areas.getOrNull(gebiet) ?: "") }
+            itemsIndexed(zeilen, key = { _, t -> "${t.first.gebiet}:${t.first.lift.name}" }) { i, (eintrag, z) ->
                 val name = eintrag.lift.name
                 val modus = when (z.state) { "hold" -> "hold"; "closed" -> "closed"; else -> "open" }
                 val zeile = when (z.state) {
@@ -678,10 +676,10 @@ fun LifteTab(modell: BergbahnModell, karte: SkiKarte, stand: OpsStand, wetter: W
                     "done" -> "${stringResource(R.string.lifts_state_done)} · ${z.open}–${z.close}"
                     else -> "${stringResource(R.string.lifts_state_open)} · ${z.open}–${z.close}"
                 } + if (z.vonBergbahn) " · " + stringResource(R.string.ops_lifts_by_you) else ""
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                Column(Modifier.segment(i, zeilen.size).padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Symbol(R.drawable.ic_gondola_lift, null, Modifier.size(20.dp),
-                            when (modus) { "hold" -> SkiFarben.sun; "closed" -> FARBE_SOS; else -> if (z.laeuft) SkiFarben.ok else SkiFarben.ink3 })
+                            when (modus) { "hold" -> SkiFarben.sun; "closed" -> MaterialTheme.colorScheme.onSurfaceVariant; else -> if (z.laeuft) SkiFarben.ok else SkiFarben.ink3 })
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

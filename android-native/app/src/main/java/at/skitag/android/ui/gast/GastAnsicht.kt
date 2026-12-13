@@ -500,7 +500,7 @@ private fun ChipMenue(
                 laeuft -> Button(
                     onClick = { beendenFragen = true },
                     modifier = Modifier.fillMaxWidth().height(56.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = SkiFarben.ink, contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(),
                 ) {
                     Symbol(R.drawable.ic_stop, null)
                     Spacer(Modifier.width(8.dp))

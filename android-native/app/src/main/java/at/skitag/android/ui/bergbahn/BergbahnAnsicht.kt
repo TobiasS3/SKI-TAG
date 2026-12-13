@@ -279,21 +279,13 @@ fun BergbahnAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
                 onAbmelden = { abmeldenFragen = true },
             )
 
-            Column(
-                Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = peek + 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                SmallFloatingActionButton(onClick = { flotteAn = !flotteAn }, containerColor = MaterialTheme.colorScheme.surface) {
-                    Symbol(
-                        if (flotteAn) R.drawable.ic_visibility else R.drawable.ic_visibility_off,
-                        stringResource(if (flotteAn) R.string.ops_fleet_hide else R.string.ops_fleet_show),
-                    )
-                }
-                SmallFloatingActionButton(
-                    onClick = { val (la, ln) = modell.meinOrt(); kameraZiel = KameraZiel(la, ln, 15.0) },
-                    containerColor = MaterialTheme.colorScheme.surface,
-                ) { Symbol(R.drawable.ic_my_location, stringResource(R.string.ops_locate_me)) }
-            }
+            // Kartenwerkzeuge als schwebende Werkzeugleiste (Material 3 Expressive)
+            KartenWerkzeuge(
+                flotteAn = flotteAn,
+                onFlotte = { flotteAn = !flotteAn },
+                onIch = { val (la, ln) = modell.meinOrt(); kameraZiel = KameraZiel(la, ln, 15.0) },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = peek + 16.dp),
+            )
         }
     }
 
@@ -400,6 +392,32 @@ private fun Kopfleiste(
                     ),
                 )
             }
+        }
+    }
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun KartenWerkzeuge(flotteAn: Boolean, onFlotte: () -> Unit, onIch: () -> Unit, modifier: Modifier = Modifier) {
+    androidx.compose.material3.VerticalFloatingToolbar(
+        expanded = true,
+        modifier = modifier,
+        colors = androidx.compose.material3.FloatingToolbarDefaults.standardFloatingToolbarColors(
+            toolbarContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+        ),
+    ) {
+        androidx.compose.material3.IconToggleButton(
+            checked = flotteAn,
+            onCheckedChange = { onFlotte() },
+            shapes = androidx.compose.material3.IconButtonDefaults.toggleableShapes(),
+        ) {
+            Symbol(
+                if (flotteAn) R.drawable.ic_visibility else R.drawable.ic_visibility_off,
+                stringResource(if (flotteAn) R.string.ops_fleet_hide else R.string.ops_fleet_show),
+            )
+        }
+        androidx.compose.material3.IconButton(onClick = onIch, shapes = androidx.compose.material3.IconButtonDefaults.shapes()) {
+            Symbol(R.drawable.ic_my_location, stringResource(R.string.ops_locate_me))
         }
     }
 }

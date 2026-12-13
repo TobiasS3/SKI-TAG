@@ -1,5 +1,6 @@
 package at.skitag.android.ui
 
+import androidx.compose.ui.graphics.luminance
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -135,12 +136,12 @@ fun KontoMenue(
     val alle = gruppen.filter { it.isNotEmpty() }
     val anzahl = alle.size + 1
     DropdownMenuPopup(expanded = offen, onDismissRequest = onSchliessen, modifier = Modifier.width(IntrinsicSize.Max)) {
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, anzahl), modifier = Modifier.fillMaxWidth()) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, anzahl), modifier = Modifier.fillMaxWidth(), containerColor = menuFarbe()) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Avatar(name, farbe, 40.dp)
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text(name, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(name, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (unter.isNotEmpty()) {
                         Text(
                             unter, style = MaterialTheme.typography.bodySmall,
@@ -152,7 +153,7 @@ fun KontoMenue(
         }
         alle.forEachIndexed { g, punkte ->
             Spacer(Modifier.height(MenuDefaults.GroupSpacing))
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(g + 1, anzahl), modifier = Modifier.fillMaxWidth()) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(g + 1, anzahl), modifier = Modifier.fillMaxWidth(), containerColor = menuFarbe()) {
                 punkte.forEachIndexed { i, p ->
                     val c = if (p.gefahr) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
                     DropdownMenuItem(
@@ -225,3 +226,9 @@ fun Modifier.segment(i: Int, n: Int, rand: Dp = 16.dp, farbe: Color = MaterialTh
         .clip(form)
         .background(farbe)
 }
+
+/** Menü-Gruppen: im Hellen wie vorgesehen, im Dunkeln eine Stufe heller, damit sie sich von Blatt und Karte abheben. */
+@Composable
+private fun menuFarbe(): Color =
+    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) MaterialTheme.colorScheme.surfaceContainerHighest
+    else MenuDefaults.groupStandardContainerColor

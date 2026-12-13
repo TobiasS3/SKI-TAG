@@ -1,5 +1,7 @@
 package at.skitag.android.ui.login
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -201,10 +203,10 @@ fun LoginAnsicht(onAngemeldet: (Sitzung) -> Unit) {
                     onClick = ::einloggen,
                     modifier = Modifier.fillMaxWidth().height(60.dp),
                     shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = SkiFarben.ink, contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(),
                 ) {
                     if (prueft) {
-                        CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
+                        at.skitag.android.ui.Laden(Modifier.size(28.dp), Color.White)
                         Spacer(Modifier.width(12.dp))
                         Text(stringResource(R.string.login_loading), style = MaterialTheme.typography.titleMedium)
                     } else {
@@ -215,7 +217,6 @@ fun LoginAnsicht(onAngemeldet: (Sitzung) -> Unit) {
                 Spacer(Modifier.height(16.dp))
                 Text(stringResource(R.string.login_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(20.dp))
-                HorizontalDivider()
                 Anzeigetafel(wetter)
                 TestCodes(testCodes) { c ->
                     if (name.isBlank()) name = c.name
@@ -278,35 +279,38 @@ private fun CodeFelder(code: String, onCode: (String) -> Unit, onFertig: () -> U
 /** Anzeigetafel wie an der Talstation */
 @Composable
 private fun Anzeigetafel(wetter: Wetter?) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
-        TafelFeld(stringResource(R.string.login_board_lifts), "08:30–16:30", Modifier.weight(1.4f))
-        TafelFeld(stringResource(R.string.login_board_temp), wetter?.let { "${it.berg.temp}°" } ?: "–", Modifier.weight(0.8f))
-        TafelFeld(stringResource(R.string.login_board_snow), wetter?.let { "${it.schneeBerg} cm" } ?: "–", Modifier.weight(1f))
+    // drei Kacheln, als Gruppe verbunden (innen kleine, außen große Ecken)
+    val gross = 20.dp; val klein = 6.dp
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        TafelFeld(stringResource(R.string.login_board_lifts), "08:30–16:30", Modifier.weight(1.2f),
+            RoundedCornerShape(topStart = gross, bottomStart = gross, topEnd = klein, bottomEnd = klein))
+        TafelFeld(stringResource(R.string.login_board_temp), wetter?.let { "${it.berg.temp}°" } ?: "–", Modifier.weight(0.75f), RoundedCornerShape(klein))
+        TafelFeld(stringResource(R.string.login_board_snow), wetter?.let { "${it.schneeBerg} cm" } ?: "–", Modifier.weight(1.25f),
+            RoundedCornerShape(topStart = klein, bottomStart = klein, topEnd = gross, bottomEnd = gross))
     }
 }
 
 @Composable
-private fun TafelFeld(titel: String, wert: String, modifier: Modifier) {
-    Column(modifier) {
-        Text(titel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(wert, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
+private fun TafelFeld(titel: String, wert: String, modifier: Modifier, form: androidx.compose.ui.graphics.Shape) {
+    Column(modifier.fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainer, form).padding(horizontal = 12.dp, vertical = 12.dp)) {
+        Text(titel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Text(wert, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, maxLines = 1)
     }
 }
 
 @Composable
 private fun TestCodes(codes: List<CodeEintrag>, onWahl: (CodeEintrag) -> Unit) {
     var offen by remember { mutableStateOf(false) }
-    TextButton(onClick = { offen = !offen }) { Text(stringResource(R.string.login_demo)) }
+    TextButton(onClick = { offen = !offen }, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.login_demo)) }
     AnimatedVisibility(offen) {
         Column {
-            codes.forEach { c ->
-                Row(
-                    Modifier.fillMaxWidth().clickable { onWahl(c) }.padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(c.code, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.width(96.dp))
-                    Text("${c.name} · ${rollenText(c.role)}", style = MaterialTheme.typography.bodyMedium)
-                }
+            codes.forEachIndexed { i, c ->
+                at.skitag.android.ui.SegZeile(
+                    i, codes.size, rand = 0.dp, onClick = { onWahl(c) },
+                    farbe = MaterialTheme.colorScheme.surfaceContainer,
+                    supportingContent = { Text(rollenText(c.role)) },
+                    trailingContent = { Text(c.code, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) },
+                ) { Text(c.name) }
             }
         }
     }
