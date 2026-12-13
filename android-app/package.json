@@ -1,0 +1,22 @@
+{
+  "name": "skitag-android",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SkiTag als Android-App: die Browser-App aus dem Hauptordner, mit Capacitor verpackt",
+  "type": "module",
+  "scripts": {
+    "web": "node tools/web-kopieren.mjs",
+    "sync": "node tools/web-kopieren.mjs && cap sync android",
+    "open": "cap open android",
+    "apk": "node tools/web-kopieren.mjs && cap sync android && node tools/gradle.mjs assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "appId": "at.skitag.app",
+  "appName": "SkiTag",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "hostname": "tobiass3.github.io"
+  },
+  "android": {
+    "backgroundColor": "#efeff1"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover",
+      "style": "LIGHT"
+    }
+  }
+}
