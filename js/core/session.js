@@ -12,6 +12,13 @@ export function startSession(user) {
   return session;
 }
 
+/** Sitzung ergänzen (z. B. Skischule, die der Server am Chip erkannt hat) */
+export function updateSession(patch) {
+  const session = { ...load(KEY), ...patch };
+  save(KEY, session);
+  return session;
+}
+
 /** Aktuelle Sitzung oder null, wenn keine da ist oder sie abgelaufen ist. */
 export function currentSession() {
   const session = load(KEY);

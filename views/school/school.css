@@ -1,1484 +1,3068 @@
-/* Skischul-Ansicht. Grundgerüst (Kopfleiste, Bereich, Karte) wie Gast und Bergbahn,
-   Listen-Bausteine (.team-*, .ops-*) aus views/staff/staff.css. */
+/* Skischule (Lehrer) – Familie der Gast-App: Nachtblau, Eisblau, Weiß; Orange nur für den aktiven Tab.
+   Die Seite heißt main.guest.school und erbt Kopfleiste, Pillen und Menü aus guest.css.
+   Hier nur, was die Skischule anders hat. Rot = zu weit weg / Notruf, Grün = da. Keine Verläufe, kein Glühen. */
 
-/* ================================================================================
-   Kopfleiste: Gruppe + wie viele beisammen sind
-   ================================================================================ */
-.school-count {
-  text-align: left;
-  border-radius: 12px;
-  padding: 2px 4px;
+:root {
+  --sk-navy: #0b1226;
+  --sk-navy-2: #182650;
+  --sk-red: #e0242f;
+  --sk-red-soft: #fdecee;
+  --sk-green: #12935a;
+  --sk-green-soft: #e3f6ec;
+  --sk-tile: #e8eef8;
 }
 
-.school-count:hover {
-  background: var(--ice);
-}
-
-.school-count .top-left-label {
-  max-width: 130px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.school-count.is-missing .top-left-label::before {
-  background: #ff8a00;
-  box-shadow: 0 0 0 3px rgba(255, 138, 0, 0.2);
-}
-
-.school-count.is-missing .top-left-value {
-  color: #d56f00;
-}
-
-.pill-pickup.is-soon {
-  background: var(--sun-soft);
-  color: var(--sun-deep);
-}
-
-.pill-gather {
-  background: var(--ink);
+/* --- Kursart: Farben der Symbole (Auswahl, Menü, Kurs-Tab) ----------------------- */
+.sk-kind-kids .mode-icon,
+.sk-kind-icon.sk-kind-kids {
+  background: #ff5b22;
   color: #fff;
 }
 
-.pill-gather:hover {
-  background: #2a2a30;
-}
-
-/* ================================================================================
-   Banner: Kind hängt hinten / SOS eines Kindes
-   ================================================================================ */
-.away-banner,
-.school-sos {
-  position: absolute;
-  top: calc(var(--safe-top) + var(--sp-3) + 68px);
-  left: var(--sp-3);
-  right: var(--sp-3);
-  z-index: 1050;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 10px 10px 12px;
-  border-radius: 20px;
-  background: #ff8a00;
+.sk-kind-adults .mode-icon,
+.sk-kind-icon.sk-kind-adults {
+  background: #2f6dff;
   color: #fff;
-  box-shadow: 0 10px 30px rgba(255, 138, 0, 0.35);
-  animation: modal-in var(--t-med) var(--ease-spring) both;
 }
 
-.school-sos {
-  z-index: 1060;
-  background: var(--sos);
-  box-shadow: 0 10px 30px rgba(255, 45, 45, 0.4);
+.sk-kind-private .mode-icon,
+.sk-kind-icon.sk-kind-private {
+  background: #182650;
+  color: #fff;
 }
 
-.has-away .school-sos {
-  top: calc(var(--safe-top) + var(--sp-3) + 68px + 72px);
+.sk-kid-skier,
+.sk-kid-skier svg {
+  width: 40px;
+  height: 40px;
 }
 
-.away-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.22);
+.sk-kid-skier {
+  opacity: 0;
 }
 
-.away-icon svg {
-  width: 22px;
-  height: 22px;
-  animation: rec 1s ease-in-out infinite;
-}
-
-.away-text {
-  flex: 1;
-  min-width: 0;
+/* --- Gerüst: Leiste oben (fest), Seiten, Tabs unten --------------------------------
+   Anders als bei den Gästen liegt die Karte nicht dauerhaft im Hintergrund – sie hat ihren eigenen Tab.
+   Ruhig: keine Verläufe auf Knöpfen, kein Glühen, Farbe nur mit Bedeutung
+   (Orange = aktiver Tab, Rot = Notruf / zu weit weg, Grün = alle da). */
+.school {
   display: flex;
   flex-direction: column;
-  line-height: 1.25;
-}
-
-.away-text strong {
-  font-weight: 800;
-}
-
-.away-text small {
-  font-size: 12.5px;
-  opacity: 0.92;
-  white-space: nowrap;
+  background: var(--snow);
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.away-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.school .sk-topbar {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
   flex: none;
-  height: 40px;
-  padding: 0 12px;
-  border-radius: 13px;
-  background: #fff;
-  color: #c25e00;
-  font-weight: 800;
-  font-size: var(--fs-s);
-  transition: transform var(--t-fast) var(--ease);
+  margin: calc(var(--safe-top) + 12px) 12px 0;
+  gap: 8px;
+  box-shadow: 0 1px 2px rgba(11, 18, 38, 0.12), 0 6px 18px rgba(11, 18, 38, 0.14);
 }
 
-.school-sos .away-btn {
-  color: var(--sos-deep);
+.sk-panes {
+  position: relative;
+  flex: 1;
+  min-height: 0;
 }
 
-.away-btn:active {
-  transform: scale(0.94);
+.sk-pane {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-auto-rows: max-content; /* nichts zusammendrücken – die Seite scrollt */
+  gap: 12px;
+  align-content: start;
+  padding: 20px 16px 28px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
-.away-btn svg {
-  width: 18px;
-  height: 18px;
+.sk-pane[hidden] {
+  display: none;
 }
 
-.away-btn.is-quiet {
-  width: 40px;
-  padding: 0;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.22);
+.sk-tabs {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 0 12px calc(var(--safe-bottom) + 12px);
+  padding: 5px;
+  border-radius: 22px;
+  background: #0b1226;
+  box-shadow: 0 6px 18px rgba(11, 18, 38, 0.18);
+}
+
+.sk-tab {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-height: 56px;
+  padding: 8px 0 7px;
+  border-radius: 17px;
+  color: #c5d0ea;
+  font-size: 0.86rem;
+  font-weight: 700;
+  transition: background 0.18s var(--ease), color 0.18s var(--ease);
+}
+
+.sk-tab svg {
+  width: 22px;
+  height: 22px;
+}
+
+.sk-tab[aria-selected="true"] {
+  background: var(--sun);
   color: #fff;
 }
 
-.school-sos-live {
+.sk-tab:active {
+  transform: scale(0.97);
+}
+
+.sk-tab-badge {
+  position: absolute;
+  top: 7px;
+  left: calc(50% + 9px);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ff4d57;
+  box-shadow: 0 0 0 2px #0b1226;
+}
+
+.sk-tab[aria-selected="true"] .sk-tab-badge {
+  box-shadow: 0 0 0 2px var(--sun);
+}
+
+/* --- Leiste oben ----------------------------------------------------------------- */
+.sk-count {
+  padding: 4px 4px 4px 0;
+  border-radius: 14px;
+  color: inherit;
+  text-align: left;
+}
+
+.sk-count:active {
+  transform: scale(0.97);
+}
+
+.sk-count .top-left-label::before {
+  background: #3ddc84;
+  box-shadow: none;
+}
+
+.sk-count.is-missing .top-left-label {
+  color: #ffb3b8;
+}
+
+.sk-count.is-missing .top-left-label::before {
+  background: #ff4d57;
+}
+
+.sk-count.is-missing .top-left-value {
+  color: #ff8088;
+}
+
+.sk-count.is-empty .top-left-label::before {
+  background: #8d9bbd;
+}
+
+/* Wetter: Zustand als Wort, darunter Symbol + Grad – immer zu sehen */
+.school .sk-weather {
+  max-width: 128px;
+  padding-right: 12px;
+}
+
+.school .sk-weather .pill-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.school .sk-weather:disabled {
+  opacity: 0.7;
+}
+
+/* Pistenrettung: rotes Quadrat mit weißem Rand, immer oben – ohne Leuchten */
+.sk-rescue-btn {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 1px;
+  flex: none;
+  width: 54px;
+  height: 54px;
+  border-radius: 15px;
+  background: #e0242f;
+  color: #fff;
+  box-shadow: inset 0 0 0 2px #fff;
+  transition: transform 0.15s var(--ease-spring);
+}
+
+.sk-rescue-btn svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.4;
+}
+
+.sk-rescue-btn span {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.sk-rescue-btn:active {
+  transform: scale(0.93);
+}
+
+/* Lehrer-Chip vibriert: der Chip-Knopf wackelt einmal */
+.pill-chip.is-buzz {
+  animation: sk-buzz 700ms cubic-bezier(.36, .07, .19, .97) both;
+  box-shadow: 0 0 0 3px #ff4d57;
+}
+
+@keyframes sk-buzz {
+  10%, 90% { transform: translateX(-1px) rotate(-2deg); }
+  20%, 80% { transform: translateX(2px) rotate(2deg); }
+  30%, 50%, 70% { transform: translateX(-3px) rotate(-3deg); }
+  40%, 60% { transform: translateX(3px) rotate(3deg); }
+}
+
+/* --- Meldungen unter der Leiste (zu weit weg, Pistenrettung gerufen) -------------- */
+.sk-alerts {
+  flex: none;
+  display: grid;
+  gap: 8px;
+  margin: 8px 12px 0;
+}
+
+.sk-alerts:empty {
+  display: none;
+}
+
+.sk-alert {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--sk-red), var(--shadow-1);
+  animation: sk-drop 320ms cubic-bezier(.22, 1, .36, 1) both;
+}
+
+@keyframes sk-drop {
+  from { opacity: 0; transform: translateY(-8px); }
+}
+
+.sk-alert-dot {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--c, var(--sk-red));
+  color: #fff;
+  font-family: var(--font-head);
+  font-weight: 800;
+  font-size: 1.15rem;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--sk-red);
+}
+
+.sk-alert-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.sk-alert-text strong {
+  font-size: 1rem;
+  font-weight: 750;
+  color: #b3141c;
+  line-height: 1.2;
+}
+
+.sk-alert-text small {
+  font-size: 0.86rem;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sk-alert-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.sk-alert-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: var(--sk-tile);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.sk-alert-btn svg {
+  width: 21px;
+  height: 21px;
+}
+
+.sk-alert-btn.is-icon {
+  padding: 0;
+}
+
+.sk-alert-btn.is-main {
+  background: var(--sk-navy);
+  color: #fff;
+}
+
+.sk-alert-btn:active {
+  transform: scale(0.96);
+}
+
+.sk-alert.is-sos {
+  background: #d31a24;
+  box-shadow: var(--shadow-1);
+  color: #fff;
+}
+
+.sk-alert.is-sos .sk-alert-text strong,
+.sk-alert.is-sos .sk-alert-text small {
+  color: #fff;
+}
+
+.sk-alert.is-sos .sk-alert-btn {
+  background: #fff;
+  color: #b3141c;
+}
+
+.sk-alert-live {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  flex: none;
   padding: 6px 10px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.2);
-  font-weight: 900;
-  letter-spacing: 0.08em;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  font-weight: 800;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
 }
 
-.school-sos-live i {
+.sk-alert-live i {
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: #fff;
-  animation: rec 0.8s ease-in-out infinite;
 }
 
-/* Andere Gruppen der Skischule auf der Karte */
-.mk-group span {
-  position: absolute;
-  inset: 0;
+/* --- Bausteine ------------------------------------------------------------------- */
+.sk-pane-head {
   display: grid;
-  place-items: center;
-  border-radius: 10px;
-  background: var(--c);
-  color: #fff;
-  border: 2.5px solid #fff;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+  gap: 2px;
+  padding: 0 2px 4px;
 }
 
-.mk-group span svg {
-  width: 16px;
-  height: 16px;
-}
-
-.mk-group b {
-  position: absolute;
-  top: 34px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: none;
-  padding: 2px 7px;
-  border-radius: var(--r-pill);
-  background: var(--paper);
-  font-size: 11px;
+.school .sk-h {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 1.6rem;
   font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.sk-sub {
+  font-size: 0.98rem;
+  color: var(--ink-2);
+}
+
+.sk-primary,
+.sk-quiet,
+.sk-mini,
+.sk-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 700;
+  transition: transform 0.15s var(--ease-spring), background 0.15s;
+}
+
+/* Hauptaktion: Nachtblau, flach – wie „Tag beenden“ bei den Gästen */
+.sk-primary {
+  min-height: 54px;
+  padding: 0 22px;
+  border-radius: 16px;
+  background: var(--sk-navy);
+  color: #fff;
+  font-size: 1.06rem;
+}
+
+.sk-primary:disabled {
+  background: #c9d3e6;
+  color: #fff;
+}
+
+.sk-quiet {
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.98rem;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+
+.sk-mini {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--sk-tile);
+  color: var(--ink);
+  font-size: 0.95rem;
   white-space: nowrap;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
 }
 
-.z-mid .mk-group b {
-  display: block;
+.sk-mini.is-main {
+  background: var(--sk-navy);
+  color: #fff;
 }
 
-/* ================================================================================
-   Gruppe: Durchzählen
-   ================================================================================ */
-.kc {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-  padding: 16px;
-  border-radius: 24px;
-  background: var(--night);
-  color: var(--night-text);
-  box-shadow: var(--shadow-2);
+.sk-primary svg,
+.sk-quiet svg,
+.sk-mini svg,
+.sk-link svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
 }
 
-.kc-count {
+.sk-link {
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--sk-navy-2);
+  font-size: 0.98rem;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+.sk-link.is-light {
+  color: #c5d0ea;
+}
+
+.sk-primary:active,
+.sk-quiet:active,
+.sk-mini:active {
+  transform: scale(0.97);
+}
+
+.sk-input {
+  width: 100%;
+  height: 52px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--sk-tile);
+  color: var(--ink);
+  font-size: 1.05rem;
+}
+
+.sk-input::placeholder {
+  color: var(--ink-3);
+}
+
+.sk-input:focus {
+  outline: 2px solid var(--sk-navy-2);
+  outline-offset: 0;
+}
+
+.school :focus-visible {
+  outline: 3px solid #2f6dff;
+  outline-offset: 2px;
+}
+
+/* Weiße Fläche (Kurs-Tab) */
+.sk-card {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--shadow-1);
+}
+
+.sk-card-head {
   display: flex;
   align-items: center;
-  gap: 14px;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-.kc-big {
-  font-family: var(--font-display);
-  font-size: 3.6rem;
+.school .sk-card-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 750;
+  color: var(--ink);
+}
+
+.sk-card-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.sk-card-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--sk-tile);
+  color: var(--ink);
+}
+
+.sk-card-icon svg {
+  width: 21px;
+  height: 21px;
+}
+
+.sk-card-icon.is-on {
+  background: var(--sk-green-soft);
+  color: var(--sk-green);
+}
+
+.sk-card-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.sk-card-text strong {
+  font-size: 1.02rem;
   font-weight: 700;
-  line-height: 0.9;
-  letter-spacing: -0.02em;
-  color: var(--ok);
+  color: var(--ink);
 }
 
-.kc-big small {
-  font-size: 1.6rem;
-  color: var(--night-muted);
+.sk-card-text small {
+  font-size: 0.88rem;
+  color: var(--ink-2);
 }
 
-.kc.is-missing .kc-big {
-  color: #ff9d2e;
-}
-
-.kc-count > span {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.kc-sub {
-  font-weight: 700;
-  line-height: 1.25;
-}
-
-.kc-last {
-  font-size: var(--fs-xs);
-  color: var(--night-muted);
-}
-
-.kc-faces {
+.sk-card-btns {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
-.kc-face {
-  position: relative;
+.sk-card-btns .sk-quiet {
+  flex: 1 1 auto;
+}
+
+/* --- Gruppe: Durchzählen --------------------------------------------------------- */
+.sk-count-btn {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 18px 12px 12px;
+  border-radius: 20px;
+  background: var(--sk-navy);
+  color: #fff;
+  text-align: left;
+  transition: transform 0.15s var(--ease-spring);
+}
+
+.sk-count-btn[hidden] {
+  display: none;
+}
+
+.sk-count-btn:active {
+  transform: scale(0.98);
+}
+
+.sk-count-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.sk-count-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.sk-count-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sk-count-text strong {
+  font-family: var(--font-head);
+  font-size: 1.25rem;
+  font-weight: 750;
+}
+
+.sk-count-last {
+  font-size: 0.88rem;
+  color: #c5d0ea;
+}
+
+.sk-count-num {
+  font-family: var(--font-head);
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.sk-count-btn.is-counting .sk-count-icon {
+  background: var(--sk-green);
+}
+
+/* Ergebnis gleich darunter */
+.sk-result {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 18px;
+}
+
+.sk-result[hidden] {
+  display: none;
+}
+
+.sk-result.is-ok {
+  background: var(--sk-green-soft);
+  color: #0c6b41;
+}
+
+.sk-result.is-missing {
+  background: var(--sk-red-soft);
+  color: #b3141c;
+}
+
+.sk-result-icon {
   display: grid;
   place-items: center;
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: var(--c);
+  background: currentColor;
+}
+
+.sk-result-icon svg {
+  width: 20px;
+  height: 20px;
   color: #fff;
-  font-family: var(--font-head);
-  font-weight: 800;
-  font-size: 14px;
-  box-shadow: 0 0 0 2px var(--night);
-  transition: transform var(--t-med) var(--ease-spring), opacity var(--t-med);
 }
 
-.kc-face.is-away {
-  box-shadow: 0 0 0 2px var(--night), 0 0 0 4px #ff8a00;
-}
-
-.kc-face i {
-  position: absolute;
-  right: -4px;
-  bottom: -4px;
+.sk-result-text {
   display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 2px solid var(--night);
-  font-style: normal;
-  font-size: 11px;
-  font-weight: 900;
-  transform: scale(0);
-  transition: transform var(--t-med) var(--ease-spring);
+  gap: 1px;
 }
 
-.kc.is-counting .kc-face {
-  opacity: 0.45;
+.sk-result-text strong {
+  font-size: 1.05rem;
+  font-weight: 750;
 }
 
-.kc-face.is-ok,
-.kc-face.is-missing {
-  opacity: 1 !important;
-  transform: scale(1.08);
+.sk-result-text small {
+  font-size: 0.9rem;
+  color: var(--ink-2);
 }
 
-.kc-face.is-ok i {
-  background: var(--ok);
-  transform: scale(1);
-}
-
-.kc-face.is-ok i::before {
-  content: "✓";
-}
-
-.kc-face.is-missing i {
-  background: #ff8a00;
-  transform: scale(1);
-}
-
-.kc-face.is-missing i::before {
-  content: "!";
-}
-
-.kc-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--sp-2);
-}
-
-.kc-btn {
-  padding: 0 12px;
-}
-
-.kc .btn:not(.btn-quiet) {
-  background: #fff;
-  color: var(--ink);
-}
-
-.kc .btn-quiet {
-  background: var(--night-3);
-  color: #fff;
-  box-shadow: none;
-}
-
-/* ================================================================================
-   Gruppe: Kinder
-   ================================================================================ */
-.kid-list {
+.sk-result-actions {
+  grid-column: 1 / -1;
   display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  margin-top: var(--sp-3);
+  gap: 8px;
 }
 
-.kid {
+.sk-result-actions .sk-mini {
+  flex: 1;
+}
+
+/* --- Gruppe: Liste (eine weiße Fläche, Zeilen mit feiner Linie) -------------------- */
+.sk-list {
+  display: grid;
   border-radius: 20px;
-  background: var(--paper);
+  background: #fff;
   box-shadow: var(--shadow-1);
   overflow: hidden;
-  transition: box-shadow var(--t-fast);
 }
 
-.kid.is-open {
-  box-shadow: 0 0 0 2px var(--c), var(--shadow-2);
+.sk-list:empty {
+  display: none;
 }
 
-.kid.is-away {
-  box-shadow: 0 0 0 2px #ff8a00, var(--shadow-1);
+.sk-kid {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 6px 6px;
+  transition: background 0.2s var(--ease);
 }
 
-.kid.has-alarm {
-  box-shadow: 0 0 0 2px var(--sos), var(--shadow-1);
+.sk-kid + .sk-kid,
+.sk-part-head + .sk-kid {
+  border-top: 1px solid var(--line);
 }
 
-.kid.has-search {
-  box-shadow: 0 0 0 2px #ff8a00, var(--shadow-1);
-}
-
-.kid.has-search .kid-status {
-  color: #c25e00;
-  font-weight: 700;
-}
-
-.kid-head {
-  display: flex;
+.sk-kid-main {
+  display: grid;
+  grid-template-columns: auto 1fr;
   align-items: center;
   gap: 12px;
-  width: 100%;
-  padding: 12px 14px;
+  min-height: 60px;
+  padding: 6px;
+  border-radius: 14px;
+  color: inherit;
   text-align: left;
 }
 
-.kid-avatar {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--c);
-  color: #fff;
-  font-family: var(--font-head);
-  font-weight: 800;
-  font-size: 1.05rem;
-}
-
-.kid-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.kid-text strong {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.kid-text strong svg {
-  width: 16px;
-  height: 16px;
-  color: #d56f00;
-}
-
-.kid-age {
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--ink-3);
-}
-
-.kid-status {
-  color: var(--ink-2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.kid.is-away .kid-status {
-  color: #c25e00;
-  font-weight: 700;
-}
-
-.kid.has-alarm .kid-status {
-  color: var(--sos-deep);
-  font-weight: 700;
-}
-
-.kid-bat {
-  flex: none;
-  font-size: var(--fs-s);
-  font-weight: 700;
-  color: var(--ink-3);
-}
-
-.kid-bat.is-low {
-  color: var(--sun-deep);
-}
-
-.kid-detail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-  padding: 0 14px 14px;
-  animation: pane-in var(--t-med) var(--ease) both;
-}
-
-.kid-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 14px;
-  background: var(--sun-soft);
-  color: #8a3b00;
-  font-size: var(--fs-s);
-  font-weight: 650;
-}
-
-.kid-note.is-medical {
-  background: #ffe9e9;
-  color: var(--sos-deep);
-}
-
-.kid-note svg {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin-top: 1px;
-}
-
-.kid-facts {
-  display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  gap: 6px;
-}
-
-.kid-facts div {
-  padding: 8px 10px;
-  border-radius: 12px;
-  background: var(--ice);
-  min-width: 0;
-}
-
-.kid-facts dt {
-  font-size: 11px;
-  font-weight: 650;
-  color: var(--ink-3);
-}
-
-.kid-facts dd {
-  margin: 0;
-  font-size: var(--fs-s);
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-.kid-parent {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 16px;
-  background: rgba(22, 180, 107, 0.1);
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.kid-parent > span:last-child {
-  display: flex;
-  flex-direction: column;
-}
-
-.kid-parent small {
-  color: var(--ink-2);
-}
-
-.kid-parent-icon {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: var(--ok);
-  color: #fff;
-}
-
-.kid-parent-icon svg {
-  width: 18px;
-  height: 18px;
-}
-
-/* ================================================================================
-   Kurs: Abholung, Tagesplan, Nachricht an Eltern
-   ================================================================================ */
-.pickup {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px;
-  border-radius: 20px;
-  background: var(--night);
-  color: var(--night-text);
-  box-shadow: var(--shadow-2);
-}
-
-.pickup.is-soon {
-  background: var(--sun);
-}
-
-.pickup-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 42px;
-  height: 42px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.pickup-icon svg {
-  width: 22px;
-  height: 22px;
-}
-
-.pickup-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.pickup-text small {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  opacity: 0.7;
-}
-
-.pickup-left {
-  flex: none;
-  font-size: 1.1rem;
-  font-weight: 800;
-}
-
-.plan {
-  list-style: none;
-  padding: 6px 0;
-  border-radius: 20px;
-  background: var(--paper);
-  box-shadow: var(--shadow-1);
-}
-
-.plan-item {
+.sk-kid-dot {
   position: relative;
-  display: grid;
-  grid-template-columns: 50px 34px 1fr;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-}
-
-/* Linie zwischen den Punkten */
-.plan-item::before {
-  content: "";
-  position: absolute;
-  left: calc(14px + 50px + 8px + 16px);
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: var(--line);
-}
-
-.plan-item:first-child::before {
-  top: 50%;
-}
-
-.plan-item:last-child::before {
-  bottom: 50%;
-}
-
-.plan-time {
-  font-size: var(--fs-s);
-  font-weight: 750;
-  color: var(--ink-2);
-}
-
-.plan-dot {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--ice);
-  color: var(--ink-2);
-  box-shadow: 0 0 0 3px var(--paper);
-}
-
-.plan-dot svg {
-  width: 17px;
-  height: 17px;
-}
-
-.plan-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.plan-text strong {
-  font-size: var(--fs-s);
-  font-weight: 650;
-}
-
-.plan-text small {
-  color: var(--ink-3);
-}
-
-.plan-item.is-past {
-  opacity: 0.45;
-}
-
-.plan-item.is-now .plan-dot {
-  background: var(--sky);
-  color: #fff;
-  box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--sky-soft);
-}
-
-.plan-item.is-now .plan-time,
-.plan-item.is-now strong {
-  color: var(--ink);
-  font-weight: 800;
-}
-
-.plan-now {
-  color: var(--sky) !important;
-  font-weight: 750;
-}
-
-.msg-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-  padding: 14px;
-  border-radius: 20px;
-  background: var(--paper);
-  box-shadow: var(--shadow-1);
-}
-
-.msg-lead {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--fs-s);
-  color: var(--ink-2);
-}
-
-.msg-lead svg {
-  flex: none;
-  width: 18px;
-  height: 18px;
-}
-
-.msg-quick {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.msg-form {
-  display: flex;
-  gap: 6px;
-}
-
-.msg-form .course-input {
-  flex: 1;
-  margin: 0;
-  background: var(--ice);
-  box-shadow: none;
-}
-
-/* ================================================================================
-   Skischule: Gruppen
-   ================================================================================ */
-.sc-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px;
-  border-radius: 20px;
-  background: var(--paper);
-  box-shadow: var(--shadow-1);
-}
-
-.sc-logo {
   display: grid;
   place-items: center;
   flex: none;
   width: 44px;
   height: 44px;
+  border-radius: 50%;
+  background: var(--c, var(--sk-navy-2));
+  color: #fff;
+  font-family: var(--font-head);
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.sk-kid-dot svg {
+  width: 22px;
+  height: 22px;
+}
+
+.sk-kid-dot.is-colleague {
+  border-radius: 13px;
+}
+
+/* Abgehakt beim Durchzählen */
+.sk-kid-check {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: var(--sk-green);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.2s, transform 0.25s var(--ease-spring);
+}
+
+.sk-kid-check svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 3;
+}
+
+.sk-kid.is-counted .sk-kid-check {
+  opacity: 1;
+  transform: none;
+}
+
+.sk-kid.is-uncounted {
+  background: var(--sk-red-soft);
+}
+
+.sk-kid-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.sk-kid-text strong {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.sk-kid-text small {
+  font-size: 0.88rem;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sk-kid[data-state="away"] .sk-kid-dot {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--sk-red);
+}
+
+.sk-kid[data-state="away"] .sk-kid-text small {
+  color: #b3141c;
+  font-weight: 650;
+}
+
+.sk-kid[data-state="none"] .sk-kid-dot {
+  opacity: 0.45;
+}
+
+/* Anpiepsen + Zeigen: nur das Symbol, groß genug für Handschuhe */
+.sk-act {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
   border-radius: 14px;
-  background: var(--ink);
+  background: var(--sk-tile);
+  color: var(--ink);
+  transition: transform 0.15s var(--ease-spring);
+}
+
+.sk-act svg {
+  width: 22px;
+  height: 22px;
+}
+
+.sk-act:active {
+  transform: scale(0.94);
+}
+
+.sk-kid.is-open {
+  background: #f6f8fc;
+}
+
+.sk-kid-more {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 10px;
+  padding: 2px 6px 10px;
+}
+
+.sk-facts {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 8px;
+  margin: 0;
+}
+
+.sk-facts div {
+  display: grid;
+  gap: 1px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.sk-facts dt {
+  font-size: 0.78rem;
+  color: var(--ink-3);
+}
+
+.sk-facts dd {
+  margin: 0;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sk-call {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.sk-call svg {
+  width: 20px;
+  height: 20px;
+}
+
+.sk-call span {
+  display: grid;
+}
+
+.sk-call small {
+  font-size: 0.78rem;
+  color: var(--ink-3);
+}
+
+.sk-phone-add {
+  display: flex;
+  gap: 8px;
+}
+
+.sk-phone-add .sk-input {
+  height: 48px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.sk-more-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sk-more-btns .sk-quiet {
+  flex: 1 1 auto;
+}
+
+.sk-quiet.is-sos {
+  color: #b3141c;
+}
+
+.sk-quiet.is-remove {
+  color: var(--ink-2);
+}
+
+/* Kollegen zum Übergeben */
+.sk-colleague-pick {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.sk-colleague-pick p {
+  margin: 0 4px 2px;
+  font-weight: 700;
+}
+
+.sk-colleague {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  color: var(--ink);
+  text-align: left;
+}
+
+.sk-colleague:active {
+  background: var(--sk-tile);
+}
+
+.sk-colleague > svg {
+  width: 20px;
+  height: 20px;
+  color: var(--ink-3);
+}
+
+/* Unter der Liste: Dazunehmen · Teilen · Alle anpiepsen */
+.sk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sk-actions .sk-quiet {
+  flex: 1 1 auto;
+}
+
+.sk-actions[hidden],
+.sk-actions:empty {
+  display: none;
+}
+
+/* Leer */
+.sk-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 28px 20px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--shadow-1);
+  text-align: center;
+}
+
+.sk-empty-art {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--sk-tile);
+}
+
+.sk-empty-art svg {
+  width: 28px;
+  height: 28px;
+}
+
+.sk-empty strong {
+  font-size: 1.1rem;
+}
+
+.sk-empty p {
+  margin: 0 0 8px;
+  color: var(--ink-2);
+}
+
+/* --- Gruppe teilen --------------------------------------------------------------- */
+.sk-split-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--shadow-1);
+  font-weight: 700;
+}
+
+.sk-split-bar[hidden] {
+  display: none;
+}
+
+.sk-split-bar > svg {
+  width: 20px;
+  height: 20px;
+}
+
+.sk-split-bar span {
+  flex: 1;
+}
+
+.sk-part-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: #f6f8fc;
+}
+
+.sk-kid + .sk-part-head {
+  border-top: 1px solid var(--line);
+}
+
+.sk-part-tag {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--sk-navy);
+  color: #fff;
+  font-family: var(--font-head);
+  font-weight: 800;
+}
+
+.sk-part-head.is-b .sk-part-tag {
+  background: #fff;
+  color: var(--sk-navy);
+  box-shadow: inset 0 0 0 2px var(--sk-navy);
+}
+
+.sk-part-text {
+  display: grid;
+  min-width: 0;
+}
+
+.sk-part-text small {
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+
+.sk-part-btns {
+  display: flex;
+  gap: 6px;
+}
+
+.is-picking .sk-kid.is-picked {
+  background: var(--sk-tile);
+}
+
+.is-picking .sk-kid.is-picked .sk-kid-dot {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--sk-navy);
+}
+
+.sk-pick-bar {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--shadow-2);
+}
+
+.sk-pick-bar[hidden] {
+  display: none;
+}
+
+.sk-pick-bar p {
+  display: grid;
+  margin: 0;
+}
+
+.sk-pick-bar small {
+  color: var(--ink-2);
+}
+
+.sk-pick-btns {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+}
+
+/* --- Karte (eigener Tab) ---------------------------------------------------------- */
+.sk-pane-map {
+  padding: 0;
+  overflow: hidden;
+}
+
+.sk-pane-map .map {
+  position: absolute;
+  inset: 0;
+}
+
+.sk-map-controls {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 500;
+  display: grid;
+  gap: 8px;
+}
+
+.sk-map-btn {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 15px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: var(--shadow-1);
+}
+
+.sk-map-btn svg {
+  width: 23px;
+  height: 23px;
+}
+
+.sk-map-btn:active {
+  transform: scale(0.95);
+}
+
+.sk-strip {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 500;
+  display: flex;
+  gap: 2px;
+  padding: 10px 6px 8px;
+  overflow-x: auto;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--shadow-1);
+  scrollbar-width: none;
+}
+
+.sk-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.sk-strip-kid {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  flex: none;
+  width: 62px;
+  color: var(--ink);
+}
+
+.sk-strip-kid .sk-kid-dot {
+  width: 44px;
+  height: 44px;
+}
+
+.sk-strip-kid.is-all .sk-kid-dot {
+  background: var(--sk-navy);
+}
+
+.sk-strip-kid.is-away .sk-kid-dot {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--sk-red);
+}
+
+.sk-strip-kid.is-away .sk-strip-name {
+  color: #b3141c;
+}
+
+.sk-strip-kid.is-none .sk-kid-dot {
+  opacity: 0.45;
+}
+
+.sk-strip-name {
+  max-width: 100%;
+  font-size: 0.8rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- Kurs ------------------------------------------------------------------------ */
+.sk-course {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.sk-course-facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.sk-fact {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--sk-tile);
+  color: var(--ink);
+  text-align: left;
+}
+
+.sk-fact small {
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+
+.sk-fact strong,
+.sk-time {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-family: var(--font-head);
+  font-size: 1.2rem;
+  font-weight: 750;
+}
+
+.sk-fact strong svg {
+  width: 18px;
+  height: 18px;
+  color: var(--ink-3);
+}
+
+.sk-time::-webkit-calendar-picker-indicator {
+  display: none;
+}
+
+.sk-time {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+}
+
+/* Schalter (Kollegen auf der Karte) */
+.sk-switch-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 0.9rem;
+  color: var(--ink-2);
+}
+
+.sk-switch {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 30px;
+  margin: 0;
+  border-radius: 999px;
+  background: #c9d3e6;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: background 0.2s var(--ease);
+}
+
+.sk-switch::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(11, 18, 38, 0.25);
+  transition: transform 0.2s var(--ease);
+}
+
+.sk-switch:checked {
+  background: var(--sk-green);
+}
+
+.sk-switch:checked::before {
+  transform: translateX(18px);
+}
+
+.sk-colleague-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.sk-colleague-row .sk-kid-dot {
+  width: 40px;
+  height: 40px;
+}
+
+.sk-colleague-row .sk-mini {
+  width: 44px;
+  padding: 0;
+  text-decoration: none;
+}
+
+/* Notruf */
+.sk-nums {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.sk-num {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 10px 4px;
+  border-radius: 14px;
+  background: var(--sk-red-soft);
+  color: #b3141c;
+  text-decoration: none;
+}
+
+.sk-num strong {
+  font-family: var(--font-head);
+  font-size: 1.45rem;
+  font-weight: 800;
+}
+
+.sk-num small {
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.sk-office {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--sk-tile);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.sk-office > svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.sk-office span {
+  display: grid;
+  min-width: 0;
+}
+
+.sk-office small {
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+
+/* Heute */
+.sk-events {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-events li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.sk-ev-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--sk-tile);
+}
+
+.sk-ev-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.sk-events .is-away .sk-ev-icon,
+.sk-events .is-sos .sk-ev-icon {
+  background: var(--sk-red-soft);
+  color: #b3141c;
+}
+
+.sk-ev-text {
+  font-size: 0.92rem;
+  line-height: 1.3;
+}
+
+.sk-events time {
+  font-size: 0.85rem;
+  color: var(--ink-3);
+}
+
+.sk-card .sk-link {
+  justify-self: start;
+}
+
+/* Kurstag beenden – kräftig nachtblau wie „Tag beenden“ bei den Gästen */
+.sk-end-btn {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 14px 18px 14px 14px;
+  border-radius: 20px;
+  background: var(--sk-navy);
+  color: #fff;
+  text-align: left;
+}
+
+.sk-end-btn:active {
+  transform: scale(0.98);
+}
+
+.sk-end-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.sk-end-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.sk-end-btn > span:last-child {
+  display: grid;
+  gap: 2px;
+}
+
+.sk-end-btn strong {
+  font-family: var(--font-head);
+  font-size: 1.2rem;
+  font-weight: 750;
+}
+
+.sk-end-btn small {
+  font-size: 0.88rem;
+  color: #c5d0ea;
+}
+
+/* Breiter Bildschirm: Inhalt nicht über die ganze Breite ziehen */
+@media (min-width: 720px) {
+  .sk-pane:not(.sk-pane-map) {
+    padding-left: max(16px, calc((100% - 640px) / 2));
+    padding-right: max(16px, calc((100% - 640px) / 2));
+  }
+
+  .sk-tabs {
+    width: min(520px, calc(100% - 24px));
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+/* --- Menü ------------------------------------------------------------------------ */
+.sk-menu-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px;
+  border-radius: 14px;
+  color: inherit;
+  font-weight: 700;
+  text-align: left;
+}
+
+.sk-menu-row:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.sk-menu-row svg {
+  width: 20px;
+  height: 20px;
+}
+
+.menu-mode .sk-kind-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+.menu-mode .sk-kind-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* --- Kollegen auf der Karte ---------------------------------------------------- */
+.sk-mk-colleague {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+/* Kollegen auf der Karte: Mütze im nachtblauen Quadrat – Teilnehmer sind bunte Kreise */
+.sk-mk-colleague span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--sk-navy);
+  color: #fff;
+  box-shadow: 0 0 0 2.5px #fff, 0 3px 10px rgba(11, 18, 38, 0.3);
+}
+
+.sk-mk-colleague span svg {
+  width: 18px;
+  height: 18px;
+}
+
+.sk-mk-colleague b {
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  font-size: 12px;
+  color: #0b1226;
+  box-shadow: 0 1px 4px rgba(11, 18, 38, 0.18);
+}
+
+/* --- Ort unten (aus der Suche) --------------------------------------------------- */
+.sk-place {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 112px; /* über der Reihe mit den Teilnehmern */
+  z-index: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 14px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--shadow-3);
+  animation: sk-drop 360ms cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.sk-place-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.sk-place-text strong {
+  font-weight: 750;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sk-place-text small {
+  color: var(--ink-2);
+  font-size: 0.88rem;
+}
+
+.sk-place .sk-kid-dot {
+  width: 40px;
+  height: 40px;
+}
+
+.sk-place-close.x-btn {
+  width: 34px;
+  height: 34px;
+}
+
+/* --- Suche ----------------------------------------------------------------------- */
+.sk-search {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  padding: calc(var(--safe-top) + 12px) 12px 12px;
+  background: rgba(11, 18, 38, 0.45);
+  animation: sk-fade 200ms ease both;
+}
+
+.sk-search.is-leaving {
+  opacity: 0;
+  transition: opacity 180ms;
+}
+
+@keyframes sk-fade {
+  from { opacity: 0; }
+}
+
+.sk-search-box {
+  display: flex;
+  flex-direction: column;
+  max-width: 560px;
+  max-height: 100%;
+  margin: 0 auto;
+  border-radius: 24px;
+  background: var(--snow, #edf2fa);
+  box-shadow: var(--shadow-3);
+  overflow: hidden;
+  animation: sk-drop 320ms cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.sk-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 16px;
+  background: linear-gradient(120deg, #0b1226, #182650);
   color: #fff;
 }
 
-.sc-logo svg {
+.sk-search-bar > svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+.sk-search-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.sk-search-input::placeholder {
+  color: #a9b5d3;
+}
+
+.sk-search-input:focus,
+.sk-search .sk-search-input:focus-visible {
+  outline: none;
+}
+
+.sk-search-input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.sk-search-bar:focus-within {
+  box-shadow: inset 0 -3px 0 #ff5b22;
+}
+
+.sk-search-bar .x-btn {
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: none;
+}
+
+.sk-search-results {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px 12px 16px;
+}
+
+.sk-search-sec h3 {
+  padding: 14px 4px 6px;
+  font-size: 0.8rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.sk-search-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 62px;
+  margin-bottom: 6px;
+  padding: 7px 12px 7px 8px;
+  border-radius: 16px;
+  background: #fff;
+  color: inherit;
+  text-align: left;
+}
+
+.sk-search-item > svg {
+  width: 18px;
+  height: 18px;
+  color: var(--ink-3);
+}
+
+.sk-search-item .sk-kid-dot {
+  width: 44px;
+  height: 44px;
+  font-size: 1.15rem;
+}
+
+.sk-search-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--sk-tile, #e8eef8);
+  font-weight: 800;
+  color: #fff;
+}
+
+.sk-search-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.sk-search-icon.is-hut {
+  background: #8a5a2b;
+}
+
+.sk-search-icon.is-lift {
+  background: #182650;
+}
+
+.sk-search-icon.diff-easy { background: #1f66d1; }
+.sk-search-icon.diff-intermediate { background: #e0242f; }
+.sk-search-icon.diff-advanced { background: #0e0e10; }
+.sk-search-icon.diff-freeride { background: #f08a24; }
+
+.sk-search-none {
+  padding: 24px 8px;
+  color: var(--ink-2);
+  text-align: center;
+}
+
+/* --- Kinder eintragen -------------------------------------------------------------- */
+.sk-setup {
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  display: flex;
+  flex-direction: column;
+  background: #edf2fa;
+  color: #0b1226;
+  font-family: var(--font);
+}
+
+.sk-setup.is-leaving {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 240ms, transform 240ms;
+}
+
+.sk-setup-head {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: calc(var(--safe-top) + 22px) 20px 22px;
+  border-radius: 0 0 28px 28px;
+  background: linear-gradient(120deg, #0b1226, #182650);
+  color: #fff;
+}
+
+.sk-setup-head h1 {
+  font-family: var(--font-head);
+  font-size: clamp(1.9rem, 8vw, 2.4rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+.sk-setup-head p {
+  color: #c5d0ea;
+  max-width: 34ch;
+}
+
+.sk-setup-kind {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  margin-bottom: 6px;
+}
+
+.sk-setup-kind svg {
+  width: 26px;
+  height: 26px;
+}
+
+.sk-setup-close {
+  position: absolute;
+  top: calc(var(--safe-top) + 16px);
+  right: 16px;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: none;
+}
+
+.sk-setup-body {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 16px 16px 24px;
+  overflow-y: auto;
+}
+
+.sk-chip-hint {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.sk-chip-hint > span:last-child {
+  display: grid;
+  gap: 2px;
+}
+
+.sk-chip-hint strong {
+  font-weight: 750;
+}
+
+.sk-chip-hint small {
+  color: #435070;
+  font-size: 0.9rem;
+}
+
+/* Der Chip von hinten: Nummer eingraviert */
+.sk-chip-art {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  flex: none;
+  width: 66px;
+  height: 66px;
+  padding-bottom: 10px;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #2a3558, #0b1226);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 6px 14px rgba(11, 18, 38, 0.3);
+}
+
+.sk-chip-art b {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #0b1226;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.sk-chip-led {
+  position: absolute;
+  top: 11px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: #3ddc84;
+  box-shadow: 0 0 8px #3ddc84;
+}
+
+.sk-setup-form {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: var(--shadow-1);
+}
+
+.sk-field-row {
+  display: grid;
+  grid-template-columns: 9.5rem 1fr;
+  gap: 10px;
+}
+
+.sk-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sk-field label {
+  display: grid;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #435070;
+}
+
+.sk-field label small {
+  font-weight: 500;
+}
+
+.sk-input {
+  width: 100%;
+  min-height: 54px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: #edf2fa;
+  color: #0b1226;
+  font-size: 1.15rem;
+  font-weight: 650;
+  box-shadow: inset 0 0 0 1.5px transparent;
+  transition: box-shadow 0.15s;
+}
+
+.sk-input:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2px #e5450d;
+  background: #fff;
+}
+
+.sk-input::placeholder {
+  color: #8d9bbd;
+  font-weight: 500;
+}
+
+.sk-chip-input {
+  display: flex;
+  align-items: center;
+  border-radius: 14px;
+  background: #edf2fa;
+}
+
+.sk-chip-input > span {
+  padding-left: 14px;
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: #435070;
+}
+
+.sk-chip-input .sk-input {
+  padding-left: 2px;
+  background: transparent;
+  letter-spacing: 0.06em;
+}
+
+.sk-chip-input:focus-within {
+  background: #fff;
+  box-shadow: inset 0 0 0 2px #e5450d;
+}
+
+.sk-chip-input .sk-input:focus {
+  box-shadow: none;
+}
+
+.sk-input.is-shake,
+.sk-chip-input:has(.is-shake) {
+  animation: sk-shake 360ms ease both;
+}
+
+@keyframes sk-shake {
+  25% { transform: translateX(-5px); }
+  50% { transform: translateX(5px); }
+  75% { transform: translateX(-3px); }
+}
+
+.sk-error {
+  color: #c4141d;
+  font-weight: 650;
+  font-size: 0.92rem;
+}
+
+.sk-error:empty {
+  display: none;
+}
+
+.sk-setup-form > .sk-link {
+  justify-self: start;
+}
+
+.sk-setup-btns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+}
+
+.sk-setup-list {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.sk-setup-kid {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px 8px 8px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: var(--shadow-1);
+}
+
+.sk-setup-kid.is-new {
+  animation: sk-drop 400ms cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.sk-setup-remove.x-btn {
+  width: 36px;
+  height: 36px;
+  background: #e8eef8;
+  color: #435070;
+  box-shadow: none;
+}
+
+.sk-demo {
+  justify-self: center;
+}
+
+.sk-setup-foot {
+  padding: 12px 16px calc(var(--safe-bottom) + 14px);
+  background: #edf2fa;
+  box-shadow: 0 -10px 24px rgba(22, 44, 96, 0.08);
+}
+
+.sk-setup-done {
+  display: flex;
+  width: 100%;
+  max-width: 528px;
+  margin: 0 auto;
+}
+
+.sk-scan {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  background: rgba(11, 18, 38, 0.92);
+  color: #fff;
+  font-weight: 700;
+  animation: sk-fade 200ms ease both;
+}
+
+.sk-scan-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 200px;
+  height: 200px;
+  border-radius: 30px;
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.85);
+  overflow: hidden;
+}
+
+.sk-scan-frame > i {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  height: 3px;
+  border-radius: 3px;
+  background: #ff5b22;
+  box-shadow: 0 0 14px #ff5b22;
+  animation: sk-scanline 1.2s ease-in-out both;
+}
+
+@keyframes sk-scanline {
+  from { top: 14px; }
+  to { top: calc(100% - 17px); }
+}
+
+/* --- Pistenrettung ---------------------------------------------------------------- */
+.sk-rescue-backdrop {
+  z-index: 3200;
+  align-items: end;
+}
+
+.sk-rescue-backdrop.is-leaving {
+  opacity: 0;
+  transition: opacity 200ms;
+}
+
+.sk-rescue {
+  display: grid;
+  gap: 14px;
+  width: min(480px, 100%);
+  max-height: calc(100dvh - var(--safe-top) - 24px);
+  margin: 0 auto;
+  padding: 16px 16px calc(var(--safe-bottom) + 18px);
+  border-radius: 28px 28px 0 0;
+  background: #fff;
+  color: #0b1226;
+  overflow-y: auto;
+  animation: sk-up 360ms cubic-bezier(.22, 1, .36, 1) both;
+}
+
+@keyframes sk-up {
+  from { transform: translateY(40px); opacity: 0; }
+}
+
+@media (min-width: 600px) {
+  .sk-rescue-backdrop {
+    align-items: center;
+  }
+
+  .sk-rescue {
+    border-radius: 28px;
+  }
+}
+
+.sk-rescue-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.sk-rescue-head h2 {
+  font-family: var(--font-head);
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.sk-rescue-head small {
+  color: #435070;
+}
+
+.sk-rescue-mark {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  background: #e0242f;
+  color: #fff;
+}
+
+.sk-rescue-mark svg {
   width: 24px;
   height: 24px;
 }
 
-.sc-text {
-  flex: 1;
-  min-width: 0;
+.sk-rescue-list {
+  display: grid;
+  gap: 8px;
+}
+
+.sk-rescue-pick {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 12px 8px 8px;
+  border-radius: 18px;
+  background: #edf2fa;
+  color: inherit;
+  text-align: left;
+}
+
+.sk-rescue-pick > svg {
+  width: 18px;
+  height: 18px;
+  color: #5f6c8c;
+}
+
+.sk-rescue-text {
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+
+.sk-hold {
+  position: relative;
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 88px;
+  border-radius: 22px;
+  background: #d31a24;
+  color: #fff;
+  font-family: var(--font-head);
+  font-size: 1.35rem;
+  font-weight: 800;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.85), 0 10px 26px rgba(211, 22, 22, 0.4);
 }
 
-.sc-text small {
-  color: var(--ink-3);
+.sk-hold svg {
+  position: relative;
+  width: 28px;
+  height: 28px;
 }
 
-.sc-badge {
+.sk-hold-label {
+  position: relative;
+}
+
+.sk-hold-fill {
+  position: absolute;
+  inset: 0;
+  background: #8f0d12;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.sk-hold.is-holding {
+  transform: scale(0.985);
+}
+
+.sk-rescue-help {
+  color: #435070;
+  font-size: 0.92rem;
+  text-align: center;
+}
+
+.sk-rescue .sk-link {
+  justify-self: center;
+}
+
+.sk-rescue-wait {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 30px 0;
+}
+
+.sk-rescue-wait i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #e0242f;
+  animation: sk-pulse 500ms ease-in-out infinite alternate;
+}
+
+.sk-rescue-wait i:nth-child(2) { animation-delay: 160ms; }
+.sk-rescue-wait i:nth-child(3) { animation-delay: 320ms; }
+
+.sk-rescue-ok {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 18px;
+  background: #e3f6ec;
+  color: #0a5e39;
+}
+
+.sk-rescue-ok p {
+  display: grid;
+}
+
+.sk-rescue-ok strong {
+  font-size: 1.15rem;
+}
+
+.sk-rescue-ok-icon {
   display: grid;
   place-items: center;
   flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 13px;
-  background: var(--c);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #12935a;
   color: #fff;
 }
 
-.sc-badge svg {
-  width: 20px;
-  height: 20px;
+.sk-rescue-ok-icon svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 3;
 }
 
-.team-text strong .ops-mine {
-  margin-left: 6px;
-  font-size: 11px;
-  vertical-align: 2px;
+/* --- Einführung ------------------------------------------------------------------ */
+.sk-offer {
+  z-index: 3100;
 }
 
-.sc-size {
-  flex: none;
+.sk-offer.is-leaving,
+.sk-tour.is-leaving {
+  opacity: 0;
+  transition: opacity 200ms;
+}
+
+.sk-offer-box {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.sk-offer-art {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 17px;
+  background: var(--sk-navy);
+  color: #fff;
+}
+
+.sk-offer-art svg {
+  width: 24px;
+  height: 24px;
+}
+
+.sk-offer-btns {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.sk-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 3100;
+}
+
+.sk-tour-hole {
+  position: fixed;
+  border-radius: 20px;
+  box-shadow: 0 0 0 3px #ff5b22, 0 0 0 200vmax rgba(11, 18, 38, 0.72);
+  transition: left 420ms cubic-bezier(.22, 1, .36, 1), top 420ms cubic-bezier(.22, 1, .36, 1), width 420ms cubic-bezier(.22, 1, .36, 1), height 420ms cubic-bezier(.22, 1, .36, 1);
+  pointer-events: none;
+}
+
+.sk-tour-bubble {
+  position: fixed;
+  display: grid;
+  gap: 6px;
+  padding: 18px;
+  border-radius: 22px;
+  background: #fff;
+  color: #0b1226;
+  box-shadow: var(--shadow-3);
+  transition: top 420ms cubic-bezier(.22, 1, .36, 1), bottom 420ms cubic-bezier(.22, 1, .36, 1), left 420ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.sk-tour-arrow {
+  position: absolute;
+  top: -8px;
+  left: calc(var(--arrow-x, 50%) - 9px);
+  width: 18px;
+  height: 18px;
+  background: #fff;
+  border-radius: 3px;
+  transform: rotate(45deg);
+}
+
+.sk-tour-bubble.is-above .sk-tour-arrow {
+  top: auto;
+  bottom: -8px;
+}
+
+.sk-tour-step {
+  font-size: 0.8rem;
+  font-weight: 750;
+  color: #e5450d;
+}
+
+.sk-tour-bubble strong {
+  font-family: var(--font-head);
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.sk-tour-bubble p {
+  color: #435070;
+  line-height: 1.45;
+}
+
+.sk-tour-btns {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  max-width: 96px;
-  text-align: right;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
 }
 
-.sc-size strong {
-  font-size: 1.15rem;
+.sk-tour-btns .sk-primary {
+  min-height: 50px;
+}
+
+/* --- Tagesende ------------------------------------------------------------------- */
+.sk-end {
+  position: fixed;
+  inset: 0;
+  z-index: 2600;
+  overflow-y: auto;
+  background: #edf2fa;
+  color: #0b1226;
+  font-family: var(--font);
+  animation: sk-fade 260ms ease both;
+}
+
+.sk-end-sheet {
+  display: grid;
+  gap: 12px;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0 16px calc(var(--safe-bottom) + 24px);
+}
+
+.sk-end-head {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  margin: 0 -16px 4px;
+  padding: calc(var(--safe-top) + 22px) 20px 22px;
+  border-radius: 0 0 28px 28px;
+  background: linear-gradient(120deg, #0b1226, #182650);
+  color: #fff;
+}
+
+.sk-end-head h1 {
+  font-family: var(--font-head);
+  font-size: 2.2rem;
+  font-weight: 800;
+}
+
+.sk-end-head p {
+  color: #c5d0ea;
+  max-width: 30ch;
+}
+
+.sk-end-head .x-btn {
+  position: absolute;
+  top: calc(var(--safe-top) + 16px);
+  right: 16px;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: none;
+}
+
+.sk-hand-count {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  font-size: 1rem;
+  color: #c5d0ea;
+}
+
+.sk-hand-count b {
+  font-family: var(--font-head);
+  font-size: 2.4rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.sk-hand-list {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.sk-hand {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 70px;
+  padding: 10px 14px 10px 10px;
+  border-radius: 20px;
+  background: #fff;
+  color: inherit;
+  text-align: left;
+  box-shadow: var(--shadow-1);
+}
+
+.sk-hand-state {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #e8eef8;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.sk-hand.is-done {
+  box-shadow: 0 0 0 2px #12935a, var(--shadow-1);
+}
+
+.sk-hand.is-done .sk-kid-check {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.2s, transform 0.3s var(--ease-spring);
+}
+
+.sk-hand.is-done .sk-hand-state {
+  background: #12935a;
+  color: #fff;
+}
+
+.sk-hand-all {
+  justify-self: center;
+}
+
+.sk-check-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 14px;
+  border-radius: 16px;
+  background: #fff;
+  font-weight: 650;
+}
+
+.sk-check {
+  width: 22px;
+  height: 22px;
+  accent-color: #e5450d;
+}
+
+/* Ihr Kurstag: nachtblau wie der Tagesfilm der Gäste */
+.sk-sum {
+  display: grid;
+  gap: 18px;
+  min-height: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: calc(var(--safe-top) + 24px) 18px calc(var(--safe-bottom) + 24px);
+  color: #fff;
+}
+
+.sk-end:has(.sk-sum) {
+  background: radial-gradient(120% 80% at 50% 0%, #182650, #0b1226 70%);
+}
+
+.sk-sum-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.sk-sum-head h1 {
+  font-family: var(--font-head);
+  font-size: clamp(2rem, 9vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
   line-height: 1;
 }
 
-.sc-size small {
-  font-size: 10.5px;
-  color: var(--ink-3);
-  line-height: 1.2;
+.sk-sum-head small {
+  color: #c5d0ea;
 }
 
-.sc-help {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: var(--sp-4);
-  padding: 14px;
-  border-radius: 20px;
-  background: #ffe9e9;
-}
-
-.sc-help > span:nth-child(2) {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.sc-help small {
-  color: var(--ink-2);
-}
-
-.sc-help-icon {
+.sk-sum-kind {
   display: grid;
   place-items: center;
   flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 13px;
-  background: var(--sos);
+  width: 54px;
+  height: 54px;
+  border-radius: 17px;
+}
+
+.sk-sum-kind svg {
+  width: 26px;
+  height: 26px;
+}
+
+.sk-sum-map {
+  position: relative;
+  margin: 0;
+  padding: 12px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.sk-sum-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.sk-sum-map path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sk-sum-casing {
+  stroke: #fff;
+  stroke-width: 7;
+  opacity: 0.9;
+}
+
+.sk-sum-line {
+  stroke: #ff5b22;
+  stroke-width: 4;
+}
+
+.sk-sum-start {
+  fill: #0b1226;
+  stroke: #fff;
+  stroke-width: 3;
+}
+
+.sk-sum-dot {
+  fill: #ff5b22;
+  stroke: #fff;
+  stroke-width: 3;
+}
+
+.sk-sum-none {
+  fill: #c5d0ea;
+  font-size: 14px;
+}
+
+.sk-sum-map figcaption {
+  position: absolute;
+  left: 18px;
+  bottom: 14px;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.sk-sum-map figcaption b {
+  font-family: var(--font-head);
+  font-size: 2.6rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.sk-sum-map figcaption small {
+  font-weight: 700;
+  color: #c5d0ea;
+}
+
+.sk-sum-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.sk-sum-stats div {
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.sk-sum-stats dt {
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: #c5d0ea;
+}
+
+.sk-sum-stats dd {
+  font-family: var(--font-head);
+  font-size: 1.7rem;
+  font-weight: 800;
+}
+
+.sk-sum-events h2 {
+  margin-bottom: 8px;
+  font-family: var(--font-head);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.sk-events.is-dark li {
+  grid-template-columns: 3.2rem 1fr;
+  min-height: 36px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.sk-events.is-dark time {
+  color: #a9b5d3;
+}
+
+.sk-events.is-dark li.is-away .sk-ev-text,
+.sk-events.is-dark li.is-sos .sk-ev-text {
+  color: #ff9aa0;
+}
+
+.sk-sum-btns {
+  display: grid;
+  gap: 8px;
+}
+
+/* --- Fokus + weniger Bewegung --------------------------------------------------- */
+.school :focus-visible,
+.sk-setup :focus-visible,
+.sk-rescue :focus-visible,
+.sk-search :focus-visible,
+.sk-end :focus-visible,
+.sk-tour :focus-visible {
+  outline: 3px solid #ff5b22;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-alert,
+  .sk-kid-more,
+  .sk-place,
+  .sk-search-box,
+  .sk-rescue,
+  .sk-setup-kid.is-new,
+  .sk-kid.is-uncounted,
+  .pill-chip.is-buzz,
+  .sk-count-btn.is-counting .sk-count-icon,
+  .sk-rescue-wait i {
+    animation: none;
+  }
+
+  .sk-kid.is-counted .sk-kid-check {
+    animation: none;
+  }
+
+  .sk-tour-hole,
+  .sk-tour-bubble {
+    transition: none;
+  }
+}
+
+/* Breit: Bereich links, Meldungen rechts daneben */
+@media (min-width: 900px) {
+  .sk-alerts {
+    left: 464px;
+  }
+
+  .sk-place {
+    left: 464px;
+    right: auto;
+    width: 380px;
+    bottom: var(--sp-4);
+  }
+}
+
+/* SOS-Leiste: Knopf über die ganze Breite – selten, aber wichtig */
+.sk-alert.is-sos .sk-alert-actions {
+  grid-column: 1 / -1;
+}
+
+.sk-alert.is-sos .sk-alert-btn {
+  flex: 1;
+}
+
+/* Scannen + Hinzufügen untereinander (Handschuhe: breite Flächen) */
+.sk-setup-btns {
+  grid-auto-flow: row;
+}
+
+/* Listen mit dt/dd: ohne Browser-Einzug */
+.school dd,
+.sk-end dd,
+.sk-facts dd {
+  margin: 0;
+  text-align: left;
+}
+
+.sk-facts > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* --- Nach dem Login: Test-Frage „Welchen Chip?“ + erkannte Skischule --------------- */
+.sk-test-tag {
+  display: inline-block;
+  margin-bottom: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #c5d0ea;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.sk-test-school .mode-icon {
+  background: #2f6dff;
   color: #fff;
 }
 
-.sc-help-icon svg {
+.sk-test-private .mode-icon {
+  background: #182650;
+  color: #fff;
+}
+
+.mode-hint.sk-chip-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-weight: 600;
+}
+
+.sk-chip-note svg {
+  flex: none;
   width: 20px;
   height: 20px;
+  margin-top: 2px;
+  color: #3ddc84;
 }
 
-/* ================================================================================
-   Großer Bildschirm: Banner neben dem Bereich
-   ================================================================================ */
-@media (min-width: 900px), (orientation: landscape) and (max-height: 520px) and (min-width: 640px) {
-  .away-banner,
-  .school-sos {
-    top: var(--sp-4);
-    left: calc(420px + var(--sp-4) * 2);
-    right: auto;
-    width: min(480px, calc(100% - 420px - var(--sp-4) * 3));
-  }
-
-  .has-away .school-sos {
-    top: calc(var(--sp-4) + 76px);
-  }
+/* --- Kollegen: eigenes Zeichen (Mütze im Quadrat), Teilnehmer bleiben bunte Kreise -------- */
+.sk-teacher-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: var(--sk-navy);
+  color: #fff;
 }
 
-@media (max-width: 370px) {
-  .away-btn span {
-    display: none;
-  }
-
-  .away-btn {
-    width: 40px;
-    padding: 0;
-    justify-content: center;
-  }
+.sk-teacher-badge svg {
+  width: 24px;
+  height: 24px;
 }
 
-/* ================================================================================
-   10.11.: Skischule in der Gast-Familie – Navy statt Schwarz, Orange für Aktionen.
-   Neu: Anwesenheit, Übergabe an die Eltern, Lernstufe, Nachrichten-Verlauf, Pistenrettung rufen.
-   ================================================================================ */
-:root:has(main.school) {
-  --night: #0b1226;
-  --ink: #0b1226;
-  --ink-2: #435070;
-  --ink-3: #5f6c8c;
-  --action: #182650;
-  --action-hover: #22346b;
-  --sun: #e5450d;
-  --sun-deep: #bf3607;
-  --sun-soft: #ffece3;
-  --line: #dde5f2;
-}
-
-.school {
-  --navy: #182650;
-  --ring: inset 0 0 0 3px var(--navy);
-}
-
-.school .kc,
-.school .pickup {
-  background: linear-gradient(135deg, #0b1226 0%, #182650 100%);
-}
-
-.school .pill-gather {
-  background: var(--navy);
-}
-
-/* --- Anwesenheit + Übergabe ------------------------------------------------------ */
-.ck,
-.ho {
-  margin-bottom: 14px;
-  padding: 4px 14px 10px;
-  border-radius: 18px;
-  background: var(--paper);
-  box-shadow: var(--ring), var(--shadow-1);
-}
-
-.ck summary,
-.ho-head {
+.sk-colleagues {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 60px;
-  list-style: none;
-  cursor: pointer;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 -4px;
+  padding: 0 4px 2px;
+  scrollbar-width: none;
 }
 
-.ck summary::-webkit-details-marker {
+.sk-colleagues::-webkit-scrollbar {
   display: none;
 }
 
-.ck summary > svg {
+.sk-colleague-tile {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  flex: none;
+  width: 84px;
+  padding: 12px 6px 10px;
+  border-radius: 16px;
+  background: var(--sk-tile);
+  color: var(--ink);
+}
+
+.sk-colleague-tile strong {
+  max-width: 100%;
+  font-size: 0.92rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sk-colleague-tile small {
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+
+.sk-colleague-tile:disabled .sk-teacher-badge {
+  opacity: 0.45;
+}
+
+.sk-colleague-tile:active {
+  transform: scale(0.96);
+}
+
+/* --- Kurs: kompakte Zeilen (Symbol · Titel + Wert · Knöpfe) ------------------------------- */
+.sk-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 12px 12px 12px 14px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--shadow-1);
+}
+
+.sk-row-btns {
+  display: flex;
+  gap: 6px;
+}
+
+.sk-row .sk-card-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sk-course .sk-course-facts .sk-fact {
+  background: #fff;
+  box-shadow: var(--shadow-1);
+  padding: 12px 14px;
+  border-radius: 18px;
+}
+
+.sk-end-btn > strong {
+  font-family: var(--font-head);
+  font-size: 1.2rem;
+  font-weight: 750;
+}
+
+/* Notruf: mit Büro als vierte Kachel */
+.sk-nums.has-office {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.sk-num.is-office {
+  align-content: center;
+  background: var(--sk-tile);
+  color: var(--ink);
+}
+
+.sk-num.is-office svg {
+  width: 24px;
+  height: 24px;
+  margin-bottom: 4px;
+}
+
+/* --- Hinzufügen: erkannte Skischule als kleines Schild ------------------------------------- */
+.sk-setup-who {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  padding: 6px 12px 6px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #dfe6f5;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.sk-setup-who svg {
   width: 18px;
   height: 18px;
-  margin-left: auto;
-  color: var(--ink-3);
-  transform: rotate(90deg);
-  transition: transform 160ms var(--ease);
+  color: #3ddc84;
 }
 
-.ck[open] summary > svg {
-  transform: rotate(-90deg);
+/* --- Hinzufügen: Name der Gruppe im Kopf, darunter „Leute hinzufügen“ ----------------------- */
+.sk-group-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 0 14px;
+  min-height: 54px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  color: #c5d0ea;
 }
 
-.ck-badge {
-  display: grid;
+.sk-group-field svg {
   flex: none;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: var(--sun-soft);
-  color: var(--sun);
-}
-
-.ck-badge.is-done {
-  background: #e3f6ec;
-  color: #0b8450;
-}
-
-.ck-badge svg {
   width: 22px;
   height: 22px;
 }
 
-.ck-title {
-  display: grid;
-  gap: 1px;
+.sk-group-field:focus-within {
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0 0 2px #fff;
 }
 
-.ck-title strong {
-  color: var(--sun);
-  font-family: var(--font-head);
+.sk-group-name {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  border: 0;
+  background: transparent;
+  color: #fff;
   font-size: 1.1rem;
   font-weight: 700;
 }
 
-.ck-title small {
-  color: var(--ink-2);
-  font-size: 0.875rem;
-  font-weight: 600;
+.sk-group-name::placeholder {
+  color: #9aa8c8;
+  font-weight: 500;
 }
 
-.ck-near {
-  margin: 2px 0 10px;
+.sk-group-name:focus {
+  outline: none;
 }
 
-.ck-list,
-.ho-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ck-row,
-.ho-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 58px;
-  border-top: 1px solid var(--line);
-}
-
-.ck-row .kid-avatar,
-.ho-row .kid-avatar {
-  width: 36px;
-  height: 36px;
-  font-size: 0.95rem;
-}
-
-.ck-name,
-.ho-text {
-  display: grid;
-  flex: 1;
-  gap: 1px;
-  min-width: 0;
-}
-
-.ck-name strong,
-.ho-text strong {
-  font-weight: 700;
-}
-
-.ck-says {
-  color: var(--sun-deep);
-  font-size: 0.8125rem;
-  font-weight: 700;
-}
-
-.ck-says.is-absent {
-  color: var(--ink-3);
-}
-
-.ck-seg {
-  display: flex;
-  flex: none;
-  gap: 4px;
-}
-
-.ck-btn {
-  min-width: 58px;
-  min-height: 42px;
-  padding: 0 10px;
-  border-radius: 10px;
-  background: var(--ice, #e8eef8);
-  color: var(--ink-2);
-  font-weight: 700;
-}
-
-.ck-btn.is-here[aria-pressed="true"] {
-  background: #0b8450;
-  color: #fff;
-}
-
-.ck-btn.is-absent[aria-pressed="true"] {
-  background: var(--sun);
-  color: #fff;
-}
-
-.ck-row.is-absent .ck-name strong {
-  color: var(--ink-3);
-  text-decoration: line-through;
-}
-
-.ho-text small {
-  color: var(--ink-3);
-  font-size: 0.8125rem;
-}
-
-.ho-note {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--sun-deep) !important;
-  font-weight: 700;
-}
-
-.ho-note svg {
-  width: 14px;
-  height: 14px;
-}
-
-.ho-btn {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 4px;
-  min-height: 42px;
-  padding: 0 14px;
-  border-radius: 10px;
-  background: var(--paper);
-  color: var(--navy);
-  font-weight: 700;
-  box-shadow: inset 0 0 0 2px var(--navy);
-}
-
-.ho-btn.is-done {
-  background: #e3f6ec;
-  color: #0b8450;
-  box-shadow: none;
-}
-
-.ho-btn svg {
-  width: 16px;
-  height: 16px;
-}
-
-.ho .ops-foot {
-  margin: 8px 0 0;
-}
-
-/* --- Nachrichten-Verlauf ---------------------------------------------------------- */
-.msg-log {
-  display: grid;
-  gap: 6px;
-  margin: 10px 0 14px;
-  padding: 0;
-  list-style: none;
-}
-
-.msg-log li {
-  display: flex;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--paper);
-  font-size: 0.9rem;
-}
-
-.msg-log li.is-student {
-  background: var(--sun-soft);
-}
-
-.msg-log li > .num {
-  flex: none;
-  color: var(--ink-3);
-  font-weight: 700;
-}
-
-.msg-log li > span:last-child {
-  display: grid;
-  gap: 1px;
-}
-
-/* --- Kind/Teilnehmer aufgeklappt: Lernstufe + Pistenrettung ------------------------ */
-.kid-levels {
-  margin: 4px 0 12px;
-}
-
-.kid-levels > small {
-  display: block;
-  margin-bottom: 6px;
-  color: var(--ink-3);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.kid-levels ol {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.kid-levels button {
-  display: grid;
-  gap: 6px;
-  width: 100%;
-  min-height: 52px;
-  padding: 6px 4px;
-  border-radius: 10px;
-  background: var(--ice, #e8eef8);
-  color: var(--ink-2);
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1.15;
-}
-
-.kid-levels button i {
-  height: 5px;
-  border-radius: 3px;
-  background: #c9d3e4;
-}
-
-.kid-levels button.is-done i {
-  background: #16b46b;
-}
-
-.kid-levels button.is-now {
-  background: var(--paper);
-  color: var(--navy);
-  box-shadow: inset 0 0 0 2px var(--navy);
-}
-
-.kid-levels button.is-now i {
-  background: var(--sun);
-}
-
-.kid.has-status .kid-status {
-  color: var(--sun-deep);
-  font-weight: 700;
-}
-
-.kid-rescue {
-  margin-top: 12px;
-}
-
-/* ================================================================================
-   Lehrer-Ansicht (10.11. abends): Liste vorn, Karte nur auf Knopfdruck
-   Kopf navy wie die Bergbahn, darunter ruhig weiß/grau; Orange = Aktion bzw. „jemand fehlt“.
-   ================================================================================ */
-.school.sl {
-  --sl-navy: #182650;
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  background: var(--snow);
+.sk-setup-step {
+  font-family: var(--font-head);
+  font-size: 1.15rem;
+  font-weight: 750;
   color: var(--ink);
-}
-
-.sl-head {
-  position: relative;
-  z-index: 30;
-  order: 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: calc(var(--safe-top) + 14px) 16px 16px;
-  background: var(--sl-navy);
-  color: #fff;
-}
-
-.sl-head-text {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-}
-
-.sl-group {
-  overflow: hidden;
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 0.9375rem;
-  font-weight: 600;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.sl-count {
-  font-size: 1.75rem;
-  font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
-}
-
-.sl-head.is-missing .sl-count {
-  color: #ffb067;
-}
-
-.sl-time {
-  display: grid;
-  justify-items: end;
-  min-height: 48px;
-  padding: 6px 12px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-  text-align: right;
-}
-
-.sl-time small {
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.sl-time b {
-  font-size: 1.125rem;
-  font-weight: 800;
-}
-
-.sl-time.is-soon {
-  background: var(--sun);
-}
-
-.sl-time.is-soon small {
-  color: #fff;
-}
-
-/* Banner stehen in der Liste im Fluss, nicht über einer Karte */
-.sl .away-banner,
-.sl .school-sos {
-  position: relative;
-  top: auto;
-  left: auto;
-  right: auto;
-  order: 1;
-  margin: 12px 16px 0;
-  border-radius: 16px;
-}
-
-.sl.has-away .school-sos {
-  top: auto;
-}
-
-.sl-body,
-.sl-sub {
-  order: 2;
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 14px 16px 24px;
-}
-
-.sl-now:empty {
-  display: none;
-}
-
-.sl-now {
-  margin-bottom: 14px;
-}
-
-.sl .kid-list {
-  margin-top: 0;
-}
-
-/* Unten: Karte + Alle anpiepsen */
-.sl-bar {
-  order: 3;
-  display: grid;
-  grid-template-columns: 1fr 1.6fr;
-  gap: 10px;
-  padding: 10px 16px calc(var(--safe-bottom) + 12px);
-  border-top: 1px solid var(--line);
-  background: var(--paper);
-}
-
-.sl-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 56px;
-  border-radius: 16px;
-  color: var(--sl-navy);
-  font-size: 1.0625rem;
-  font-weight: 700;
-  box-shadow: inset 0 0 0 2px var(--sl-navy);
-}
-
-.sl-btn.is-main {
-  background: var(--sun);
-  color: #fff;
-  box-shadow: 0 3px 10px rgba(229, 69, 13, 0.25);
-}
-
-.sl-btn svg {
-  width: 22px;
-  height: 22px;
-}
-
-.sl-btn:active {
-  transform: translateY(1px);
-}
-
-/* Unterseiten (Nachricht, Tagesplan, andere Gruppen) */
-.sl.has-sub .sl-body {
-  display: none;
-}
-
-.sl-sub-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.sl-sub-head h2 {
-  margin: 0;
-  color: var(--sl-navy);
-  font-size: 1.375rem;
-  font-weight: 800;
-}
-
-.sl-back {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 4px;
-  min-height: 44px;
-  padding: 0 14px 0 8px;
-  border-radius: 999px;
-  background: var(--paper);
-  color: var(--sl-navy);
-  font-weight: 700;
-  box-shadow: inset 0 0 0 1px var(--line), 0 2px 8px rgba(11, 18, 38, 0.08);
-}
-
-.sl-back svg {
-  width: 20px;
-  height: 20px;
-}
-
-/* Karte im Vollbild unter dem Kopf */
-.sl-map {
-  position: relative;
-  order: 2;
-  display: none;
-  flex: 1;
-  min-height: 0;
-}
-
-.sl.is-map .sl-map {
-  display: block;
-}
-
-.sl.is-map .sl-body,
-.sl.is-map .sl-sub,
-.sl.is-map .sl-bar {
-  display: none;
-}
-
-.sl-map-back {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  z-index: 1000;
-}
-
-.sl-map-fit {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 1000;
-}
-
-.kid-where {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  color: var(--ink-2);
-  font-weight: 600;
-}
-
-.kid-where svg {
-  width: 18px;
-  height: 18px;
-  flex: none;
-}
-
-/* Titel unter „Zurück“, damit lange Titel nicht neben dem Knopf umbrechen */
-.sl-sub-head {
-  flex-direction: column;
-  align-items: flex-start;
+  margin: 2px 4px -4px;
 }

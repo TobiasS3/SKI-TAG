@@ -421,6 +421,23 @@ export const api = {
     return { ok: res.ok };
   },
 
+  /**
+   * Zu welcher Skischule gehört der Chip eines Skilehrers? Skischulen tragen ihre Chips in die Datenbank ein.
+   * → { school, group } oder null (dann ist der Lehrer privat unterwegs). Gefragt wird der Lehrer nie.
+   */
+  async identifyTeacherChip(chip) {
+    if (config.fakeData) {
+      const schools = await getJSON('data/fake/school.json');
+      for (const [school, s] of Object.entries(schools)) {
+        const hit = Object.entries(s.groups || {}).find(([, g]) => g.teacherChip === chip);
+        if (hit) return { school, group: hit[0] };
+      }
+      return null;
+    }
+    const res = await fetch(`${config.serverUrl}/teacher-chips/${encodeURIComponent(chip)}`);
+    return res.ok ? res.json() : null;
+  },
+
   /** Skischule mit Gruppen, Kindern, Tagesplan */
   async getSchool(id) {
     if (config.fakeData) return (await getJSON('data/fake/school.json'))[id] || null;
@@ -453,6 +470,23 @@ export const api = {
   async courseAction(groupId, action, data) {
     if (config.fakeData) return (await fakeOps()).courseAction(groupId, action, data);
     return fetch(`${config.serverUrl}/schools/groups/${groupId}/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  },
+
+  /**
+   * Skischule: Kinder an einen Kollegen übergeben – der Kollege bestätigt in seiner App.
+   * → { ok: true } sobald er übernommen hat
+   */
+  async handOverKids(fromGroup, toGroup, chips) {
+    if (config.fakeData) {
+      await wait(1600); // Kollege tippt auf „Übernehmen“
+      return { ok: true };
+    }
+    const res = await fetch(`${config.serverUrl}/schools/groups/${fromGroup}/handover`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ to: toGroup, chips }),
+    });
+    return { ok: res.ok };
   },
 
   /** Nachricht an alle Eltern der Gruppe (SMS/Push) */

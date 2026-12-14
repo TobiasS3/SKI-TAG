@@ -1,32 +1,57 @@
 # views/school/ – Skischule (Lehrer-Ansicht)
 
-Für Skilehrer: die eigene Kursgruppe live. Jeder Teilnehmer trägt einen Chip, der Kreis um den Lehrer heißt
-„Gruppe beisammen“. Wer länger draußen ist, wird orange gemeldet – zuerst nur **anpiepsen** (Vibration am Chip),
-erst danach die Bergbahn um eine **Suche** bitten. Bei einem Unfall: **Pistenrettung rufen** (SOS wie vom Chip).
+Neu gebaut am 2.12.2026, **am 11.12.2026 ruhiger gemacht** (Nutzer: „zu voll, Neon, KI-Look, kein Wetter“).
+Familie der Gast-App (Nachtblau, Eisblau), aber ohne Glühen und Verläufe; Orange nur für den aktiven Tab.
+Die Seite heißt `main.guest.school` und erbt Leiste, Pillen und Menü aus `views/guest/guest.css`.
 
-Zwei Kursarten (aus `data/fake/school.json`, `adult: true`):
-- **Kinderkurs**: Eltern-Telefon, wer abholen darf, **Übergabe an die Eltern** abhaken (Aufsichtspflicht).
-- **Erwachsenenkurs**: Teilnehmer haben die App – sie sehen ihren Kurs im Tab „Kurs“ der Gast-Ansicht
-  (`views/guest/course.js`) und melden „Komme später / Bin hinterher / Heute nicht dabei“. Kommt hier an.
+**Ein Code für alle Skilehrer.** Ob registrierte Skischule oder privat, wird **nie gefragt**: Skischulen haben
+ihre Chips in einer Datenbank, der Server erkennt den Chip automatisch; ist er nicht drin, ist der Lehrer privat.
+Was erkannt wurde, steht als kleines Schild über „Ihre Gruppe“ („Erkannt: Skischule Hahnenkamm“ / „Privat-Skilehrer“).
+**Keine Kursart mehr** (Kinder, Erwachsene, Privatstunde) – alles ist einfach eine **Gruppe** mit **Teilnehmern**. Im Test kommt nach dem Code `SKUL52` die Frage **„Welchen Chip testen?“**
+(Skischul-Chip `CHIP-0204` oder privater Chip `CHIP-0301`) – nur im Testmodus (`school-choice.js`, `api.identifyTeacherChip`).
 
-**Aufbau (10.11. abends, Liste statt Karte):** navy Kopf mit „5 von 5 da“ und Zeit bis Kursende ·
-darunter **was gerade dran ist** (morgens Anwesenheit abhaken – solange steht nur das da; Kinderkurs ab 45 min vor
-Schluss die Übergabe) · dann die **Teilnehmer-Liste** (wer fehlt/SOS hat, steht oben) · unten **[Karte] [Alle anpiepsen]**.
-Karte nur auf Knopfdruck, nur die eigene Gruppe. Im Menü: Nachricht, Tagesplan, andere Gruppen, Anwesenheitsliste, Büro.
+**Schüler** haben einen eigenen Code (`KURS41`) und sehen nur die eingeschränkte Gast-App mit Tab „Kurs“.
+Kinder-Chips haben keinen Login-Code.
 
-Aussehen: Familie der Gast-App – Navy statt Schwarz, Orange für Aktionen.
+## Ablauf
+1. Login → Chip wird erkannt (im Test: „Welchen Chip testen?“) (`school-choice.js`).
+2. **Ihre Gruppe** (kommt nach jedem Login): oben Name der Gruppe (freiwillig, z. B. „Bambini 2“ – steht dann im Tab
+   „Gruppe“ als Überschrift), darunter **Leute hinzufügen:** Chip-Nummer (hinten auf dem Chip, „K-417“) + Vorname, Notnummer freiwillig (`school-setup.js`).
+3. **Kurze Einführung?** Ja / Überspringen – einmal pro Kurstag gefragt, 5 Schritte mit Licht auf dem echten Knopf,
+   im Menü wiederholbar (`school-tour.js`).
+4. Kurstag mit 3 Tabs, am Ende **Kurstag beenden** → Übergabe (wer abgeholt ist / geht) → **Ihr Kurstag**
+   (eigene Strecke + km, Ereignisse) (`school-end.js`).
+
+## Aufbau
+- **Leiste oben (fest):** „7/8“ groß (grün = alle da, rot = jemand zu weit weg) · Wetter (Zustand + Grad, immer da) ·
+  **Rettung** (rot, immer da) · eigener Chip (Menü: Sprache, Einführung, Abmelden)
+- Darunter nur bei Bedarf die rote Meldung „… ist zu weit weg“ mit Anpiepsen.
+- **Gruppe:** Durchzählen (ein Tipp, Zeilen haken sich ab), Liste in einer weißen Fläche – je Kind Anpiepsen + Zeigen
+  als Symbol, antippen klappt Chip, Akku, Notnummer, Übergabe, Pistenrettung auf. Darunter Dazunehmen · Gruppe teilen ·
+  Alle anpiepsen (`group-tab.js`)
+- **Karte:** eigener Tab, **nicht dauerhaft im Hintergrund**. Oben rechts Lupe + „Alle zeigen“, unten eine Reihe mit
+  allen Kindern (`map-tab.js`, Lupe `school-search.js`)
+- **Kurs:** drei Kacheln (Kursende · Noch · Teilnehmer), Treffpunkt und Dienst als je eine Zeile mit Knopf,
+  Kollegen als Kacheln, Notruf 140/144/112 + Büro als Kachel, „Heute“, **Kurstag beenden** (`course-tab.js`)
+- **Kollegen sehen anders aus als Teilnehmer:** Kollegen = Mütze im nachtblauen Quadrat (Liste, Suche, Karte),
+  Teilnehmer = bunter Kreis mit Anfangsbuchstabe.
+
+**Keine Fehlalarme:** Ist jemand zu weit weg, vibriert zuerst nur der **Chip des Lehrers** (Chip-Knopf wackelt, rote
+Meldung oben mit Anpiepsen). Pistenrettung: erst „Für wen?“, dann 2 Sekunden halten (`school-rescue.js`).
+Keine Challenges, keine Abzeichen – Strecke und km gibt es nur am Tagesende.
 
 | Datei | Inhalt |
 |---|---|
-| `school-view.js` | Hauptseite: Kopf „7 von 8 da“, Banner, Liste, Karte auf Knopfdruck, Unterseiten aus dem Menü |
-| `kids-panel.js` | Teilnehmer-Liste: Abstand, was er tut; aufgeklappt Lernstufe, Telefon, Anpiepsen, Suche, Pistenrettung |
-| `course-panel.js` | Kurstag in Teilen (`part`: now/msg/plan): **Anwesenheit** am Sammelplatz, Tagesplan, **Übergabe**, Nachrichten (mit Antworten der Teilnehmer), Anwesenheitsliste (CSV) |
-| `school-panel.js` | Unterseite „Andere Gruppen“: alle Gruppen live, Büro anrufen, Unfall-Hinweis |
+| `school-view.js` | Hauptseite: Karte, Kopf, Menü, Live-Daten, Meldungen, Ablauf beim Start |
+| `school-store.js` | Kurstag (Teilnehmer, Teilung, Ereignisse, Stempeln, Treffpunkt, Strecke) – im Test localStorage |
+| `school-choice.js` | Chip erkennen (Skischule oder privat), im Test „Welchen Chip testen?“ |
+| `school-setup.js` | Kinder eintragen / scannen |
+| `group-tab.js` · `map-tab.js` · `course-tab.js` | die drei Tabs |
+| `school-rescue.js` · `school-search.js` · `school-tour.js` · `school-end.js` | Pistenrettung, Lupe, Einführung, Tagesende |
 | `school.css` | Aussehen nur dieser Ansicht |
 
-Der Kurstag (Anwesenheit, Übergabe, Lernstufen, Nachrichten) liegt beim Server (`api.watchCourseInfo` /
-`api.courseAction`); im Test im localStorage – so sehen Lehrer- und Schüler-Tab dasselbe.
-
-**Zum Testen** (Login-Seite zeigt nur Skilehrer + Skischüler):
-- `SKUL52` – Skilehrer Max, „Carving Erwachsene“. Im zweiten Tab mit `KURS41` (Skischülerin Julia) einloggen und „Komme später“ drücken.
-- `SKUL38` – Anna, Kinderkurs „Bambini Blau“ (nicht mehr in der Liste, Code geht noch). Nach ~35 s fällt Felix zurück.
+**Zum Testen** (Login-Seite → Test-Codes):
+- `SKUL52` – Skilehrer (danach Test-Frage: Skischul-Chip mit Kollegen Anna, Jakob, Lisa – oder privater Chip)
+- Beim Eintragen: „Test: Beispielgruppe einfügen“. Nach gut einer Minute fällt das dritte Kind zurück → Meldung,
+  Anpiepsen holt es zurück. Am Ende „Test: neuen Kurstag beginnen“.
+- `KURS41` – Skischülerin (Gast-App mit Tab „Kurs“, unverändert)

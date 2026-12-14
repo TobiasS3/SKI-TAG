@@ -93,6 +93,28 @@ Kartendaten aktuell: Skigebiet KitzSki (`data/skimap/kitzski.json`).
   Karte (Ebenen Lift-Status/Wind/Lawinen/Gebiete ein-aus, Gebiete markieren) · Skigebiet (Lifte|Pisten|Wetter|Wind|Lawinen) ·
   Protokoll (Meine|Alle Einsätze|Andere, unten Monatsbericht). Zahnrad oben mit wenigen Einstellungen. Siehe `views/staff/README.md`.
   Monatsbericht nur aus Einsatzberichten (keine Pisten-Statistik der Gäste). Wartet auf Abnahme.
+- **24.11.2026 (Zweig `bergbahn-ansicht`):** Nutzer: „das Blau, KI-Farben mit Neon, vieles doppelt, so einfach wie möglich“ →
+  Bergbahn **Anthrazit statt Blau**, flach (feine Linien statt weicher Schatten, kleinere Rundungen, Schrift ≥7:1), kein Neon.
+  Jede Info nur einmal: Kopf = Dienst-Status (antippen = umschalten) · Arbeitsplatz · Zahnrad + eine Zeile Wetter;
+  keine Uhr; rote Leiste nur bei Notruf ohne Helfer oder eigenem Einsatz. Skigebiet: Lifte · Pisten · Wetter (Wind/Lawinen drin).
+  Arbeitstag ohne Dienst-Knöpfe/Arbeitsplatz-Karte/Zahlenleiste. Wartet auf Abnahme.
+- **2.12.2026 (Zweig `bergbahn-ansicht`, Bergbahn ruht):** **Skischule komplett neu im Gast-Look** (`views/school/README.md`).
+  Login → Kursart (Kinderkurs/Erwachsenenkurs/Privatstunde, Skilehrer carvt mit Kindern) → Kinder eintragen (Chip-Nr. „K-417“
+  + Vorname, Notnummer freiwillig) → Einführung (freiwillig, einmal) → 3 Tabs **Gruppe · Karte · Kurs**. Kopf „7/8“, Rettung
+  immer oben (erst „Für wen?“, dann halten), Lupe klein. Durchzählen per Entfernung, Gruppe teilen (A/B), zu weit weg = Chip
+  des Lehrers vibriert + rote Meldung. Registrierte Skischule (Code) zusätzlich: Kollegen, Kinder übergeben, Stempeln.
+  Privat: Code `PRIV63`. Keine Challenges; Strecke + km nur in „Ihr Kurstag“ am Ende. Wartet auf Abnahme.
+- **11.12.2026 (Zweig `bergbahn-ansicht`):** Skischule nach Kritik („zu voll, Neon, KI-Look, kein Wetter, zu viel am Anfang“)
+  ruhiger gemacht: **ein Code für alle Skilehrer**, privat/Skischule erkennt der Server am Chip (nie fragen);
+  Schüler mit eigenem Code (`KURS41`). Start nur Kursart → Kinder hinzufügen → „Kurze Einführung?“ (einmal pro Kurstag).
+  **Feste Leiste oben** (Anzahl · Wetter · Rettung · Chip), **Karte nur im eigenen Tab**, Knöpfe flach nachtblau,
+  kein Glühen, Einstempeln-Fenster weg (steht im Tab „Kurs“). Danach: nur noch **ein Test-Code `SKUL52`** (PRIV63 weg),
+  im Test Frage „Welchen Chip testen?“ (Skischul-Chip / privater Chip), dann „Was steht heute an?“ mit dem erkannten
+  Ergebnis („Ihr Chip gehört zur …“ / „… als Privat-Skilehrer unterwegs“).
+  Dann (Nutzer: „zu viel Text, zu wenig Form, Kollegen und Kinder sehen gleich aus“): **keine Kursart mehr**, nur
+  **„Gruppe“ mit Teilnehmern** – Login → Chip erkannt → „Ihre Gruppe“ (Schild „Erkannt: …“ / „Privat-Skilehrer“) →
+  Leute hinzufügen → los (Gruppenname oben, freiwillig; „Ihre Gruppe“ kommt nach jedem Login). Weniger Text (keine Untertitel/Erklärzeilen), Tab „Kurs“ aus Kacheln und Zeilen mit Knopf.
+  **Kollegen = Mütze im nachtblauen Quadrat**, Teilnehmer = bunter Kreis. Wartet auf Abnahme.
 - Lehre aus der Gast-Ansicht: keine Effekte, die dauernd laufen oder bei jedem Bild neu zeichnen (Akku/Lag am iPhone);
   Änderungen immer mit iPhone-Simulation + Touch testen, nicht nur mit Mausklicks
 - Fake-Server für Einsätze/Chips/Skikurs: `js/services/fake-ops.js` (Einsätze im localStorage → Tabs teilen sie)

@@ -11,6 +11,7 @@ import { config } from '../../js/config.js';
 import { icon } from '../../js/components/icons.js';
 import { temp } from '../../js/utils/format.js';
 import { showModeChoice } from '../guest/guest-mode.js';
+import { identifyTeacher } from '../school/school-choice.js';
 
 
 export async function mountLogin(root) {
@@ -150,12 +151,18 @@ export async function mountLogin(root) {
     nameInput.blur();
     submitLabel.textContent = t('login.welcome');
     navigator.vibrate?.(30);
-    // Skikurs-Schüler wählen keine Ansicht – bei ihnen steht der Kurs vorne
-    const choose = role === 'guest' && !session.course;
+    // Skikurs-Schüler wählen keine Ansicht – bei ihnen steht der Kurs vorne.
+    // Skilehrer: der Server erkennt am Chip, ob sie zu einer Skischule gehören – gefragt wird nichts
+    // (nur im Test: welcher Chip?). Danach gleich „Ihre Gruppe“.
+    const teach = role === 'school';
+    const choose = (role === 'guest' && !session.course) || teach;
+    const showChoice = (skierSVG) => (teach
+      ? identifyTeacher(page, session).then(() => { sessionStorage.setItem('skFreshLogin', '1'); go(role); })
+      : showModeChoice(page, { skierSVG, onPick: () => go(role) }));
     if (reducedMotion()) {
       if (choose) {
         page.classList.add('is-choosing');
-        showModeChoice(page, { onPick: () => go(role) });
+        showChoice(null);
       } else go(role);
       return;
     }
@@ -178,7 +185,7 @@ export async function mountLogin(root) {
       keyboardGone().then(() => {
         toTop();
         page.classList.add('is-choosing');
-        showModeChoice(page, { skierSVG: SKIER, onPick: () => go(role) });
+        showChoice(SKIER);
       });
       return;
     }

@@ -437,7 +437,7 @@ export function watchCourse(school, groupId, cb) {
 
   function kidAt(kid, i) {
     // Hängt das Kind hinterher? Nach 35 s fällt der „drifter“ zurück, nach dem Anpiepsen holt er auf.
-    let l = lag.get(kid.chip);
+    let l = lag.get(kid.chip) ?? 0.25 + i * 0.12; // später dazugekommene Kinder (Lehrer trägt sie selbst ein)
     const target = kid.drifter && (Date.now() - started) / 1000 > 35 && !(recalls.get(kid.chip) > started + 35000)
       ? 8.5
       : 0.25 + i * 0.12;

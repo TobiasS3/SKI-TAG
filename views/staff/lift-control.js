@@ -19,7 +19,7 @@ const TYPE_ORDER = ['cable_car', 'gondola', 'mixed_lift', 'chair_lift', 't-bar',
 const CLOSE_REASONS = ['wind', 'snow', 'revision'];
 const PISTE_REASONS = ['race', 'snow', 'wind', 'avalanche'];
 
-const MODES = ['lifts', 'pistes', 'weather', 'wind', 'aval'];
+const MODES = ['lifts', 'pistes', 'weather']; // 24.11.: Wind + Lawinen stehen im Wetter (Nutzer: „vieles doppelt“)
 const MODE_ICON = { lifts: 'gondola', pistes: 'piste', weather: 'partly', wind: 'wind', aval: 'avalanche' };
 
 export function mountLiftControl(el, ctx, { panes = {} } = {}) {
@@ -50,9 +50,9 @@ export function mountLiftControl(el, ctx, { panes = {} } = {}) {
     render();
   }
 
-  /** Unterknöpfe oben: Lifte · Pisten · Wetter · Wind · Lawinen */
+  /** Unterknöpfe oben: Lifte · Pisten · Wetter */
   function modeSwitch() {
-    return h('div', { class: 'seg lc-mode is-five', role: 'group' },
+    return h('div', { class: 'seg lc-mode', role: 'group' },
       MODES.map((m) => h('button', {
         class: 'seg-btn',
         'aria-pressed': String(m === mode),
@@ -230,6 +230,7 @@ export function mountLiftControl(el, ctx, { panes = {} } = {}) {
     current: () => mode,
     /** Von der Lage aus: gleich Lifte, Pisten oder Wetter zeigen */
     show(m) {
+      if (m === 'wind' || m === 'aval') m = 'weather'; // stehen seit 24.11. im Wetter
       if (!m || m === mode) return;
       mode = m;
       query = '';
@@ -246,6 +247,5 @@ function summary(parts) {
   const shown = parts.filter(([n]) => n > 0);
   return h('div', { class: 'lc-board' },
     h('div', { class: 'lc-board-nums' }, shown.map(([n, label, cls]) => h('span', { class: cls || null },
-      h('b', { class: 'num' }, String(n)), h('small', {}, label)))),
-    h('div', { class: 'lc-board-bar', 'aria-hidden': 'true' }, shown.map(([n, , cls]) => h('i', { class: cls || null, style: { flex: String(n) } }))));
+      h('b', { class: 'num' }, String(n)), h('small', {}, label)))));
 }

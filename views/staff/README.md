@@ -38,21 +38,22 @@ Durchgesetzt in `js/services/api.js` (`privacy()`), nicht nur in der Ansicht.
 
 | Datei | Inhalt |
 |---|---|
-| `staff-view.js` | Gerüst: Kopf, 5 Tabs, Karte als Tab, Einsatz-Leiste, Live-Daten, Zahnrad |
+| `staff-view.js` | Gerüst: Kopf, 4 Tabs (Arbeitstag · Einsätze · Karte · Skigebiet), Live-Daten, Zahnrad |
+| `hero.js` | Kopf (Anthrazit): Dienst-Status antippen = umschalten · Arbeitsplatz · Zahnrad, eine Zeile Wetter, rote Leiste nur wenn etwas zu tun ist |
 | `pages.js` | Tab-Leiste + Seiten + Unterseiten (Einsätze, Vermisste Person, Monatsbericht) |
-| `lage.js` / `team.js` | Tab „Start“: rote Leiste, Status, Wetter-Zeile / Im Dienst – Nicht im Dienst |
-| `workday.js` | Tab „Arbeitstag“ |
+| `team.js` | Kollegen im Dienst / nicht im Dienst (im Arbeitstag) |
+| `workday.js` | Tab „Arbeitstag“: Vermisste Person, Meldung an alle, Schlusskontrolle, Kollegen, Was passiert – nichts, was oben schon steht |
 | `map-layers.js` | Tab „Karte“: Ebenen, Lift-Status, Wind, Lawinen, Gebiete markieren |
 | `sweep.js` | Schlusskontrolle (auf Start) |
 | `alarm-list.js` / `alarm-detail.js` | Einsätze, ein Einsatz aufgeklappt, Vollbild „Notruf für Sie“ |
 | `finish.js` | Einsatzbericht beim Abschließen |
 | `report.js` / `month-report.js` | Protokoll (Meine/Alle/Andere, PDF) / Monatsbericht |
 | `chip-list.js` | Vermisste Person: Mietbeleg → Suchauftrag |
-| `lift-control.js` | Tab „Skigebiet“: Lifte, Pisten, Wetter, Wind, Lawinen |
+| `lift-control.js` | Tab „Skigebiet“: Lifte · Pisten · Wetter (Wind und Lawinen stehen im Wetter) |
 | `weather-card.js` / `lift-wind.js` / `lift-art.js` | Wetter/Wind/Lawinen (je ein Teil), Wind je Lift, gezeichnete Lifte |
 | `ticker.js` | „Was passiert“ + Meldung an alle (im Arbeitstag) |
 | `shift-start.js` | Schichtbeginn / Station wechseln |
-| `staff.css` → `tool.css` → `lage.css` → `tabs.css` | Grundaussehen → Bergbahn-Look → Lage/Bericht → 5 Tabs, Karte, Monatsbericht |
+| `staff.css` → `tool.css` → `lage.css` → `tabs.css` | Grundaussehen → Bergbahn-Look → Lage/Bericht → Tabs, Karte, Monatsbericht; `look.css` zuletzt: Farben (Anthrazit, flach) |
 
 **Zum Testen** (Code `BERG27`): Nach ~14 s kommt ein Notruf für Sie. Zahnrad → „Testen“: Alarm auslösen,
 „Test: Schlusskontrolle“. Gast-SOS in einem zweiten Tab (Code `K7M2X9`) landet ebenfalls hier.

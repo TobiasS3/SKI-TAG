@@ -97,8 +97,10 @@ export async function mountStaff(root, session) {
     onStation: () => changeStation(),
     onWeather: () => ctx.openTab('area', 'weather'),
     onAlarms: (mine) => (mine ? ctx.selectAlarm(mine.id) : pages.open('alarms')),
+    setDuty: (v) => setDuty(v),
   });
   const board = hero.el;
+  cleanups.push(() => hero.destroy());
 
   const mapControls = h('div', { class: 'map-controls st-map-controls' }, locateBtn);
   // is-booting: bis die ersten Daten da sind, ist nur der blaue Grund zu sehen – kein kurzes Aufblitzen
@@ -360,37 +362,21 @@ export async function mountStaff(root, session) {
   pages.body('month').append(monthEl);
 
   const alarmList = mountAlarmList(alarmsEl, ctx);
-  const workday = mountWorkday(dayEl, ctx, {
-    changeStation: () => changeStation(),
-    setDuty,
-    myState: () => hero.myState(),
-    endDay,
-  });
+  const workday = mountWorkday(dayEl, ctx, { endDay });
   const mapBtn = (layer) => h('button', { class: 'btn btn-block btn-quiet area-map-btn', onclick: () => ctx.showMap(layer) }, icon('map'), t('area.onMap'));
   const weathers = [
     mountWeather(weatherEl, ctx),
-    mountWeather(windEl, ctx, { part: 'wind', extra: () => [windList(), mapBtn('wind')] }),
+    mountWeather(windEl, ctx, { part: 'wind', extra: () => mapBtn('wind') }),
     mountWeather(avalEl, ctx, { part: 'aval', extra: () => mapBtn('aval') }),
   ];
   const weather = { update: () => weathers.forEach((w) => w.update()) };
-  const liftControl = mountLiftControl(pages.body('area'), ctx, { panes: { weather: weatherEl, wind: windEl, aval: avalEl } });
+  const liftControl = mountLiftControl(pages.body('area'), ctx, { panes: { weather: h('div', { class: 'wx-all' }, weatherEl, windEl, avalEl) } });
   const chipList = mountChipList(chipsEl, ctx);
   const report = mountReport(reportEl, ctx, { openMonth: () => { month.update(); pages.open('month'); } });
   report.show('all');
   const month = mountMonthReport(monthEl, ctx);
   cleanups.push(() => alarmList.destroy(), () => liftControl.destroy(), () => chipList.destroy(), () => report.destroy());
   pages.open('day');
-
-  /** Skigebiet › Wind: jeder Lift mit Böen an der Bergstation, stärkster zuerst */
-  function windList() {
-    const rows = [...(ctx.liftWind || new Map())].sort((a, b) => b[1].gusts - a[1].gusts);
-    if (!rows.length) return null;
-    return h('section', { class: 'wxp-card area-wind' },
-      h('h2', { class: 'ops-h' }, t('area.wind.lifts')),
-      h('ol', { class: 'area-wind-list' }, rows.map(([name, w]) => h('li', { class: `is-${w.level}` },
-        h('span', {}, h('strong', {}, name), h('small', { class: 'num' }, `${Math.round(w.top)} m`)),
-        h('b', { class: 'num' }, String(w.gusts)), h('small', {}, t('ops.lifts.gustUnit'))))));
-  }
 
   // --- Neuer Alarm für mich: Vollbild -------------------------------------------------------
   const incoming = createIncoming(page, ctx, {
