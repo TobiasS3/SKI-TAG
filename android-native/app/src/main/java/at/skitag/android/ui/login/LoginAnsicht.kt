@@ -132,7 +132,8 @@ fun LoginAnsicht(onAngemeldet: (Sitzung) -> Unit) {
     ) {
         // --- Dunkler Kopf mit den echten Pisten -------------------------------------------
         Box(Modifier.fillMaxWidth()) {
-            karte?.let { PistenBild(it, Modifier.fillMaxWidth().aspectRatio(0.95f)) }
+            // Startfilm wie in der Browser-App: Flug über die echten Pisten
+            karte?.let { HeldenFilm(it, Modifier.matchParentSize()) }
             Column(Modifier.statusBarsPadding().padding(horizontal = 24.dp)) {
                 Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(
@@ -142,7 +143,7 @@ fun LoginAnsicht(onAngemeldet: (Sitzung) -> Unit) {
                     Spacer(Modifier.width(12.dp))
                     Text(stringResource(R.string.app_name), color = Color.White, style = MaterialTheme.typography.titleLarge)
                 }
-                Spacer(Modifier.height(140.dp))
+                Spacer(Modifier.height(170.dp))
                 Surface(color = Color.White.copy(alpha = 0.08f), shape = CircleShape) {
                     Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(10.dp).background(SkiFarben.sun, CircleShape))
