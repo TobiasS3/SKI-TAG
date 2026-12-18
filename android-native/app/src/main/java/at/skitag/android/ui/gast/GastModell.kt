@@ -97,6 +97,8 @@ class GastModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(app)
     private val draussen = mutableSetOf<String>()
 
     /** Kurze Meldungen für die Leiste unten (Reichweite) */
+    /** Texte in der gewählten Sprache (die App selbst kennt die Wahl aus dem Chip-Menü nicht) */
+    private fun txt() = at.skitag.android.ui.Sprache.anwenden(getApplication())
     private val _meldung = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 4)
     val meldung: kotlinx.coroutines.flow.SharedFlow<String> = _meldung
 
@@ -123,9 +125,9 @@ class GastModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(app)
                     val v = app.getSystemService(android.os.Vibrator::class.java)
                     v?.vibrate(android.os.VibrationEffect.createWaveform(longArrayOf(0, 300, 120, 300, 120, 600), -1))
                 }
-                _meldung.tryEmit(app.getString(at.skitag.android.R.string.range_out, m.name, at.skitag.android.data.meterText(d)))
+                _meldung.tryEmit(txt().getString(at.skitag.android.R.string.range_out, m.name, at.skitag.android.data.meterText(d)))
             } else if (d < r.meter * ZURUECK && draussen.remove(m.chip)) {
-                _meldung.tryEmit(app.getString(at.skitag.android.R.string.range_back, m.name))
+                _meldung.tryEmit(txt().getString(at.skitag.android.R.string.range_back, m.name))
             }
         }
     }
@@ -232,7 +234,7 @@ class GastModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(app)
         if (ergebnis != null && !ergebnis.keinWeg) {
             for (m in LETZTER_LIFT_MELDUNG) if (ergebnis.minuten in (m - 4)..m && letzterLiftGemeldet.add(m)) {
                 letzterLiftWeg = false
-                _meldung.tryEmit(app.getString(at.skitag.android.R.string.lastlift_toast, m.toInt(), ergebnis.lift))
+                _meldung.tryEmit(txt().getString(at.skitag.android.R.string.lastlift_toast, m.toInt(), ergebnis.lift))
                 runCatching { app.getSystemService(android.os.Vibrator::class.java)?.vibrate(android.os.VibrationEffect.createWaveform(longArrayOf(0, 80, 60, 80), -1)) }
             }
         }
@@ -255,6 +257,14 @@ class GastModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(app)
                 if (gespeichert.laeuft || gespeichert.beendet) _hinweis.value = false
             }
             launch { z.stand.collect { _tag.value = it } }
+            launch {
+                z.erfolge.collect { e ->
+                    val (art, id) = e.split(":")
+                    val name = erlebnisName(txt(), art, id) ?: return@collect
+                    _meldung.tryEmit(txt().getString(if (art == "badge") at.skitag.android.R.string.badge_unlocked else at.skitag.android.R.string.ch_done, name))
+                    runCatching { app.getSystemService(android.os.Vibrator::class.java)?.vibrate(android.os.VibrationEffect.createWaveform(longArrayOf(0, 30, 40, 30), -1)) }
+                }
+            }
             // Speichern: sofort bei Start/Ende, sonst höchstens alle 10 s (schont den Speicher)
             launch {
                 var zuletzt = 0L
@@ -372,4 +382,11 @@ class GastModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(app)
     override fun onCleared() {
         live?.stoppen()
     }
+}
+
+/** Name eines Abzeichens oder einer Challenge aus den Texten (badge_<id> / ch_<id>) */
+fun erlebnisName(c: android.content.Context, art: String, id: String): String? {
+    val key = (if (art == "badge") "badge_" else "ch_") + id.replace(Regex("([A-Z])")) { "_" + it.value.lowercase() }
+    val res = c.resources.getIdentifier(key, "string", c.packageName)
+    return if (res == 0) null else c.getString(res)
 }

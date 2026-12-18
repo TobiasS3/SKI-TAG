@@ -148,7 +148,7 @@ class GastLive(
 
 /** Eine Abfahrt in „Mein Tag“ */
 @kotlinx.serialization.Serializable
-data class Lauf(val nr: Int, val name: String?, val farbe: String, var meter: Double = 0.0, var hoehenmeter: Int = 0)
+data class Lauf(val nr: Int, val name: String?, val farbe: String, var meter: Double = 0.0, var hoehenmeter: Int = 0, var tiefste: Int = 9999)
 
 @kotlinx.serialization.Serializable
 data class TagStand(
@@ -164,6 +164,15 @@ data class TagStand(
     val profil: List<Int> = emptyList(),
     val laeufe: List<Lauf> = emptyList(),
     val gerade: Position? = null,
+    /** Namen der gefahrenen Lifte */
+    val lifteGenutzt: List<String> = emptyList(),
+    /** Hüttenpass: besuchte Hütten */
+    val huetten: List<String> = emptyList(),
+    /** Pisten-Meter je Farbe (easy, intermediate, advanced …) */
+    val farbenMeter: Map<String, Double> = emptyMap(),
+    val ersterLift: Long = 0,
+    val abzeichen: List<String> = emptyList(),
+    val challenges: List<String> = emptyList(),
 ) {
     val minutenUnterwegs: Long get() = if (startZeit == 0L) 0 else ((jetztZeit - startZeit) / 60_000).coerceAtLeast(0)
 }
@@ -175,6 +184,8 @@ data class TagStand(
 class TagZaehler(private val karte: SkiKarte) {
     private val _stand = MutableStateFlow(TagStand())
     val stand: StateFlow<TagStand> = _stand.asStateFlow()
+    /** Neu geschafft: "badge:<id>" oder "ch:<id>" */
+    val erfolge = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 16)
     private var vorher: Position? = null
     private var lauf: Lauf? = null
     /** Nach einem Neustart fängt die Uhr der Simulation neu an: neue Zeiten schließen an die gespeicherten an. */
@@ -210,7 +221,10 @@ class TagZaehler(private val karte: SkiKarte) {
         if (v != null) {
             if (p.kind == "lift" && v.kind != "lift") {
                 lauf = null
-                neu = neu.copy(liftfahrten = neu.liftfahrten + 1)
+                neu = neu.copy(liftfahrten = neu.liftfahrten + 1, ersterLift = if (neu.ersterLift == 0L) p.time else neu.ersterLift)
+            }
+            if (p.kind == "lift") karte.daten.lifts.getOrNull(p.ref ?: -1)?.name?.let { n ->
+                if (n !in neu.lifteGenutzt) neu = neu.copy(lifteGenutzt = neu.lifteGenutzt + n)
             }
             if (p.kind == "piste") {
                 val d = abstand(v.lat, v.lng, p.lat, p.lng)
@@ -226,9 +240,19 @@ class TagZaehler(private val karte: SkiKarte) {
                 }
                 l.meter += d
                 l.hoehenmeter += runter
+                l.tiefste = minOf(l.tiefste, p.alt)
+                val f = karte.pistenFarbe(p.ref)
+                neu = neu.copy(farbenMeter = neu.farbenMeter + (f to (neu.farbenMeter[f] ?: 0.0) + d))
                 neu = neu.copy(pistenMeter = neu.pistenMeter + d, hoehenmeter = neu.hoehenmeter + runter, laeufe = laeufe.toList())
             }
         }
-        _stand.value = neu
+        // Hüttenpass: wer nah an einer Hütte vorbeikommt oder dort steht, bekommt den Stempel
+        karte.daten.huts.forEach { h ->
+            if (h.name !in neu.huetten && abstand(h.pos[0], h.pos[1], p.lat, p.lng) < 40) neu = neu.copy(huetten = neu.huetten + h.name)
+        }
+        val (geprueft, abz, ch) = neu.erlebnissePruefen()
+        _stand.value = geprueft
+        abz.forEach { erfolge.tryEmit("badge:$it") }
+        ch.forEach { erfolge.tryEmit("ch:$it") }
     }
 }

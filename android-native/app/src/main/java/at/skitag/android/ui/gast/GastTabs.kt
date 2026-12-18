@@ -187,7 +187,8 @@ fun GruppenTab(
 // --- Mein Tag ------------------------------------------------------------------------------------
 
 @Composable
-fun MeinTagTab(tag: TagStand, karte: SkiKarte?, onStart: () -> Unit, onChip: () -> Unit, restMinuten: Long = 0) {
+fun MeinTagTab(tag: TagStand, karte: SkiKarte?, onStart: () -> Unit, onChip: () -> Unit, restMinuten: Long = 0,
+    ich: at.skitag.android.data.Position? = null, onHuette: (String, Double, Double) -> Unit = { _, _, _ -> }) {
     TabSeite(null, onChip) { innen ->
         LazyColumn(contentPadding = innen, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
@@ -260,6 +261,13 @@ fun MeinTagTab(tag: TagStand, karte: SkiKarte?, onStart: () -> Unit, onChip: () 
                         }
                     }
                 }
+                item { ChallengeKarte(tag) }
+                item { VergleichKarte(tag) }
+                if (karte != null) {
+                    item { HuettenpassKarte(tag, karte, ich, onHuette) }
+                    item { EntdeckerKarte(tag, karte) }
+                }
+                item { AbzeichenKarte(tag) }
                 if (tag.laeufe.isNotEmpty()) {
                     item { at.skitag.android.ui.BlockTitel(stringResource(R.string.day_run_list)) }
                     val liste = tag.laeufe.reversed()

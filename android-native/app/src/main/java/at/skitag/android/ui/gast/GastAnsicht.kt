@@ -314,7 +314,12 @@ private fun GastKarte(sitzung: Sitzung, modell: GastModell, modus: Modus, onModu
                                 onChip = { chipMenue = true },
                             )
                             Tab.TAG -> MeinTagTab(tag, karte, onStart = modell::trackingStarten, onChip = { chipMenue = true },
-                                restMinuten = Duration.between(modell.uhr.zeit(), LIFTE_ZU).toMinutes())
+                                restMinuten = Duration.between(modell.uhr.zeit(), LIFTE_ZU).toMinutes(), ich = ich,
+                                onHuette = { n, _, _ ->
+                                    suchIndex.firstOrNull { it.typ == "hut" && it.name == n }?.let { z ->
+                                        modell.routeZu(z); tabs.indexOf(Tab.ROUTE).takeIf { i -> i >= 0 }?.let { i -> tab = i }
+                                    }
+                                })
                             Tab.ROUTE -> RouteTab(
                                 suchIndex, ich, routeZiel, routeArt, routeErgebnis, rechnet = routeZiel != null && routeErgebnis == null,
                                 jetzt = modell.uhr.zeit(), tal = remember(ich != null, karte) { modell.talZiel() },
