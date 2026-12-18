@@ -415,8 +415,16 @@ private fun StatusLeiste(restMinuten: Long, temp: Int?, akku: Int?, markiert: Bo
 @Composable
 private fun TrackingHinweis(onStart: () -> Unit, onSpaeter: () -> Unit) {
     val form = RoundedCornerShape(28.dp)
+    Column(Modifier.padding(top = 8.dp)) {
+    // Pfeil oben rechts zeigt auf den Chip-Knopf (wie das Day-Coach-Popover der Browser-App)
+    Box(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+        androidx.compose.foundation.Canvas(Modifier.align(Alignment.TopEnd).padding(end = 30.dp).size(width = 24.dp, height = 12.dp)) {
+            val p = androidx.compose.ui.graphics.Path().apply { moveTo(0f, size.height); lineTo(size.width / 2, 0f); lineTo(size.width, size.height); close() }
+            drawPath(p, GastFarben.navy)
+        }
+    }
     Column(
-        Modifier.fillMaxWidth().padding(top = 10.dp).schatten2(form).clip(form).background(Color.White)
+        Modifier.fillMaxWidth().schatten2(form).clip(form).background(Color.White)
             .border(2.dp, GastFarben.navy, form).padding(20.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -439,6 +447,7 @@ private fun TrackingHinweis(onStart: () -> Unit, onSpaeter: () -> Unit) {
         ) {
             Text(stringResource(R.string.day_not_now), color = GastFarben.navy, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
         }
+    }
     }
 }
 
