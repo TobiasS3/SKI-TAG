@@ -1,0 +1,72 @@
+# Funktionen: Browser-App und native Android-App
+
+Was die Browser-App (`views/`, `js/`) kann und wie weit die native App ist.
+✓ vorhanden · ◐ teilweise · ✗ fehlt. Stand 18.12.2026.
+
+## Sicherheit
+| Funktion (Browser-Datei) | Nativ | Anmerkung |
+|---|---|---|
+| SOS halten 3 s, Countdown, Abbrechen (`guest/sos.js`) | ✓ | Bedienung unverändert |
+| Gast-SOS landet im Leitstand (`fake-ops.js`) | ✓ | gemeinsame Datei im Gerät, Gast beendet → „cancelled“ |
+| Notruf-Vollbild für Mitarbeiter mit Ton und Countdown (`staff/alarm-detail.js`) | ✓ | |
+| Alarm an nächsten freien Mitarbeiter, 60 s Weitergabe | ✓ | |
+| Reichweiten-Alarm unterm Radar (`guest/range-alarm.js`) | ✗ | |
+| Letzter Lift: wann Richtung Tal (`guest/last-lift.js`) | ✗ | |
+| Meldung oben mit Knopf und × (`guest/top-note.js`) | ◐ | nur Tracking-Hinweis |
+
+## Login
+| Funktion | Nativ | Anmerkung |
+|---|---|---|
+| Vorname + Code, sechs Felder, Fehlertexte | ✓ | |
+| Startfilm über die Skikarte (`login/hero-film.js`) | ✓ | |
+| Skifahrer carvt, Iris (`login/login-view.js`) | ✓ | Gäste: Iris, dann Ansicht-Auswahl |
+| Anzeigetafel Lifte/Temperatur/Schnee | ✓ | |
+| Sprache Englisch (`core/i18n.js`) | ✗ | |
+| Zugang läuft um Mitternacht aus (`core/session.js`) | ✓ | |
+
+## Gast
+| Funktion | Nativ | Anmerkung |
+|---|---|---|
+| Drei Ansichten + Umschalten im Chip-Menü (`guest-mode.js`) | ✓ | |
+| Tracking starten / Tag beenden, Hinweis mit Pfeil (`day-coach.js`) | ✓ | |
+| Mein Tag: Zahlen, Höhenprofil, Abfahrten (`tracking.js`, `day-stats.js`) | ✓ | |
+| Abzeichen, Challenges, Hüttenpass (`day-challenges.js`) | ✗ | |
+| Gruppe: Karten, Vibrieren, Ganze Gruppe rufen (`group-panel.js`) | ✓ | |
+| Radar (`group-panel.js`) | ✗ | |
+| Rangliste der Gruppe (`group-race.js`) | ✗ | |
+| Wetter + Lawinenbericht (`weather-panel.js`) | ◐ | Lawinenstufe fehlt |
+| Route-Tab mit Wegbeschreibung (`slopes-panel.js`) | ✗ | Wegsuche (`SkiKarte.wegFinden`) gibt es schon |
+| Lift- und Pistenstatus oben (`lifts-panel.js`) | ✗ | |
+| Suche: Hütten, Lifte, Pisten, „Die 10 nächsten“ (`search.js`) | ✗ | |
+| Chip verbinden nach dem Login (`chip-connect.js`) | ✗ | |
+| Tag starten wie am Drehkreuz (`day-start.js`) | ✗ | |
+| Rückfrage „Tag beenden?“ mit Zahlen (`day-stop.js`) | ◐ | einfacher Dialog |
+| Tagesende-Seite (`day-end.js`, `day-summary.js`) | ✗ | |
+| Tagesfilm als MP4 + Teilen (`day-film.js`, `film-report.js`) | ✗ | |
+
+## Bergbahn-Leitstand (`views/staff`)
+| Funktion | Nativ | Anmerkung |
+|---|---|---|
+| Karte mit Chips, Mitarbeitern, Einsätzen | ✓ | |
+| Einsätze, Ablauf, Verlauf | ✓ | |
+| Protokoll als CSV (`alarm-list.js`) | ✗ | |
+| Team: Dienst/Pause | ✓ | |
+| Lifte umschalten | ✓ | |
+| Chips suchen, anpiepsen, Suche starten | ✓ | |
+| Echter Server per SSE | ✓ | `GastLive`, `Daten` |
+
+## Skischule, Privatlehrer, Büro
+| Funktion | Nativ | Anmerkung |
+|---|---|---|
+| Gruppe, Durchzählen, anpiepsen | ✓ | |
+| Kurs, Tagesplan, Anwesenheit als CSV | ✓ | |
+| Nachricht an alle Eltern (SMS) | ◐ | Text da, Versand über Teilen-Menü prüfen |
+| Skischule-Tab, Ausleihe | ✓ | |
+| Route vorfahren und Rangliste | ✓ | |
+| Büro: Gruppen, Schüler, Chips | ✓ | |
+
+## Allgemein
+| Funktion | Nativ | Anmerkung |
+|---|---|---|
+| Demo-Uhr (Fake-Zeit 11:00) | ✓ | `Uhr` in `GastLive.kt` |
+| Winterkarte | ✓ | eigener Stil |
