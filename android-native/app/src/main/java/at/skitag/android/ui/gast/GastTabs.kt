@@ -207,8 +207,8 @@ fun MeinTagTab(tag: TagStand, karte: SkiKarte?, onStart: () -> Unit, onChip: () 
                             Spacer(Modifier.height(10.dp))
                             Text(stringResource(R.string.day_lead), style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.8f))
                             Spacer(Modifier.height(20.dp))
-                            at.skitag.android.ui.PillenKnopf(stringResource(R.string.day_start), onClick = onStart, modifier = Modifier.fillMaxWidth(),
-                                symbol = R.drawable.ic_play_arrow, grund = at.skitag.android.ui.GastFarben.sun, farbe = Color.White)
+                            DrehkreuzStart(onStart, Modifier.fillMaxWidth()) { klick -> at.skitag.android.ui.PillenKnopf(stringResource(R.string.day_start), onClick = klick, modifier = Modifier.fillMaxWidth(),
+                                symbol = R.drawable.ic_play_arrow, grund = at.skitag.android.ui.GastFarben.sun, farbe = Color.White) }
                             if (restMinuten > 0) Text(stringResource(R.string.day_lifts_left, dauerText(restMinuten)),
                                 style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.75f),
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 14.dp))

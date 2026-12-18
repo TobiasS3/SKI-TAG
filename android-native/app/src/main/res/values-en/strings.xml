@@ -628,4 +628,7 @@
     <string name="chip_step_group">Group</string>
     <string name="chip_step_sos">SOS button</string>
     <string name="chip_step_ready">ready</string>
+    <string name="daygo_reading">Reading chip …</string>
+    <string name="daygo_valid">Valid</string>
+    <string name="daygo_go">Enjoy the ride</string>
 </resources>

@@ -43,6 +43,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -158,3 +160,57 @@ fun ChipVerbinden(chip: String?, info: () -> Triple<Pair<Double, Double>?, Int?,
         }
     }
 }
+
+// --- „Tracking starten“ wie am Drehkreuz (wie views/guest/day-start.js) -------------------------
+// Der Knopf wird zum Lesegerät: rotes Licht blinkt, „piep-piep“, grün, „Gültig · Gute Fahrt“.
+// Dauert gut eine Sekunde, ein zweiter Tipp springt gleich weiter.
+
+@Composable
+fun DrehkreuzStart(onStart: () -> Unit, modifier: Modifier = Modifier, knopf: @Composable (onClick: () -> Unit) -> Unit) {
+    var lesen by remember { mutableStateOf(false) }
+    Box(modifier) {
+        knopf { lesen = true }
+        if (lesen) DrehkreuzLeser(Modifier.matchParentSize(), onFertig = onStart)
+    }
+}
+
+@Composable
+private fun DrehkreuzLeser(modifier: Modifier, onFertig: () -> Unit) {
+    var offen by remember { mutableStateOf(false) }
+    var fertig by remember { mutableStateOf(false) }
+    val wisch = remember { Animatable(0f) }
+    val haptik = LocalHapticFeedback.current
+    val zeit = remember { java.time.LocalTime.now().toString().take(5) }
+    val ende: () -> Unit = { if (!fertig) { fertig = true; onFertig() } }
+    LaunchedEffect(Unit) {
+        val ton = runCatching { android.media.ToneGenerator(android.media.AudioManager.STREAM_NOTIFICATION, 35) }.getOrNull()
+        delay(450)
+        offen = true
+        runCatching { ton?.startTone(android.media.ToneGenerator.TONE_PROP_BEEP2, 220) }
+        haptik.performHapticFeedback(HapticFeedbackType.LongPress)
+        wisch.animateTo(1f, tween(320))
+        delay(850 - 320)
+        ton?.release()
+        ende()
+    }
+    val blink = rememberInfiniteTransition(label = "led")
+    val an by blink.animateFloat(0.35f, 1f, infiniteRepeatable(tween(225, easing = LinearEasing), RepeatMode.Reverse), label = "an")
+    val ok = SkiFarben.ok
+    Box(
+        modifier.clip(RoundedCornerShape(24.dp)).background(NACHT)
+            .pointerInput(Unit) { detectTapGestures { ende() } },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(Modifier.fillMaxSize().graphicsLayer { scaleX = wisch.value; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f) }.background(ok))
+        Row(Modifier.padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(14.dp).graphicsLayer { alpha = if (offen) 1f else an }.clip(CircleShape).background(if (offen) Color.White else SkiFarben.sos))
+            Spacer(Modifier.width(14.dp))
+            if (!offen) Text(stringResource(R.string.daygo_reading), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            else Column {
+                Text(stringResource(R.string.daygo_valid).uppercase(), color = Color.White, fontFamily = SkiSchrift.anzeige, fontSize = 22.sp, letterSpacing = 1.3.sp)
+                Text("${stringResource(R.string.daygo_go)} · $zeit", color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+

@@ -39,7 +39,7 @@ Was die Browser-App (`views/`, `js/`) kann und wie weit die native App ist.
 | Lift- und Pistenstatus oben (`lifts-panel.js`) | ✓ | `LiftBlatt.kt` |
 | Suche: Hütten, Lifte, Pisten, „Die 10 nächsten“ (`search.js`) | ✓ | im Route-Tab |
 | Chip verbinden nach dem Login (`chip-connect.js`) | ✓ | `ChipVerbinden.kt` |
-| Tag starten wie am Drehkreuz (`day-start.js`) | ✗ | |
+| Tag starten wie am Drehkreuz (`day-start.js`) | ✓ | `DrehkreuzStart` in Chip-Menü und Mein Tag |
 | Rückfrage „Tag beenden?“ mit Zahlen (`day-stop.js`) | ◐ | einfacher Dialog |
 | Tagesende-Seite (`day-end.js`, `day-summary.js`) | ✗ | |
 | Tagesfilm als MP4 + Teilen (`day-film.js`, `film-report.js`) | ✗ | |

@@ -705,8 +705,8 @@ private fun ChipMenue(
                     // Tracking starten / Tag beenden ganz unten
                     when {
                         laeuft -> MenueGross(stringResource(R.string.day_stop), null, R.drawable.ic_stop, Color.White, GastFarben.navy, onClick = { beendenFragen = true })
-                        !beendet -> MenueGross(stringResource(R.string.day_start), stringResource(R.string.menu_day_start_sub), R.drawable.ic_play_arrow,
-                            GastFarben.sun, Color.White, onClick = onStart)
+                        !beendet -> DrehkreuzStart(onStart) { klick -> MenueGross(stringResource(R.string.day_start), stringResource(R.string.menu_day_start_sub), R.drawable.ic_play_arrow,
+                            GastFarben.sun, Color.White, onClick = klick) }
                         else -> Text(stringResource(R.string.day_ended), color = Color.White, style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.padding(14.dp))
                     }

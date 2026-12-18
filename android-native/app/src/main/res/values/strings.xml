@@ -657,4 +657,7 @@
     <string name="chip_step_group">Gruppe</string>
     <string name="chip_step_sos">SOS-Knopf</string>
     <string name="chip_step_ready">bereit</string>
+    <string name="daygo_reading">Chip wird gelesen …</string>
+    <string name="daygo_valid">Gültig</string>
+    <string name="daygo_go">Gute Fahrt</string>
 </resources>
