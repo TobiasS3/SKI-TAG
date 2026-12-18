@@ -38,7 +38,7 @@ Was die Browser-App (`views/`, `js/`) kann und wie weit die native App ist.
 | Route-Tab mit Wegbeschreibung (`slopes-panel.js`) | ✓ | `RouteSuche.kt`, `GastRoute.kt`, vier Routenarten |
 | Lift- und Pistenstatus oben (`lifts-panel.js`) | ✓ | `LiftBlatt.kt` |
 | Suche: Hütten, Lifte, Pisten, „Die 10 nächsten“ (`search.js`) | ✓ | im Route-Tab |
-| Chip verbinden nach dem Login (`chip-connect.js`) | ✗ | |
+| Chip verbinden nach dem Login (`chip-connect.js`) | ✓ | `ChipVerbinden.kt` |
 | Tag starten wie am Drehkreuz (`day-start.js`) | ✗ | |
 | Rückfrage „Tag beenden?“ mit Zahlen (`day-stop.js`) | ◐ | einfacher Dialog |
 | Tagesende-Seite (`day-end.js`, `day-summary.js`) | ✗ | |

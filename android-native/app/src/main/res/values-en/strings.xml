@@ -622,4 +622,10 @@
     <string name="race_cat_runs">Runs</string>
     <string name="race_record">Group record:</string>
     <string name="race_start_day">Your numbers count as soon as you start recording in “My day”.</string>
+    <string name="chip_connecting">Connecting chip …</string>
+    <string name="chip_step_signal">Radio signal</string>
+    <string name="chip_step_gps">Position</string>
+    <string name="chip_step_group">Group</string>
+    <string name="chip_step_sos">SOS button</string>
+    <string name="chip_step_ready">ready</string>
 </resources>

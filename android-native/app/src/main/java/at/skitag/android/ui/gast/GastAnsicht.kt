@@ -134,11 +134,20 @@ fun GastAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
     val ablage = remember { context.getSharedPreferences("gast", android.content.Context.MODE_PRIVATE) }
     var modus by remember { mutableStateOf(ablage.getString("modus_${sitzung.code}", null)?.let { runCatching { Modus.valueOf(it) }.getOrNull() }) }
     val setzen: (Modus) -> Unit = { m -> modus = m; ablage.edit().putString("modus_${sitzung.code}", m.name).apply() }
+    // Chip verbinden: nach der Ansicht-Wahl immer, sonst einmal pro Einloggen (Tag)
+    val verbundenKey = "verbunden_${sitzung.code}_${java.time.LocalDate.now()}"
+    var verbinden by remember { mutableStateOf(!ablage.getBoolean(verbundenKey, false)) }
 
     GastSchrift {
         val m = modus
-        if (m == null) ModusWahl(akku = sitzung.chip?.let { positionen[it] }?.battery, temp = wetter?.berg?.temp, onWahl = setzen)
-        else GastKarte(sitzung, modell, m, onModus = setzen, onAbmelden = onAbmelden)
+        Box(Modifier.fillMaxSize()) {
+            if (m == null) ModusWahl(akku = sitzung.chip?.let { positionen[it] }?.battery, temp = wetter?.berg?.temp, onWahl = { neu -> verbinden = true; setzen(neu) })
+            else GastKarte(sitzung, modell, m, onModus = setzen, onAbmelden = onAbmelden)
+            if (m != null && verbinden) ChipVerbinden(sitzung.chip, info = {
+                val p = sitzung.chip?.let { modell.positionen.value[it] }
+                Triple(p?.let { it.lat to it.lng }, p?.battery, modell.gruppe.value?.name)
+            }) { verbinden = false; ablage.edit().putBoolean(verbundenKey, true).apply() }
+        }
     }
 }
 

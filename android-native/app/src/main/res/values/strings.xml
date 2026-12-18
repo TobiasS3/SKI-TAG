@@ -651,4 +651,10 @@
     <string name="race_cat_runs">Abfahrten</string>
     <string name="race_record">Gruppen-Rekord:</string>
     <string name="race_start_day">Ihre Werte zählen, sobald Sie bei „Mein Tag“ die Aufzeichnung starten.</string>
+    <string name="chip_connecting">Chip wird verbunden …</string>
+    <string name="chip_step_signal">Funksignal</string>
+    <string name="chip_step_gps">Position</string>
+    <string name="chip_step_group">Gruppe</string>
+    <string name="chip_step_sos">SOS-Knopf</string>
+    <string name="chip_step_ready">bereit</string>
 </resources>
