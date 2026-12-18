@@ -93,6 +93,8 @@ fun GruppenTab(
     onZeigen: (Position) -> Unit,
     onVibrieren: (chip: String?, name: String) -> Unit,
     onChip: () -> Unit,
+    reichweite: Reichweite = Reichweite(),
+    onReichweite: (Reichweite) -> Unit = {},
 ) {
     var frage by remember { mutableStateOf<Pair<String?, String>?>(null) }
     var filter by remember { mutableStateOf("alle") }
@@ -165,6 +167,7 @@ fun GruppenTab(
                 Text(stringResource(R.string.group_signal_explain), style = MaterialTheme.typography.bodyMedium, color = at.skitag.android.ui.GastFarben.ink3,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 10.dp))
             }
+            item { ReichweitenKarte(reichweite, andere, onReichweite) }
         }
     }
     frage?.let { (chip, name) ->
@@ -434,5 +437,62 @@ private fun GastKnopf(symbol: Int, text: String, aktiv: Boolean = true, onClick:
     ) {
         Symbol(symbol, null, Modifier.size(24.dp), if (aktiv) gf.navy else gf.ink3)
         Text(text, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = if (aktiv) gf.navy else gf.ink3, maxLines = 1)
+    }
+}
+
+// --- Reichweiten-Alarm (wie views/guest/range-alarm.js) -----------------------------------------
+
+@Composable
+private fun ReichweitenKarte(r: Reichweite, leute: List<at.skitag.android.data.Mitglied>, onNeu: (Reichweite) -> Unit) {
+    val gf = at.skitag.android.ui.GastFarben
+    var stufe by remember(r.meter) { mutableStateOf(REICHWEITE_STUFEN.indexOf(r.meter).coerceAtLeast(0).toFloat()) }
+    at.skitag.android.ui.Papier(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), form = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)) {
+        Column(Modifier.padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(44.dp).background(if (r.an) gf.sun else gf.ice, androidx.compose.foundation.shape.RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                    Symbol(R.drawable.ic_vibration, null, Modifier.size(24.dp), if (r.an) Color.White else gf.ink3)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.range_title), fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = gf.navy)
+                    Text(stringResource(if (r.an) R.string.range_lead else R.string.range_off_lead), style = MaterialTheme.typography.bodyMedium, color = gf.ink3)
+                }
+                androidx.compose.material3.Switch(checked = r.an, onCheckedChange = { onNeu(r.copy(an = it)) },
+                    colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = gf.navy))
+            }
+            if (!r.an) return@Column
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                androidx.compose.material3.Slider(
+                    value = stufe, onValueChange = { stufe = it }, valueRange = 0f..(REICHWEITE_STUFEN.size - 1).toFloat(),
+                    steps = REICHWEITE_STUFEN.size - 2,
+                    onValueChangeFinished = { onNeu(r.copy(meter = REICHWEITE_STUFEN[stufe.toInt()])) },
+                    colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = gf.sun, activeTrackColor = gf.sun, inactiveTrackColor = gf.ice),
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(12.dp))
+                Text(meterText(REICHWEITE_STUFEN[stufe.toInt()].toDouble()), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = gf.navy,
+                    fontFamily = at.skitag.android.ui.SkiSchrift.anzeige)
+            }
+            Text(stringResource(R.string.range_for), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = gf.ink3, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                leute.forEach { m ->
+                    val drin = m.chip in r.chips
+                    val farbe = farbeAus(m.color)
+                    Row(
+                        Modifier.clip(CircleShape).background(if (drin) gf.navy else gf.ice)
+                            .clickable { onNeu(r.copy(chips = if (drin) r.chips - m.chip else r.chips + m.chip)) }
+                            .padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        at.skitag.android.ui.Avatar(m.name, farbe, 28.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text(m.name, fontWeight = FontWeight.Bold, color = if (drin) Color.White else gf.navy)
+                        if (drin) { Spacer(Modifier.width(6.dp)); Symbol(R.drawable.ic_check, null, Modifier.size(18.dp), Color.White) }
+                    }
+                }
+            }
+            if (r.chips.isEmpty()) Text(stringResource(R.string.range_nobody), style = MaterialTheme.typography.bodyMedium, color = gf.ink3, modifier = Modifier.padding(top = 10.dp))
+        }
     }
 }

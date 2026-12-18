@@ -528,4 +528,11 @@
     <string name="menu_day_start_sub">Zeichnet Abfahrten, Hütten und Abzeichen auf</string>
     <string name="group_signal_explain">Alle Chips vibrieren als Zeichen zum Treffen. Kein Notruf.</string>
     <string name="day_lifts_left">Lifte schließen in %1$s</string>
+    <string name="range_title">Reichweiten-Alarm</string>
+    <string name="range_lead">Ihr Chip vibriert, wenn jemand weiter weg ist als:</string>
+    <string name="range_off_lead">Alarm ist aus.</string>
+    <string name="range_for">Gilt für</string>
+    <string name="range_nobody">Haken Sie an, auf wen Sie aufpassen möchten.</string>
+    <string name="range_out">%1$s ist außer Reichweite, %2$s entfernt. Ihr Chip vibriert.</string>
+    <string name="range_back">%1$s ist wieder in Reichweite</string>
 </resources>

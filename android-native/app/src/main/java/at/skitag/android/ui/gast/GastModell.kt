@@ -33,6 +33,13 @@ import okhttp3.RequestBody.Companion.toRequestBody
 
 @kotlinx.serialization.Serializable
 
+/** Reichweiten-Alarm (wie range-alarm.js): gilt nur heute, am Anfang ist niemand angehakt. */
+data class Reichweite(val an: Boolean = true, val meter: Int = 500, val chips: Set<String> = emptySet())
+
+/** Regler-Stufen in Metern: unten fein, oben grob */
+val REICHWEITE_STUFEN = listOf(100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000)
+private const val ZURUECK = 0.85 // erst unter 85 % wieder „in Reichweite“, kein Dauer-Brummen an der Grenze
+
 /** Notruf: aus → Countdown (noch abbrechbar) → aktiv. Fehler = Server nicht erreichbar. */
 sealed interface Notruf {
     data object Aus : Notruf
@@ -67,6 +74,48 @@ class GastModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(app)
     private val _hinweis = MutableStateFlow(true)
     val hinweis: StateFlow<Boolean> = _hinweis.asStateFlow()
 
+    private val prefs = app.getSharedPreferences("gast", android.content.Context.MODE_PRIVATE)
+    private val reichweiteKey = "reichweite_${sitzung.gruppe}_${java.time.LocalDate.now()}"
+    private val _reichweite = MutableStateFlow(prefs.getString(reichweiteKey, null)?.split("|")?.let { t ->
+        Reichweite(t[0] == "1", t[1].toInt(), t.getOrElse(2) { "" }.split(",").filter { it.isNotBlank() }.toSet())
+    } ?: Reichweite())
+    val reichweite: StateFlow<Reichweite> = _reichweite.asStateFlow()
+    private val draussen = mutableSetOf<String>()
+
+    /** Kurze Meldungen für die Leiste unten (Reichweite) */
+    private val _meldung = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val meldung: kotlinx.coroutines.flow.SharedFlow<String> = _meldung
+
+    fun reichweiteSetzen(neu: Reichweite) {
+        if (!neu.an) draussen.clear()
+        draussen.retainAll(neu.chips)
+        _reichweite.value = neu
+        prefs.edit().putString(reichweiteKey, "${if (neu.an) 1 else 0}|${neu.meter}|${neu.chips.joinToString(",")}").apply()
+        pruefen(_positionen.value)
+    }
+
+    private fun pruefen(pos: Map<String, Position>) {
+        val r = _reichweite.value
+        val ich = sitzung.chip?.let { pos[it] } ?: return
+        val app = getApplication<Application>()
+        _gruppe.value?.members?.forEach { m ->
+            if (!r.an || m.chip !in r.chips) { draussen.remove(m.chip); return@forEach }
+            val p = pos[m.chip] ?: return@forEach
+            val d = at.skitag.android.data.abstand(ich.lat, ich.lng, p.lat, p.lng)
+            if (d > r.meter && draussen.add(m.chip)) {
+                // eigener Chip vibriert (der vom Kind bleibt ruhig), dazu das Handy
+                viewModelScope.launch { vibrieren(sitzung.chip) }
+                runCatching {
+                    val v = app.getSystemService(android.os.Vibrator::class.java)
+                    v?.vibrate(android.os.VibrationEffect.createWaveform(longArrayOf(0, 300, 120, 300, 120, 600), -1))
+                }
+                _meldung.tryEmit(app.getString(at.skitag.android.R.string.range_out, m.name, at.skitag.android.data.meterText(d)))
+            } else if (d < r.meter * ZURUECK && draussen.remove(m.chip)) {
+                _meldung.tryEmit(app.getString(at.skitag.android.R.string.range_back, m.name))
+            }
+        }
+    }
+
     private var live: GastLive? = null
     private var zaehler: TagZaehler? = null
     private var countdown: Job? = null
@@ -97,7 +146,7 @@ class GastModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(app)
             }
             val l = GastLive(app, k, sitzung, viewModelScope).also { live = it }
             l.beiEigenerPosition = z::neu
-            launch { l.positionen.collect { _positionen.value = it } }
+            launch { l.positionen.collect { _positionen.value = it; pruefen(it) } }
             launch { l.gruppe.collect { _gruppe.value = it } }
             l.starten()
         }

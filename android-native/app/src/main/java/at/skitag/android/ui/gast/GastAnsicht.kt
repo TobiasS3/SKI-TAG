@@ -228,6 +228,8 @@ private fun GastKarte(sitzung: Sitzung, modell: GastModell, modus: Modus, onModu
     var chipMenue by remember { mutableStateOf(false) }
     var kameraZiel by remember { mutableStateOf<KameraZiel?>(null) }
     val snackbar = remember { SnackbarHostState() }
+    val reichweite by modell.reichweite.collectAsState()
+    LaunchedEffect(Unit) { modell.meldung.collect { snackbar.showSnackbar(it) } }
     val scope = rememberCoroutineScope()
     val sheet = rememberBottomSheetScaffoldState()
 
@@ -278,6 +280,7 @@ private fun GastKarte(sitzung: Sitzung, modell: GastModell, modus: Modus, onModu
                         when (aktuell) {
                             Tab.GRUPPE -> GruppenTab(
                                 sitzung, gruppe, positionen,
+                                reichweite = reichweite, onReichweite = modell::reichweiteSetzen,
                                 onZeigen = { p -> kameraZiel = KameraZiel(p.lat, p.lng, 15.0); scope.launch { sheet.bottomSheetState.partialExpand() } },
                                 onVibrieren = { chip, name ->
                                     scope.launch {
