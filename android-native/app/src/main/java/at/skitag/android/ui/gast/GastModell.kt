@@ -32,7 +32,6 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 
 @kotlinx.serialization.Serializable
-private data class Mitarbeiter(val id: String, val name: String, val lat: Double, val lng: Double)
 
 /** Notruf: aus → Countdown (noch abbrechbar) → aktiv. Fehler = Server nicht erreichbar. */
 sealed interface Notruf {
@@ -156,12 +155,14 @@ class GastModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(app)
         val p = ich
         if (sitzung.istFake) {
             delay(800)
-            // Test: Abstand zum nächsten Mitarbeiter aus data/fake/staff.json (der echte Server schickt distance)
-            val naechster = withContext(Dispatchers.IO) {
-                val text = getApplication<Application>().assets.open("fake/staff.json").bufferedReader().readText()
-                at.skitag.android.data.json.decodeFromString<List<Mitarbeiter>>(text)
-            }.minOfOrNull { m -> if (p == null) Double.MAX_VALUE else at.skitag.android.data.abstand(p.lat, p.lng, m.lat, m.lng) }
-            _notruf.value = Notruf.Aktiv(abstandMeter = naechster?.takeIf { it < Double.MAX_VALUE })
+            // Test: wie fake-ops.js landet der Notruf im Leitstand (gemeinsame Datei im Gerät, Code BERG27)
+            val app = getApplication<Application>()
+            val lat = p?.lat ?: 47.4239; val lng = p?.lng ?: 12.3693
+            val id = at.skitag.android.data.FakeEinsaetze.neu(app, "sos", "app", sitzung.chip ?: sitzung.code, lat, lng, name = sitzung.name)
+            fakeEinsatz = id
+            val s = at.skitag.android.data.FakeEinsaetze.stand.value
+            val helfer = s?.alarme?.firstOrNull { it.id == id }?.staff?.let { at.skitag.android.data.FakeEinsaetze.mitarbeiter(it) }
+            _notruf.value = Notruf.Aktiv(abstandMeter = helfer?.let { at.skitag.android.data.abstand(lat, lng, it.lat, it.lng) })
             return
         }
         val ok = withContext(Dispatchers.IO) {
@@ -170,7 +171,14 @@ class GastModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(app)
         _notruf.value = if (ok) Notruf.Aktiv(null) else Notruf.Fehler
     }
 
-    fun notrufBeenden() { _notruf.value = Notruf.Aus }
+    private var fakeEinsatz: String? = null
+
+    fun notrufBeenden() {
+        _notruf.value = Notruf.Aus
+        // Leitstand sieht: Gast hat den Notruf selbst beendet
+        fakeEinsatz?.let { id -> viewModelScope.launch { at.skitag.android.data.FakeEinsaetze.aktion(id, "done", outcome = "cancelled") } }
+        fakeEinsatz = null
+    }
 
     private fun senden(pfad: String, body: String): Boolean = runCatching {
         http.newCall(
