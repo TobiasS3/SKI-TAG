@@ -545,4 +545,14 @@
     <string name="lang_other">English</string>
     <string name="group_filter_all">Alle</string>
     <string name="group_filter_kids">Kinder</string>
+    <string name="top_status">Status</string>
+    <string name="lifts_title">Liftstatus</string>
+    <string name="lifts_source">Beispieldaten. Später kommt der Liftstatus direkt von der Bergbahn.</string>
+    <string name="lifts_of_open">von %1$d offen</string>
+    <string name="lifts_filter_open">Offen</string>
+    <string name="lifts_filter_closed">Zu</string>
+    <string name="lifts_other">Weitere Lifte</string>
+    <string name="lifts_state_closing">Zu in %1$s</string>
+    <string name="lifts_state_later">ab %1$s</string>
+    <string name="lifts_state_hold">Gestoppt</string>
 </resources>

@@ -128,6 +128,18 @@ class GastModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(app)
         }
     }
 
+    /** Liftstatus für die Kachel oben und die Liste (jede Minute neu, und wenn die Bergbahn umschaltet) */
+    private val _lifte = MutableStateFlow<List<LiftZeile>>(emptyList())
+    val lifte: StateFlow<List<LiftZeile>> = _lifte.asStateFlow()
+    private fun lifteRechnen() {
+        val k = _karte.value ?: return
+        val datei = liftDatei ?: return
+        val eingriffe = at.skitag.android.data.FakeEinsaetze.stand.value?.lifte.orEmpty()
+        val jetzt = uhr.zeit()
+        _lifte.value = k.liftListe.distinctBy { it.lift.code ?: (it.lift.name + it.gebiet) }
+            .map { LiftZeile(it, at.skitag.android.data.liftZustand(datei, eingriffe, it.lift.name, jetzt)) }
+    }
+
     private val _letzterLift = MutableStateFlow<LetzterLift?>(null)
     val letzterLift: StateFlow<LetzterLift?> = _letzterLift.asStateFlow()
     private var letzterLiftWeg = false
@@ -219,7 +231,12 @@ class GastModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(app)
             l.beiEigenerPosition = z::neu
             launch { l.positionen.collect { _positionen.value = it; pruefen(it); letzterLiftRechnen() } }
             liftDatei = at.skitag.android.data.liftStatusLaden(app)
-            launch { while (true) { delay(60_000); letzterLiftRechnen(erzwingen = true) } }
+            lifteRechnen()
+            launch { while (true) { delay(60_000); letzterLiftRechnen(erzwingen = true); lifteRechnen() } }
+            if (sitzung.istFake) launch {
+                at.skitag.android.data.FakeEinsaetze.bereit(app)
+                at.skitag.android.data.FakeEinsaetze.stand.collect { lifteRechnen() }
+            }
             launch { l.gruppe.collect { _gruppe.value = it } }
             l.starten()
         }

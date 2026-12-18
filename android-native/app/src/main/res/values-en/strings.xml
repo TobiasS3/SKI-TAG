@@ -516,4 +516,14 @@
     <string name="lang_other">Deutsch</string>
     <string name="group_filter_all">All</string>
     <string name="group_filter_kids">Children</string>
+    <string name="top_status">Status</string>
+    <string name="lifts_title">Lift status</string>
+    <string name="lifts_source">Sample data – later the lift status comes straight from the lift company.</string>
+    <string name="lifts_of_open">of %1$d open</string>
+    <string name="lifts_filter_open">Open</string>
+    <string name="lifts_filter_closed">Close</string>
+    <string name="lifts_other">Other lifts</string>
+    <string name="lifts_state_closing">Closes in %1$s</string>
+    <string name="lifts_state_later">from %1$s</string>
+    <string name="lifts_state_hold">Stopped</string>
 </resources>

@@ -230,6 +230,8 @@ private fun GastKarte(sitzung: Sitzung, modell: GastModell, modus: Modus, onModu
     val snackbar = remember { SnackbarHostState() }
     val reichweite by modell.reichweite.collectAsState()
     val letzterLift by modell.letzterLift.collectAsState()
+    val liftZeilen by modell.lifte.collectAsState()
+    var liftBlatt by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { modell.meldung.collect { snackbar.showSnackbar(it) } }
     val scope = rememberCoroutineScope()
     val sheet = rememberBottomSheetScaffoldState()
@@ -333,6 +335,8 @@ private fun GastKarte(sitzung: Sitzung, modell: GastModell, modus: Modus, onModu
                         markiert = hinweis && !tag.laeuft && !tag.beendet,
                         onWetter = { tabs.indexOf(Tab.WETTER).takeIf { it >= 0 }?.let { tab = it }; scope.launch { sheet.bottomSheetState.expand() } },
                         onChip = { chipMenue = true },
+                        lifte = liftZeilen.takeIf { it.isNotEmpty() }?.let { l -> l.count { it.zustand.laeuft } to l.size },
+                        onLifte = { liftBlatt = true },
                     )
                     letzterLift?.let { LetzterLiftHinweis(it, onWeg = modell::letzterLiftWeg) }
                     AnimatedVisibility(hinweis && !tag.laeuft && !tag.beendet && !chipMenue, enter = slideInVertically() + fadeIn(), exit = fadeOut()) {
@@ -346,6 +350,11 @@ private fun GastKarte(sitzung: Sitzung, modell: GastModell, modus: Modus, onModu
         }
     }
 
+    if (liftBlatt) LiftBlatt(liftZeilen, onZeigen = { e ->
+        liftBlatt = false
+        val k = modell.karte.value ?: return@LiftBlatt
+        kameraZiel = KameraZiel(k.nodes[e.knoten][0], k.nodes[e.knoten][1], 15.0)
+    }, onZu = { liftBlatt = false })
     if (chipMenue) {
         ChipMenue(
             sitzung = sitzung, akku = ich?.battery, laeuft = tag.laeuft, beendet = tag.beendet, modus = modus,
@@ -373,7 +382,7 @@ private fun GastKarte(sitzung: Sitzung, modell: GastModell, modus: Modus, onModu
 
 /** Oben (.topbar der Gast-Ansicht): dunkelblaue Karte mit Restzeit, Wetter und Chip-Knopf. */
 @Composable
-private fun StatusLeiste(restMinuten: Long, temp: Int?, akku: Int?, markiert: Boolean, onWetter: () -> Unit, onChip: () -> Unit) {
+private fun StatusLeiste(restMinuten: Long, temp: Int?, akku: Int?, markiert: Boolean, onWetter: () -> Unit, onChip: () -> Unit, lifte: Pair<Int, Int>? = null, onLifte: () -> Unit = {}) {
     val form = RoundedCornerShape(28.dp)
     Row(
         Modifier.fillMaxWidth().schatten2(form).clip(form).background(GastFarben.navy).padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
@@ -392,6 +401,7 @@ private fun StatusLeiste(restMinuten: Long, temp: Int?, akku: Int?, markiert: Bo
                 Text(" h", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(bottom = 4.dp))
             }
         }
+        lifte?.let { (o, g) -> LiftKachel(o, g, onLifte); Spacer(Modifier.width(6.dp)) }
         Kachel(GastFarben.navy2, Modifier.width(80.dp), onClick = onWetter) {
             Text(stringResource(R.string.top_weather), color = Color.White.copy(alpha = 0.65f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Row(verticalAlignment = Alignment.CenterVertically) {
