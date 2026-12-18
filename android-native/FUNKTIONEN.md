@@ -41,8 +41,8 @@ Was die Browser-App (`views/`, `js/`) kann und wie weit die native App ist.
 | Chip verbinden nach dem Login (`chip-connect.js`) | ✓ | `ChipVerbinden.kt` |
 | Tag starten wie am Drehkreuz (`day-start.js`) | ✓ | `DrehkreuzStart` in Chip-Menü und Mein Tag |
 | Rückfrage „Tag beenden?“ mit Zahlen (`day-stop.js`) | ◐ | einfacher Dialog |
-| Tagesende-Seite (`day-end.js`, `day-summary.js`) | ✗ | |
-| Tagesfilm als MP4 + Teilen (`day-film.js`, `film-report.js`) | ✗ | |
+| Tagesende-Seite (`day-end.js`, `day-summary.js`) | ✓ | `TagesEnde.kt`: Intro, Zahlen, Chip-Rückgabe, Profil, Abzeichen, Abfahrten |
+| Tagesfilm als MP4 + Teilen (`day-film.js`, `film-report.js`) | ✓ | `TagesFilm.kt`: MediaCodec H.264, 20 s, Galerie (Filme/SkiTag) und Teilen-Menü |
 
 ## Bergbahn-Leitstand (`views/staff`)
 | Funktion | Nativ | Anmerkung |

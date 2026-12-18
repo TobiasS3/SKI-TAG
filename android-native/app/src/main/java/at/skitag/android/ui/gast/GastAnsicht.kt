@@ -129,6 +129,12 @@ fun GastAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
     )
     val positionen by modell.positionen.collectAsState()
     val wetter by modell.wetter.collectAsState()
+    val tagStand by modell.tag.collectAsState()
+    // Intro nur, wenn der Tag gerade eben beendet wurde (nicht nach einem Neustart der App)
+    var sahLaufen by remember { mutableStateOf(false) }
+    LaunchedEffect(tagStand.laeuft) { if (tagStand.laeuft) sahLaufen = true }
+    var filmText by remember { mutableStateOf<String?>(null) }
+    var filmDatei by remember { mutableStateOf<java.io.File?>(null) }
 
     // Die gewählte Ansicht bleibt für diesen Zugang gespeichert (wie localStorage in der Browser-App)
     val ablage = remember { context.getSharedPreferences("gast", android.content.Context.MODE_PRIVATE) }
@@ -142,6 +148,20 @@ fun GastAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
         val m = modus
         Box(Modifier.fillMaxSize()) {
             if (m == null) ModusWahl(akku = sitzung.chip?.let { positionen[it] }?.battery, temp = wetter?.berg?.temp, onWahl = { neu -> verbinden = true; setzen(neu) })
+            else if (tagStand.beendet) {
+                val scope = rememberCoroutineScope()
+                TagesEnde(
+                    tagStand, modell.karte.value, sitzung.name, mitIntro = sahLaufen, onAbmelden = onAbmelden,
+                    onFilm = { film(context, scope, tagStand, sitzung.name, { filmText = it }, { filmDatei = it }, filmDatei) { filmAbspielen(context, it) } },
+                    filmText = filmText,
+                    onSpeichern = {
+                        film(context, scope, tagStand, sitzung.name, { filmText = it }, { filmDatei = it }, filmDatei) { d ->
+                            android.widget.Toast.makeText(context, context.getString(if (filmSpeichern(context, d)) R.string.day_saved else R.string.film_failed), android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    onTeilen = { film(context, scope, tagStand, sitzung.name, { filmText = it }, { filmDatei = it }, filmDatei) { filmTeilen(context, it) } },
+                )
+            }
             else GastKarte(sitzung, modell, m, onModus = setzen, onAbmelden = onAbmelden)
             if (m != null && verbinden) ChipVerbinden(sitzung.chip, info = {
                 val p = sitzung.chip?.let { modell.positionen.value[it] }
@@ -783,5 +803,29 @@ private fun LetzterLiftHinweis(l: LetzterLift, onWeg: () -> Unit, onRoute: () ->
             )
         }
         androidx.compose.material3.IconButton(onClick = onWeg) { Symbol(R.drawable.ic_close, null, Modifier.size(22.dp), gf.navy) }
+    }
+}
+
+/** Film einmal erstellen (dauert ein paar Sekunden), dann merken und weitergeben */
+private var filmLaeuft = false
+private fun film(
+    c: android.content.Context, scope: kotlinx.coroutines.CoroutineScope, tag: at.skitag.android.data.TagStand, name: String,
+    text: (String?) -> Unit, merken: (java.io.File) -> Unit, fertig: java.io.File?, dann: (java.io.File) -> Unit,
+) {
+    if (fertig != null) { dann(fertig); return }
+    if (filmLaeuft) return
+    filmLaeuft = true
+    val txt = at.skitag.android.ui.Sprache.anwenden(c)
+    scope.launch {
+        try {
+            text(txt.getString(R.string.recap_making, 0))
+            val d = filmErstellen(c, tag, name) { f -> text(txt.getString(R.string.recap_making, (f * 100).toInt())) }
+            merken(d)
+            text(null)
+            dann(d)
+        } catch (e: Exception) {
+            text(null)
+            android.widget.Toast.makeText(c, txt.getString(R.string.film_failed), android.widget.Toast.LENGTH_SHORT).show()
+        } finally { filmLaeuft = false }
     }
 }

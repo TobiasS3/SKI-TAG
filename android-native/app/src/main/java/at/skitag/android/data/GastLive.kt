@@ -173,6 +173,8 @@ data class TagStand(
     val ersterLift: Long = 0,
     val abzeichen: List<String> = emptyList(),
     val challenges: List<String> = emptyList(),
+    /** Ihre Spur [lat, lng], ausgedünnt (für Tagesende und Tagesfilm) */
+    val spur: List<List<Double>> = emptyList(),
 ) {
     val minutenUnterwegs: Long get() = if (startZeit == 0L) 0 else ((jetztZeit - startZeit) / 60_000).coerceAtLeast(0)
 }
@@ -245,6 +247,12 @@ class TagZaehler(private val karte: SkiKarte) {
                 neu = neu.copy(farbenMeter = neu.farbenMeter + (f to (neu.farbenMeter[f] ?: 0.0) + d))
                 neu = neu.copy(pistenMeter = neu.pistenMeter + d, hoehenmeter = neu.hoehenmeter + runter, laeufe = laeufe.toList())
             }
+        }
+        // Spur: neuer Punkt ab 15 m Abstand, höchstens ~800 Punkte (dann jeden zweiten weglassen)
+        val letzter = neu.spur.lastOrNull()
+        if (letzter == null || abstand(letzter[0], letzter[1], p.lat, p.lng) > 15) {
+            val s = neu.spur + listOf(listOf(p.lat, p.lng))
+            neu = neu.copy(spur = if (s.size > 800) s.filterIndexed { i, _ -> i % 2 == 0 || i == s.lastIndex } else s)
         }
         // Hüttenpass: wer nah an einer Hütte vorbeikommt oder dort steht, bekommt den Stempel
         karte.daten.huts.forEach { h ->

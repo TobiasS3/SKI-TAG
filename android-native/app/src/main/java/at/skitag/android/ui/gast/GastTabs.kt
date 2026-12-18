@@ -313,7 +313,7 @@ private fun KleineZahl(wert: String, titel: String, modifier: Modifier) {
 }
 
 @Composable
-private fun Hoehenprofil(werte: List<Int>, modifier: Modifier) {
+internal fun Hoehenprofil(werte: List<Int>, modifier: Modifier) {
     val farbe = MaterialTheme.colorScheme.secondary
     Canvas(modifier) {
         val min = werte.min().toFloat()
