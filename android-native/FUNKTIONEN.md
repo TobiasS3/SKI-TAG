@@ -12,7 +12,7 @@ Was die Browser-App (`views/`, `js/`) kann und wie weit die native App ist.
 | Alarm an nächsten freien Mitarbeiter, 60 s Weitergabe | ✓ | |
 | Reichweiten-Alarm unterm Radar (`guest/range-alarm.js`) | ✓ | Gruppe-Tab, Schieber + Personen |
 | Letzter Lift: wann Richtung Tal (`guest/last-lift.js`) | ✓ | Hinweis unter der Kopfleiste, tippen = Route ins Tal |
-| Meldung oben mit Knopf und × (`guest/top-note.js`) | ◐ | nur Tracking-Hinweis |
+| Meldung oben mit Knopf und × (`guest/top-note.js`) | ✓ | im Browser nur für den Tracking-Hinweis genutzt, nativ genauso |
 
 ## Login
 | Funktion | Nativ | Anmerkung |
@@ -40,7 +40,7 @@ Was die Browser-App (`views/`, `js/`) kann und wie weit die native App ist.
 | Suche: Hütten, Lifte, Pisten, „Die 10 nächsten“ (`search.js`) | ✓ | im Route-Tab |
 | Chip verbinden nach dem Login (`chip-connect.js`) | ✓ | `ChipVerbinden.kt` |
 | Tag starten wie am Drehkreuz (`day-start.js`) | ✓ | `DrehkreuzStart` in Chip-Menü und Mein Tag |
-| Rückfrage „Tag beenden?“ mit Zahlen (`day-stop.js`) | ◐ | einfacher Dialog |
+| Rückfrage „Tag beenden?“ mit Zahlen (`day-stop.js`) | ✓ | `TagBeendenFrage`: Navy-Kopf mit Zahlen, oranger Knopf |
 | Tagesende-Seite (`day-end.js`, `day-summary.js`) | ✓ | `TagesEnde.kt`: Intro, Zahlen, Chip-Rückgabe, Profil, Abzeichen, Abfahrten |
 | Tagesfilm als MP4 + Teilen (`day-film.js`, `film-report.js`) | ✓ | `TagesFilm.kt`: MediaCodec H.264, 20 s, Galerie (Filme/SkiTag) und Teilen-Menü |
 
@@ -49,7 +49,7 @@ Was die Browser-App (`views/`, `js/`) kann und wie weit die native App ist.
 |---|---|---|
 | Karte mit Chips, Mitarbeitern, Einsätzen | ✓ | |
 | Einsätze, Ablauf, Verlauf | ✓ | |
-| Protokoll als CSV (`alarm-list.js`) | ✗ | |
+| Protokoll als CSV (`alarm-list.js`) | ✓ | Einsätze-Tab unten, übers Teilen-Menü |
 | Team: Dienst/Pause | ✓ | |
 | Lifte umschalten | ✓ | |
 | Chips suchen, anpiepsen, Suche starten | ✓ | |
@@ -60,7 +60,7 @@ Was die Browser-App (`views/`, `js/`) kann und wie weit die native App ist.
 |---|---|---|
 | Gruppe, Durchzählen, anpiepsen | ✓ | |
 | Kurs, Tagesplan, Anwesenheit als CSV | ✓ | |
-| Nachricht an alle Eltern (SMS) | ◐ | Text da, Versand über Teilen-Menü prüfen |
+| Nachricht an alle Eltern (SMS) | ✓ | über den Server wie im Browser, zusätzlich „als SMS öffnen“ mit allen Eltern-Nummern |
 | Skischule-Tab, Ausleihe | ✓ | |
 | Route vorfahren und Rangliste | ✓ | |
 | Büro: Gruppen, Schüler, Chips | ✓ | |

@@ -142,6 +142,31 @@ private fun ausgangText(o: String?) = when (o) {
     else -> R.string.ops_outcome_treated
 }
 
+/** Protokoll des Tages als CSV-Datei, Spalten wie im Browser (alarm-list.js) */
+private fun protokollTeilen(c: android.content.Context, karte: SkiKarte, modell: BergbahnModell, alarme: List<Einsatz>) {
+    fun zeit(ms: Long?) = ms?.let { uhrzeit(modell.uhr, it) } ?: ""
+    fun feld(s: Any?) = "\"" + (s?.toString() ?: "").replace("\"", "\"\"") + "\""
+    val zeilen = mutableListOf(listOf("ID", "Typ", "Quelle", "Chip", "Ort", "Lat", "Lng", "Eingang", "Angenommen", "Vor Ort", "Erledigt", "Mitarbeiter", "Ergebnis", "Reaktion (min)"))
+    alarme.sortedBy { it.at }.forEach { a ->
+        val ergebnis = if (a.outcome != null) c.getString(ausgangText(a.outcome)) else when (a.status) {
+            "accepted" -> c.getString(R.string.ops_state_accepted); "onsite" -> c.getString(R.string.ops_state_onsite); else -> c.getString(R.string.ops_state_new)
+        }
+        zeilen += listOf(
+            a.id, a.type, a.source, a.chip, karte.ortsName(a.lat, a.lng) ?: c.getString(R.string.ops_off_piste),
+            String.format(java.util.Locale.ROOT, "%.5f", a.lat), String.format(java.util.Locale.ROOT, "%.5f", a.lng),
+            zeit(a.at), zeit(a.acceptedAt), zeit(a.onsiteAt), zeit(a.doneAt), FakeEinsaetze.name(a.staff).takeIf { it != "–" } ?: "",
+            ergebnis, a.onsiteAt?.let { ((it - a.at) / 60_000).toString() } ?: "",
+        )
+    }
+    val tag = java.time.LocalDate.now().toString()
+    val ordner = java.io.File(c.cacheDir, "teilen").apply { mkdirs() }
+    val datei = java.io.File(ordner, "skitag-einsaetze-$tag.csv").apply { writeText("\uFEFF" + zeilen.joinToString("\r\n") { z -> z.joinToString(";") { feld(it) } }) }
+    val uri = androidx.core.content.FileProvider.getUriForFile(c, "${c.packageName}.dateien", datei)
+    c.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+        type = "text/csv"; putExtra(android.content.Intent.EXTRA_STREAM, uri); addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }, null))
+}
+
 private fun ausgangHinweis(o: String) = when (o) {
     "transport" -> R.string.ops_outcome_transport_hint
     "treated" -> R.string.ops_outcome_treated_hint
@@ -289,6 +314,17 @@ fun EinsaetzeTab(
                         }
                     }
                 }
+            }
+        }
+        item {
+            // Tagesprotokoll als CSV (wie alarm-list.js): öffnet in Excel/Numbers, geht übers Teilen-Menü
+            OutlinedButton(
+                onClick = { protokollTeilen(context, karte, modell, alarme); onMelden(context.getString(R.string.ops_exported)) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            ) {
+                at.skitag.android.ui.Symbol(R.drawable.ic_share, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.ops_export))
             }
         }
         item {

@@ -11,6 +11,7 @@ const xml=fs.readFileSync('android-native/app/src/main/res/values/strings.xml','
 const unx=s=>s.replace(/\\'/g,"'").replace(/\\"/g,'"').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,"\\'").replace(/"/g,'\\"').replace(/\n/g,'\\n');
 const hand={
+ops_exported:'Log created as CSV', school_msg_as_sms:'Open as SMS to %1$d parents instead', school_msg_no_sms:'There is no SMS app on this device.',
 recap_making:'Creating video … %1$d %%', film_failed:'The video could not be created.',
 route_lead:'Search for a hut, a lift or a piste. The app shows you the way with lift names and piste numbers.', search_sg_down_via:'To %1$s',
 login_resort:'KitzSki, Tyrol', login_error_locked:'Too many attempts. Please wait a few minutes.', role_teacher:'Ski instructor',

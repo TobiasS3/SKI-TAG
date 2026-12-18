@@ -418,7 +418,7 @@ private fun GastKarte(sitzung: Sitzung, modell: GastModell, modus: Modus, onModu
     }, onZu = { liftBlatt = false })
     if (chipMenue) {
         ChipMenue(
-            sitzung = sitzung, akku = ich?.battery, laeuft = tag.laeuft, beendet = tag.beendet, modus = modus,
+            sitzung = sitzung, akku = ich?.battery, laeuft = tag.laeuft, beendet = tag.beendet, tag = tag, modus = modus,
             onModus = { m -> chipMenue = false; if (m != modus) { onModus(m); scope.launch { snackbar.showSnackbar(context.getString(R.string.mode_switched)) } } },
             onStart = { modell.trackingStarten(); chipMenue = false },
             onBeenden = { modell.tagBeenden(); chipMenue = false; tabs.indexOf(Tab.TAG).takeIf { it >= 0 }?.let { tab = it } },
@@ -651,6 +651,7 @@ private fun ChipMenue(
     akku: Int?,
     laeuft: Boolean,
     beendet: Boolean,
+    tag: at.skitag.android.data.TagStand,
     modus: Modus,
     onModus: (Modus) -> Unit,
     onStart: () -> Unit,
@@ -743,15 +744,7 @@ private fun ChipMenue(
             dismissButton = { TextButton(onClick = { abmeldenFragen = false; onZu() }) { Text(stringResource(R.string.cancel)) } },
         )
     }
-    if (beendenFragen) {
-        AlertDialog(
-            onDismissRequest = { beendenFragen = false; onZu() },
-            title = { Text(stringResource(R.string.day_stop_title)) },
-            text = { Text(stringResource(R.string.day_stop_text)) },
-            confirmButton = { Button(onClick = { beendenFragen = false; onBeenden() }) { Text(stringResource(R.string.day_stop)) } },
-            dismissButton = { Button(onClick = { beendenFragen = false; onZu() }) { Text(stringResource(R.string.day_stop_keep)) } },
-        )
-    }
+    if (beendenFragen) TagBeendenFrage(tag, onBeenden = { beendenFragen = false; onBeenden() }, onWeiter = { beendenFragen = false; onZu() })
 }
 
 @Composable
@@ -827,5 +820,72 @@ private fun film(
             text(null)
             android.widget.Toast.makeText(c, txt.getString(R.string.film_failed), android.widget.Toast.LENGTH_SHORT).show()
         } finally { filmLaeuft = false }
+    }
+}
+
+/** „Tag beenden?“ wie day-stop.js: oben Navy mit den Zahlen des Tages, unten orange „Tag beenden“ und „Weiterfahren“ */
+@Composable
+private fun TagBeendenFrage(tag: at.skitag.android.data.TagStand, onBeenden: () -> Unit, onWeiter: () -> Unit) {
+    val hell = Color(0xFFC5D0EA)
+    androidx.compose.ui.window.Dialog(onDismissRequest = onWeiter) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Color.White)) {
+            Column(
+                Modifier.fillMaxWidth()
+                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(GastFarben.navy, GastFarben.navy2)))
+                    .padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 20.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(8.dp).background(Color(0xFF4FE0A2), CircleShape))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.day_started), color = hell, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(stringResource(R.string.day_stop_title), color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold,
+                    fontFamily = at.skitag.android.ui.SkiSchrift.bricolage, lineHeight = 32.sp)
+                Spacer(Modifier.height(18.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        Triple(tag.abfahrten.toString(), null, R.string.day_runs),
+                        Triple(java.text.NumberFormat.getIntegerInstance(java.util.Locale.GERMANY).format(tag.hoehenmeter), "m", R.string.day_descent),
+                        Triple(String.format(java.util.Locale.GERMANY, "%.1f", tag.pistenMeter / 1000), "km", R.string.day_km),
+                    ).forEach { (wert, einheit, name) ->
+                        Column(Modifier.weight(1f).background(Color.White.copy(alpha = 0.09f), RoundedCornerShape(14.dp)).padding(12.dp)) {
+                            Row(verticalAlignment = Alignment.Bottom) {
+                                Text(wert, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
+                                    fontFamily = at.skitag.android.ui.SkiSchrift.bricolage)
+                                einheit?.let { Text(" $it", color = hell, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 2.dp)) }
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(stringResource(name), color = hell, fontSize = 12.sp, maxLines = 1)
+                        }
+                    }
+                }
+            }
+            Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.day_stop_short), color = GastFarben.ink2, fontSize = 15.sp, lineHeight = 21.sp,
+                    modifier = Modifier.padding(bottom = 6.dp))
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 58.dp).clip(RoundedCornerShape(16.dp))
+                        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFFF6A2B), GastFarben.sun)))
+                        .clickable(onClick = onBeenden),
+                    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(30.dp).background(Color.White.copy(alpha = 0.22f), CircleShape), contentAlignment = Alignment.Center) {
+                        Symbol(R.drawable.ic_stop, null, Modifier.size(16.dp), Color.White)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Text(stringResource(R.string.day_stop), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold,
+                        fontFamily = at.skitag.android.ui.SkiSchrift.bricolage)
+                }
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp)).background(GastFarben.ice).clickable(onClick = onWeiter),
+                    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Symbol(R.drawable.ic_js_piste, null, Modifier.size(18.dp), GastFarben.navy)
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.day_stop_keep), color = GastFarben.navy, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
     }
 }

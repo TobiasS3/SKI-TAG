@@ -360,6 +360,16 @@ fun KursTab(modell: SchulModell, g: SchulGruppe, sekunde: Long, onMelden: (Strin
                     scope.launch { modell.nachricht(t); onMelden(context.getString(R.string.school_msg_sent, eltern)) }
                 }) { Text(stringResource(R.string.school_msg_send)) }
             }
+            val nummern = g.kids.mapNotNull { it.parent?.phone?.filter { ch -> ch.isDigit() || ch == '+' }?.takeIf { n -> n.length > 4 } }.distinct()
+            if (nummern.isNotEmpty()) TextButton(
+                enabled = text.isNotBlank(),
+                onClick = {
+                    val sms = android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:" + nummern.joinToString(";")))
+                        .putExtra("sms_body", text.trim())
+                    runCatching { context.startActivity(sms) }.onFailure { onMelden(context.getString(R.string.school_msg_no_sms)) }
+                },
+                modifier = Modifier.padding(horizontal = 8.dp),
+            ) { Text(stringResource(R.string.school_msg_as_sms, nummern.size)) }
             modell.letzteNachricht()?.let { Fussnote(stringResource(R.string.school_msg_last, uhrzeit(modell.uhr.anzeige(it.at)), it.text)) }
         }
         item {

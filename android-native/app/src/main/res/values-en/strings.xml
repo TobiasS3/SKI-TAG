@@ -656,4 +656,10 @@
     <string name="film_more_runs">+ %1$d more runs</string>
     <string name="film_badges">Badges</string>
     <string name="film_failed">The video could not be created.</string>
+    <string name="ops_export">Download today’s log</string>
+    <string name="ops_exported">Log created as CSV</string>
+    <string name="ops_state_new">New</string>
+    <string name="school_msg_as_sms">Open as SMS to %1$d parents instead</string>
+    <string name="school_msg_no_sms">There is no SMS app on this device.</string>
+    <string name="day_stop_short">You get your overview with map, numbers and video. After that the app only shows this overview.</string>
 </resources>

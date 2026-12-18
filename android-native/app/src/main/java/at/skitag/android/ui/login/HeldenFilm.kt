@@ -139,7 +139,7 @@ private fun szeneBauen(karte: SkiKarte): Szene {
 
 private fun naechsterWeg(c: Chip, wege: Map<Int, List<Weg>>) {
     val moegliche = wege[c.knoten] ?: return
-    c.saat = (c.saat * 9301 + 49297) % 233280 // kleiner, wiederholbarer Zufall
+    c.saat = ((c.saat.toLong() * 9301 + 49297) % 233280).toInt() // kleiner, wiederholbarer Zufall (Long: sonst läuft Int über → negativ → Absturz)
     val w = moegliche[c.saat % max(1, moegliche.size)]
     c.vor = w.a == c.knoten
     c.knoten = if (c.vor) w.b else w.a

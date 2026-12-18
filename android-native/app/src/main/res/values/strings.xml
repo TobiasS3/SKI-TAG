@@ -685,4 +685,10 @@
     <string name="film_more_runs">+ %1$d weitere Abfahrten</string>
     <string name="film_badges">Abzeichen</string>
     <string name="film_failed">Das Video konnte nicht erstellt werden.</string>
+    <string name="ops_export">Tagesprotokoll herunterladen</string>
+    <string name="ops_exported">Protokoll als CSV erstellt</string>
+    <string name="ops_state_new">neu</string>
+    <string name="school_msg_as_sms">Stattdessen als SMS an %1$d Eltern öffnen</string>
+    <string name="school_msg_no_sms">Auf diesem Gerät gibt es keine SMS-App.</string>
+    <string name="day_stop_short">Sie bekommen Ihre Übersicht mit Karte, Zahlen und Video. Danach zeigt die App nur noch diese Übersicht.</string>
 </resources>
