@@ -555,4 +555,24 @@
     <string name="lifts_state_closing">Zu in %1$s</string>
     <string name="lifts_state_later">ab %1$s</string>
     <string name="lifts_state_hold">Gestoppt</string>
+    <string name="aval_title">Lawinengefahr</string>
+    <string name="aval_link">Lawinenbericht Tirol</string>
+    <string name="aval_all">Alle Höhen</string>
+    <string name="aval_above">Über %1$d m</string>
+    <string name="aval_below">Unter %1$d m</string>
+    <string name="aval_no_report">Kein aktueller Lawinenbericht</string>
+    <string name="aval_last_report">Letzter Bericht am %1$s. Ab Saisonbeginn erscheint er täglich.</string>
+    <string name="aval_unreachable">Der Lawinenwarndienst ist gerade nicht erreichbar.</string>
+    <string name="aval_note">Gesicherte Pisten sind geschützt. Abseits der Piste gilt der Lawinenbericht.</string>
+    <string name="aval_level_1">gering</string>
+    <string name="aval_level_2">mäßig</string>
+    <string name="aval_level_3">erheblich</string>
+    <string name="aval_level_4">groß</string>
+    <string name="aval_level_5">sehr groß</string>
+    <string name="aval_problem_wind_slab">Triebschnee</string>
+    <string name="aval_problem_new_snow">Neuschnee</string>
+    <string name="aval_problem_persistent_weak_layers">Altschnee</string>
+    <string name="aval_problem_wet_snow">Nassschnee</string>
+    <string name="aval_problem_gliding_snow">Gleitschnee</string>
+    <string name="aval_problem_favourable_situation">Günstige Situation</string>
 </resources>

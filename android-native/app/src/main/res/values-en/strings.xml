@@ -526,4 +526,24 @@
     <string name="lifts_state_closing">Closes in %1$s</string>
     <string name="lifts_state_later">from %1$s</string>
     <string name="lifts_state_hold">Stopped</string>
+    <string name="aval_title">Avalanche danger</string>
+    <string name="aval_link">Tyrol avalanche report</string>
+    <string name="aval_all">All elevations</string>
+    <string name="aval_above">Above %1$d m</string>
+    <string name="aval_below">Below %1$d m</string>
+    <string name="aval_no_report">No current avalanche report</string>
+    <string name="aval_last_report">Last report on %1$s. Daily reports start with the season.</string>
+    <string name="aval_unreachable">The avalanche service can’t be reached right now.</string>
+    <string name="aval_note">Marked slopes are secured. Off-piste, the avalanche report applies.</string>
+    <string name="aval_level_1">low</string>
+    <string name="aval_level_2">moderate</string>
+    <string name="aval_level_3">considerable</string>
+    <string name="aval_level_4">high</string>
+    <string name="aval_level_5">very high</string>
+    <string name="aval_problem_wind_slab">Wind slab</string>
+    <string name="aval_problem_new_snow">New snow</string>
+    <string name="aval_problem_persistent_weak_layers">Persistent weak layers</string>
+    <string name="aval_problem_wet_snow">Wet snow</string>
+    <string name="aval_problem_gliding_snow">Gliding snow</string>
+    <string name="aval_problem_favourable_situation">Favourable situation</string>
 </resources>

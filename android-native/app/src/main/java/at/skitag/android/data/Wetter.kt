@@ -37,10 +37,63 @@ data class Wetter(
     val stand: String,
     /** true = keine Verbindung, Beispieldaten aus data/fake/weather.json */
     val beispiel: Boolean,
+    val lawine: Lawine? = null,
 ) {
     /** Bergstation (Hahnenkamm) wie im Browser: Referenz für Wind, Schnee und Stunden */
     val berg: Station get() = stationen.getOrElse(1) { stationen.first() }
 }
+
+/**
+ * Lawinenbericht Tirol (wie loadAvalanche in weather.js). aktuell = false: kein gültiger Bericht
+ * (Sommer, Herbst) – dann zeigt die App keinen alten Wert als aktuell an.
+ */
+@Serializable
+data class Lawine(
+    val level: Int = 0,
+    val levelAbove: Int = 0,
+    val treeline: Int? = null,
+    val problems: List<String> = emptyList(),
+    val aktuell: Boolean = true,
+    val region: String? = null,
+    val veroeffentlicht: String? = null,
+)
+
+private val LAWINEN_REGIONEN = listOf("AT-07-17-02", "AT-07-18")
+private val STUFEN = mapOf("low" to 1, "moderate" to 2, "considerable" to 3, "high" to 4, "very_high" to 5)
+
+/** Bericht vom Lawinenwarndienst Tirol holen; null = nicht erreichbar */
+fun lawineLaden(sprache: String): Lawine? = runCatching {
+    val text = http.newCall(Request.Builder().url("https://static.avalanche.report/bulletins/latest/AT-07_${sprache}_CAAMLv6.json").build())
+        .execute().use { check(it.isSuccessful); it.body.string() }
+    val unsere = json.parseToJsonElement(text).jsonObject.arr("bulletins").map { it.jsonObject }
+        .filter { b -> b.arr("regions").any { it.jsonObject["regionID"]?.jsonPrimitive?.content in LAWINEN_REGIONEN } }
+    if (unsere.isEmpty()) return@runCatching null
+    var unten = 0; var oben = 0; var grenze: String? = null
+    val probleme = linkedSetOf<String>()
+    for (b in unsere) {
+        for (d in b.arr("dangerRatings")) {
+            val o = d.jsonObject
+            val v = STUFEN[o["mainValue"]?.jsonPrimitive?.content] ?: 0
+            val hoehe = o["elevation"]?.jsonObject
+            val lower = hoehe?.get("lowerBound")?.jsonPrimitive?.content
+            val upper = hoehe?.get("upperBound")?.jsonPrimitive?.content
+            when {
+                lower != null -> { oben = maxOf(oben, v); grenze = lower }
+                upper != null -> { unten = maxOf(unten, v); grenze = upper }
+                else -> { unten = maxOf(unten, v); oben = maxOf(oben, v) }
+            }
+        }
+        (b["avalancheProblems"] as? JsonArray)?.forEach { p -> p.jsonObject["problemType"]?.jsonPrimitive?.content?.let(probleme::add) }
+    }
+    val erster = unsere.first()
+    val ende = erster.obj("validTime")["endTime"]!!.jsonPrimitive.content
+    Lawine(
+        level = unten, levelAbove = if (oben > 0) oben else unten, treeline = grenze?.toIntOrNull(), problems = probleme.toList(),
+        aktuell = java.time.OffsetDateTime.parse(ende).toInstant().isAfter(java.time.Instant.now()),
+        region = erster.arr("regions").map { it.jsonObject }.firstOrNull { it["regionID"]?.jsonPrimitive?.content in LAWINEN_REGIONEN }?.get("name")?.jsonPrimitive?.content,
+        veroeffentlicht = erster["publicationTime"]?.jsonPrimitive?.content?.take(10),
+    )
+}.getOrNull()
 
 /** Messpunkte vom Tal bis zum Gipfel, wie STATIONS in js/services/weather.js */
 private data class Messpunkt(val name: String, val lat: Double, val lng: Double, val ele: Int)
@@ -68,7 +121,8 @@ fun zustand(code: Int): String = when {
 
 /** Live von Open-Meteo (frei, ohne Schlüssel, ohne Cookies). Ohne Internet: Beispieldaten. */
 suspend fun wetterLaden(context: Context): Wetter = withContext(Dispatchers.IO) {
-    runCatching { liveWetter() }.getOrElse { beispielWetter(context) }
+    val w = runCatching { liveWetter() }.getOrElse { beispielWetter(context) }
+    if (w.beispiel) w else w.copy(lawine = lawineLaden(if (java.util.Locale.getDefault().language == "en") "en" else "de"))
 }
 
 private fun liveWetter(): Wetter {
@@ -143,6 +197,7 @@ private data class FakeWetter(
     val sunrise: String? = null,
     val sunset: String? = null,
     val hourly: List<FakeStunde> = emptyList(),
+    val avalanche: Lawine? = null,
 )
 
 @Serializable private data class FakeStation(val name: String, val ele: Int, val temp: Int, val condition: String)
@@ -158,6 +213,6 @@ private fun beispielWetter(context: Context): Wetter {
         schneeBerg = f.snow.mountain, schneeTal = f.snow.valley, neuschnee = f.snow.fresh,
         nullgrad = f.freezingLevel, sonnenaufgang = f.sunrise, sonnenuntergang = f.sunset, uv = null,
         stunden = f.hourly.map { Stunde(it.time, it.temp, it.condition) },
-        quelle = "Beispieldaten", stand = "", beispiel = true,
+        quelle = "Beispieldaten", stand = "", beispiel = true, lawine = f.avalanche,
     )
 }

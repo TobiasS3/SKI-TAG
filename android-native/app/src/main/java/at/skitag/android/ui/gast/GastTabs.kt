@@ -1,6 +1,7 @@
 package at.skitag.android.ui.gast
 
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Canvas
@@ -65,6 +66,7 @@ import at.skitag.android.data.TagStand
 import at.skitag.android.data.Wetter
 import at.skitag.android.data.abstand
 import at.skitag.android.data.meterText
+import at.skitag.android.data.Lawine
 import at.skitag.android.ui.SkiFarben
 import at.skitag.android.ui.Symbol
 import at.skitag.android.ui.farbeAus
@@ -383,6 +385,7 @@ fun WetterTab(wetter: Wetter?, onNeu: () -> Unit, onChip: () -> Unit) {
                         }
                     }
                 }
+                item { LawinenKarte(wetter.lawine) }
                 item {
                     val sonne = if (wetter.sonnenaufgang != null) "${stringResource(R.string.weather_sun)} ${wetter.sonnenaufgang} – ${wetter.sonnenuntergang}" else null
                     val uv = wetter.uv?.let { stringResource(R.string.weather_uv, String.format(Locale.GERMAN, "%.0f", it)) }
@@ -495,4 +498,87 @@ private fun ReichweitenKarte(r: Reichweite, leute: List<at.skitag.android.data.M
             if (r.chips.isEmpty()) Text(stringResource(R.string.range_nobody), style = MaterialTheme.typography.bodyMedium, color = gf.ink3, modifier = Modifier.padding(top = 10.dp))
         }
     }
+}
+
+// --- Lawinengefahr (wie avalancheCard in weather-panel.js) ----------------------------------------
+
+private val LAWINEN_FARBEN = listOf(Color(0xFFB8C2D6), Color(0xFFCCFF66), Color(0xFFFFFF00), Color(0xFFFF9900), Color(0xFFFF0000), Color(0xFF8B0000))
+
+@Composable
+private fun LawinenKarte(a: Lawine?) {
+    val gf = at.skitag.android.ui.GastFarben
+    val context = androidx.compose.ui.platform.LocalContext.current
+    at.skitag.android.ui.Papier(Modifier.fillMaxWidth().padding(horizontal = 16.dp), form = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)) {
+        Column(Modifier.padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.aval_title), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = gf.navy, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.aval_link), fontWeight = FontWeight.Bold, color = gf.navy, fontSize = 13.sp,
+                    modifier = Modifier.clip(CircleShape).background(gf.ice).clickable {
+                        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://lawinen.report")))
+                    }.padding(horizontal = 12.dp, vertical = 6.dp))
+            }
+            Spacer(Modifier.height(12.dp))
+            if (a == null || !a.aktuell) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    StufenZeichen(null)
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text(stringResource(R.string.aval_no_report), fontWeight = FontWeight.ExtraBold, color = gf.navy)
+                        Text(if (a != null) stringResource(R.string.aval_last_report, a.veroeffentlicht ?: "") else stringResource(R.string.aval_unreachable),
+                            style = MaterialTheme.typography.bodySmall, color = gf.ink3)
+                    }
+                }
+            } else {
+                LawinenStufe(a.levelAbove, a.treeline?.let { stringResource(R.string.aval_above, it) } ?: stringResource(R.string.aval_all))
+                if (a.treeline != null) { Spacer(Modifier.height(8.dp)); LawinenStufe(a.level, stringResource(R.string.aval_below, a.treeline)) }
+                // Skala 1–5, die aktuelle Stufe hervorgehoben
+                Row(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    (1..5).forEach { n ->
+                        Box(Modifier.weight(1f).height(if (n == a.levelAbove) 10.dp else 6.dp).clip(CircleShape).background(LAWINEN_FARBEN[n]))
+                    }
+                }
+                if (a.problems.isNotEmpty()) Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    a.problems.forEach { p -> lawinenProblem(p)?.let { id ->
+                        Text(stringResource(id), fontWeight = FontWeight.Bold, color = gf.navy, fontSize = 13.sp,
+                            modifier = Modifier.clip(CircleShape).background(gf.ice).padding(horizontal = 10.dp, vertical = 4.dp))
+                    } }
+                }
+            }
+            Text(listOfNotNull(a?.region?.let { "$it." }, stringResource(R.string.aval_note)).joinToString(" "),
+                style = MaterialTheme.typography.bodySmall, color = gf.ink3, modifier = Modifier.padding(top = 10.dp))
+        }
+    }
+}
+
+@Composable
+private fun LawinenStufe(stufe: Int, wo: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        StufenZeichen(stufe)
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(wo, style = MaterialTheme.typography.labelLarge, color = at.skitag.android.ui.GastFarben.ink3, fontWeight = FontWeight.Bold)
+            Text(stringResource(when (stufe) { 1 -> R.string.aval_level_1; 2 -> R.string.aval_level_2; 3 -> R.string.aval_level_3; 4 -> R.string.aval_level_4; else -> R.string.aval_level_5 }),
+                fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = at.skitag.android.ui.GastFarben.navy)
+        }
+    }
+}
+
+/** Raute in der Farbe der Gefahrenstufe (europäische Skala), Zahl darin */
+@Composable
+private fun StufenZeichen(stufe: Int?) {
+    Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(34.dp).graphicsLayer { rotationZ = 45f }.clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+            .background(LAWINEN_FARBEN[stufe ?: 0]))
+        Text(stufe?.toString() ?: "–", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = if ((stufe ?: 0) >= 4) Color.White else at.skitag.android.ui.GastFarben.navy)
+    }
+}
+
+private fun lawinenProblem(p: String): Int? = when (p) {
+    "wind_slab" -> R.string.aval_problem_wind_slab
+    "new_snow" -> R.string.aval_problem_new_snow
+    "persistent_weak_layers" -> R.string.aval_problem_persistent_weak_layers
+    "wet_snow" -> R.string.aval_problem_wet_snow
+    "gliding_snow" -> R.string.aval_problem_gliding_snow
+    "favourable_situation" -> R.string.aval_problem_favourable_situation
+    else -> null
 }
