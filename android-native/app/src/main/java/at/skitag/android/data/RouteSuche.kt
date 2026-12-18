@@ -150,7 +150,7 @@ fun SkiKarte.suchIndex(): List<Ziel> {
     val liste = ArrayList<Ziel>()
     d.huts.forEach { h ->
         val k = naechsterKnoten(h.pos[0], h.pos[1])
-        liste += Ziel("hut", h.name, h.kind, h.pos[0], h.pos[1], k, hoehe = h.ele)
+        liste += Ziel("hut", h.name, null, h.pos[0], h.pos[1], k, hoehe = h.ele)
     }
     val lifte = HashSet<Int>()
     edges.forEach { e ->

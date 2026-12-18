@@ -17,6 +17,8 @@ import at.skitag.android.data.Uhr
 import at.skitag.android.data.Wetter
 import at.skitag.android.data.http
 import at.skitag.android.data.wetterLaden
+import at.skitag.android.data.route
+import at.skitag.android.data.suchIndex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -147,6 +149,45 @@ class GastModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(app)
     private val letzterLiftGemeldet = mutableSetOf<Long>()
     private var liftDatei: at.skitag.android.data.LiftStatusDatei? = null
     private val heimKey = "heim_${java.time.LocalDate.now()}"
+    // --- Route (wie slopes-panel.js): Ziel, Einstellung, Ergebnis ---------------------------------
+    private val _suchIndex = MutableStateFlow<List<at.skitag.android.data.Ziel>>(emptyList())
+    val suchIndex: StateFlow<List<at.skitag.android.data.Ziel>> = _suchIndex.asStateFlow()
+    private val _routeZiel = MutableStateFlow<at.skitag.android.data.Ziel?>(null)
+    val routeZiel: StateFlow<at.skitag.android.data.Ziel?> = _routeZiel.asStateFlow()
+    private val _routeArt = MutableStateFlow(at.skitag.android.data.RoutenArt.SCHNELL)
+    val routeArt: StateFlow<at.skitag.android.data.RoutenArt> = _routeArt.asStateFlow()
+    private val _route = MutableStateFlow<at.skitag.android.data.RoutenErgebnis?>(null)
+    val route: StateFlow<at.skitag.android.data.RoutenErgebnis?> = _route.asStateFlow()
+    private var routeJob: Job? = null
+
+    fun routeZu(z: at.skitag.android.data.Ziel?) { _routeZiel.value = z; routeRechnen() }
+    fun routeArtSetzen(a: at.skitag.android.data.RoutenArt) { _routeArt.value = a; routeRechnen() }
+
+    /** Ziel „Talstation“ für den Vorschlag „Schnellster Weg ins Tal“ und den Knopf beim letzten Lift */
+    fun talZiel(): at.skitag.android.data.Ziel? {
+        val k = _karte.value ?: return null
+        val d = k.daten
+        val ich = ich ?: return null
+        val h = heim ?: d.edges.filter { it.kind == "lift" && d.ele[it.a] <= TAL_HOEHE && it.a in k.coreSet }
+            .minByOrNull { at.skitag.android.data.abstand(ich.lat, ich.lng, k.nodes[it.a][0], k.nodes[it.a][1]) }?.a ?: return null
+        val lift = d.edges.firstOrNull { it.kind == "lift" && it.a == h }?.ref?.let { d.lifts.getOrNull(it)?.name }
+        return at.skitag.android.data.Ziel("lift", lift ?: "Tal", null, k.nodes[h][0], k.nodes[h][1], h, hoehe = d.ele[h])
+    }
+
+    private fun routeRechnen() {
+        routeJob?.cancel()
+        val z = _routeZiel.value
+        val k = _karte.value
+        val ich = ich
+        if (z == null || k == null || ich == null) { _route.value = null; return }
+        _route.value = null
+        val zu = _lifte.value.filter { !it.zustand.laeuft }.map { it.eintrag.lift.name }.toSet()
+        val gesperrt = k.daten.lifts.withIndex().filter { it.value.name in zu }.map { it.index }.toSet()
+        routeJob = viewModelScope.launch {
+            _route.value = withContext(Dispatchers.Default) { with(k) { route(ich.lat, ich.lng, z.knoten, _routeArt.value, gesperrt) } }
+        }
+    }
+
     /** Talstation, an der der Tag begonnen hat (Knoten) */
     var heim: Int? = prefs.getInt(heimKey, -1).takeIf { it >= 0 }; private set
 
@@ -231,6 +272,7 @@ class GastModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(app)
             l.beiEigenerPosition = z::neu
             launch { l.positionen.collect { _positionen.value = it; pruefen(it); letzterLiftRechnen() } }
             liftDatei = at.skitag.android.data.liftStatusLaden(app)
+            launch(Dispatchers.Default) { _suchIndex.value = with(k) { suchIndex() } }
             lifteRechnen()
             launch { while (true) { delay(60_000); letzterLiftRechnen(erzwingen = true); lifteRechnen() } }
             if (sitzung.istFake) launch {

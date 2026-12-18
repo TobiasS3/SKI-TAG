@@ -102,6 +102,7 @@ enum class Tab(val titel: Int, val symbol: Int) {
     TAG(R.string.tab_day, R.drawable.ic_downhill_skiing),
     GRUPPE(R.string.tab_group, R.drawable.ic_group),
     WETTER(R.string.tab_weather, R.drawable.ic_partly_cloudy_day),
+    ROUTE(R.string.tab_route, R.drawable.ic_js_route),
 }
 
 /** Die drei Ansichten nach dem Login (wie views/guest/guest-mode.js) */
@@ -110,11 +111,11 @@ enum class Modus(
     @DrawableRes val symbol: Int, val farbe: Color, val tabs: List<Tab>,
 ) {
     SOLO(R.string.mode_solo, R.string.mode_solo_lead, R.string.mode_solo_what, R.string.mode_solo_short,
-        R.drawable.ic_downhill_skiing, GastFarben.solo, listOf(Tab.TAG, Tab.WETTER)),
+        R.drawable.ic_downhill_skiing, GastFarben.solo, listOf(Tab.TAG, Tab.ROUTE, Tab.WETTER)),
     GRUPPE(R.string.mode_group, R.string.mode_group_lead, R.string.mode_group_what, R.string.mode_group_short,
-        R.drawable.ic_group, GastFarben.gruppe, listOf(Tab.GRUPPE, Tab.TAG, Tab.WETTER)),
+        R.drawable.ic_group, GastFarben.gruppe, listOf(Tab.GRUPPE, Tab.ROUTE, Tab.WETTER)),
     ALLES(R.string.mode_all, R.string.mode_all_lead, R.string.mode_all_what, R.string.mode_all_short,
-        R.drawable.ic_js_layers, GastFarben.alles, listOf(Tab.TAG, Tab.GRUPPE, Tab.WETTER)),
+        R.drawable.ic_js_layers, GastFarben.alles, listOf(Tab.TAG, Tab.ROUTE, Tab.GRUPPE, Tab.WETTER)),
 }
 
 internal val LIFTE_ZU: LocalTime = LocalTime.of(16, 30)
@@ -231,10 +232,25 @@ private fun GastKarte(sitzung: Sitzung, modell: GastModell, modus: Modus, onModu
     val reichweite by modell.reichweite.collectAsState()
     val letzterLift by modell.letzterLift.collectAsState()
     val liftZeilen by modell.lifte.collectAsState()
+    val sheet = rememberBottomSheetScaffoldState()
     var liftBlatt by remember { mutableStateOf(false) }
+    val suchIndex by modell.suchIndex.collectAsState()
+    val routeZiel by modell.routeZiel.collectAsState()
+    val routeArt by modell.routeArt.collectAsState()
+    val routeErgebnis by modell.route.collectAsState()
+    val routeLinien = (routeErgebnis as? at.skitag.android.data.RoutenErgebnis.Ok)?.let { listOf(routenLinie(it.route)) } ?: emptyList()
+    // Neue Route: Karte zeigt sie kurz (3 s), dann kommt das Blatt mit der Beschreibung zurück
+    LaunchedEffect(routeErgebnis) {
+        val r = (routeErgebnis as? at.skitag.android.data.RoutenErgebnis.Ok)?.route ?: return@LaunchedEffect
+        val p = r.punkte
+        if (p.isEmpty()) return@LaunchedEffect
+        kameraZiel = KameraZiel(p.sumOf { it[0] } / p.size, p.sumOf { it[1] } / p.size, 13.2)
+        sheet.bottomSheetState.partialExpand()
+        kotlinx.coroutines.delay(3000)
+        sheet.bottomSheetState.expand()
+    }
     LaunchedEffect(Unit) { modell.meldung.collect { snackbar.showSnackbar(it) } }
     val scope = rememberCoroutineScope()
-    val sheet = rememberBottomSheetScaffoldState()
 
     val ich = sitzung.chip?.let { positionen[it] }
     val markierungen = remember(positionen, gruppe) {
@@ -299,6 +315,12 @@ private fun GastKarte(sitzung: Sitzung, modell: GastModell, modus: Modus, onModu
                             )
                             Tab.TAG -> MeinTagTab(tag, karte, onStart = modell::trackingStarten, onChip = { chipMenue = true },
                                 restMinuten = Duration.between(modell.uhr.zeit(), LIFTE_ZU).toMinutes())
+                            Tab.ROUTE -> RouteTab(
+                                suchIndex, ich, routeZiel, routeArt, routeErgebnis, rechnet = routeZiel != null && routeErgebnis == null,
+                                jetzt = modell.uhr.zeit(), tal = remember(ich != null, karte) { modell.talZiel() },
+                                onZiel = modell::routeZu, onArt = modell::routeArtSetzen,
+                                onZeigen = { z -> kameraZiel = KameraZiel(z.lat, z.lng, 15.0); scope.launch { sheet.bottomSheetState.partialExpand() } },
+                            )
                             Tab.WETTER -> WetterTab(wetter, onNeu = modell::wetterNeu, onChip = { chipMenue = true })
                         }
                     }
@@ -311,6 +333,7 @@ private fun GastKarte(sitzung: Sitzung, modell: GastModell, modus: Modus, onModu
                         karte = k, markierungen = markierungen, kameraZiel = kameraZiel,
                         modifier = Modifier.fillMaxSize(),
                         obenFrei = with(dichte) { 140.dp.roundToPx() }, untenFrei = with(dichte) { peek.roundToPx() },
+                        extra = at.skitag.android.ui.karte.KartenExtra(linien = routeLinien),
                     )
                 } ?: Box(Modifier.fillMaxSize().background(GastFarben.snow), contentAlignment = Alignment.Center) { at.skitag.android.ui.Laden() }
 
@@ -338,7 +361,9 @@ private fun GastKarte(sitzung: Sitzung, modell: GastModell, modus: Modus, onModu
                         lifte = liftZeilen.takeIf { it.isNotEmpty() }?.let { l -> l.count { it.zustand.laeuft } to l.size },
                         onLifte = { liftBlatt = true },
                     )
-                    letzterLift?.let { LetzterLiftHinweis(it, onWeg = modell::letzterLiftWeg) }
+                    letzterLift?.let { LetzterLiftHinweis(it, onWeg = modell::letzterLiftWeg, onRoute = {
+                        modell.talZiel()?.let { z -> modell.routeZu(z); tabs.indexOf(Tab.ROUTE).takeIf { i -> i >= 0 }?.let { i -> tab = i } }
+                    }) }
                     AnimatedVisibility(hinweis && !tag.laeuft && !tag.beendet && !chipMenue, enter = slideInVertically() + fadeIn(), exit = fadeOut()) {
                         TrackingHinweis(
                             onStart = { modell.trackingStarten(); scope.launch { snackbar.showSnackbar(context.getString(R.string.day_stop_where)) } },
@@ -714,11 +739,11 @@ private fun MenueGross(titel: String, unter: String?, @DrawableRes symbol: Int, 
 
 /** Hinweis „Letzter Lift“ unter der Kopfleiste (wie .lastlift in der Browser-App) */
 @Composable
-private fun LetzterLiftHinweis(l: LetzterLift, onWeg: () -> Unit) {
+private fun LetzterLiftHinweis(l: LetzterLift, onWeg: () -> Unit, onRoute: () -> Unit) {
     val gf = at.skitag.android.ui.GastFarben
     val form = RoundedCornerShape(24.dp)
     Row(
-        Modifier.fillMaxWidth().padding(top = 10.dp).schatten2(form).clip(form).background(Color.White)
+        Modifier.fillMaxWidth().padding(top = 10.dp).schatten2(form).clip(form).background(Color.White).clickable(onClick = onRoute)
             .border(2.dp, if (l.zuSpaet) gf.sun else gf.navy, form).padding(start = 12.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

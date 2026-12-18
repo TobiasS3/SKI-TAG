@@ -10,8 +10,8 @@ Was die Browser-App (`views/`, `js/`) kann und wie weit die native App ist.
 | Gast-SOS landet im Leitstand (`fake-ops.js`) | ✓ | gemeinsame Datei im Gerät, Gast beendet → „cancelled“ |
 | Notruf-Vollbild für Mitarbeiter mit Ton und Countdown (`staff/alarm-detail.js`) | ✓ | |
 | Alarm an nächsten freien Mitarbeiter, 60 s Weitergabe | ✓ | |
-| Reichweiten-Alarm unterm Radar (`guest/range-alarm.js`) | ✗ | |
-| Letzter Lift: wann Richtung Tal (`guest/last-lift.js`) | ✗ | |
+| Reichweiten-Alarm unterm Radar (`guest/range-alarm.js`) | ✓ | Gruppe-Tab, Schieber + Personen |
+| Letzter Lift: wann Richtung Tal (`guest/last-lift.js`) | ✓ | Hinweis unter der Kopfleiste, tippen = Route ins Tal |
 | Meldung oben mit Knopf und × (`guest/top-note.js`) | ◐ | nur Tracking-Hinweis |
 
 ## Login
@@ -21,7 +21,7 @@ Was die Browser-App (`views/`, `js/`) kann und wie weit die native App ist.
 | Startfilm über die Skikarte (`login/hero-film.js`) | ✓ | |
 | Skifahrer carvt, Iris (`login/login-view.js`) | ✓ | Gäste: Iris, dann Ansicht-Auswahl |
 | Anzeigetafel Lifte/Temperatur/Schnee | ✓ | |
-| Sprache Englisch (`core/i18n.js`) | ✗ | |
+| Sprache Englisch (`core/i18n.js`) | ✓ | `values-en`, erzeugt mit `werkzeuge/texte-englisch.js` |
 | Zugang läuft um Mitternacht aus (`core/session.js`) | ✓ | |
 
 ## Gast
@@ -35,9 +35,9 @@ Was die Browser-App (`views/`, `js/`) kann und wie weit die native App ist.
 | Radar (`group-panel.js`) | ✗ | |
 | Rangliste der Gruppe (`group-race.js`) | ✗ | |
 | Wetter + Lawinenbericht (`weather-panel.js`) | ◐ | Lawinenstufe fehlt |
-| Route-Tab mit Wegbeschreibung (`slopes-panel.js`) | ✗ | Wegsuche (`SkiKarte.wegFinden`) gibt es schon |
-| Lift- und Pistenstatus oben (`lifts-panel.js`) | ✗ | |
-| Suche: Hütten, Lifte, Pisten, „Die 10 nächsten“ (`search.js`) | ✗ | |
+| Route-Tab mit Wegbeschreibung (`slopes-panel.js`) | ✓ | `RouteSuche.kt`, `GastRoute.kt`, vier Routenarten |
+| Lift- und Pistenstatus oben (`lifts-panel.js`) | ✓ | `LiftBlatt.kt` |
+| Suche: Hütten, Lifte, Pisten, „Die 10 nächsten“ (`search.js`) | ✓ | im Route-Tab |
 | Chip verbinden nach dem Login (`chip-connect.js`) | ✗ | |
 | Tag starten wie am Drehkreuz (`day-start.js`) | ✗ | |
 | Rückfrage „Tag beenden?“ mit Zahlen (`day-stop.js`) | ◐ | einfacher Dialog |
