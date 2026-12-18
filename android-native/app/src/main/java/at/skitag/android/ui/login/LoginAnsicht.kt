@@ -52,6 +52,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -94,6 +96,8 @@ fun LoginAnsicht(onAngemeldet: (Sitzung) -> Unit) {
     var fehler by remember { mutableStateOf<Int?>(null) }
     var prueft by remember { mutableStateOf(false) }
     val codeFokus = remember { FocusRequester() }
+    var erfolg by remember { mutableStateOf<Sitzung?>(null) }
+    var knopfMitte by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
 
     val karte by produceState<SkiKarte?>(null) { value = Daten.karte(context) }
     val wetter by produceState<Wetter?>(null) { value = wetterLaden(context) }
@@ -113,7 +117,7 @@ fun LoginAnsicht(onAngemeldet: (Sitzung) -> Unit) {
         tastatur?.hide()
         scope.launch {
             when (val e = anmelden(context, code, name)) {
-                is LoginErgebnis.Ok -> onAngemeldet(e.sitzung)
+                is LoginErgebnis.Ok -> { erfolg = e.sitzung; return@launch }
                 LoginErgebnis.NameFalsch -> fehler = R.string.login_error_name
                 LoginErgebnis.Unbekannt -> fehler = R.string.login_error_unknown
                 LoginErgebnis.Gesperrt -> fehler = R.string.login_error_locked
@@ -123,6 +127,7 @@ fun LoginAnsicht(onAngemeldet: (Sitzung) -> Unit) {
         }
     }
 
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier
             .fillMaxSize()
@@ -202,7 +207,9 @@ fun LoginAnsicht(onAngemeldet: (Sitzung) -> Unit) {
                 Spacer(Modifier.height(20.dp))
                 Button(
                     onClick = ::einloggen,
-                    modifier = Modifier.fillMaxWidth().height(60.dp),
+                    modifier = Modifier.fillMaxWidth().height(60.dp).onGloballyPositioned { k ->
+                        val p = k.positionInRoot(); knopfMitte = androidx.compose.ui.geometry.Offset(p.x + k.size.width / 2f, p.y + k.size.height / 2f)
+                    },
                     shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(),
                 ) {
@@ -226,6 +233,11 @@ fun LoginAnsicht(onAngemeldet: (Sitzung) -> Unit) {
                 }
             }
         }
+    }
+    // Nach dem Einloggen: Skifahrer carvt, Iris wird dunkel (Gäste: nur Iris, dann Ansicht-Auswahl)
+    erfolg?.let { s ->
+        Abfahrt(knopfMitte, mitSkifahrer = s.rolle != "guest") { onAngemeldet(s) }
+    }
     }
 }
 
