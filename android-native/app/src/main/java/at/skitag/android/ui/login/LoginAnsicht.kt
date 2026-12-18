@@ -49,6 +49,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -140,13 +141,26 @@ fun LoginAnsicht(onAngemeldet: (Sitzung) -> Unit) {
             // Startfilm wie in der Browser-App: Flug über die echten Pisten
             karte?.let { HeldenFilm(it, Modifier.matchParentSize()) }
             Column(Modifier.statusBarsPadding().padding(horizontal = 24.dp)) {
-                Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         Modifier.size(40.dp).background(SkiFarben.sky, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) { Symbol(R.drawable.ic_landscape, null, Modifier.size(24.dp), Color.White) }
                     Spacer(Modifier.width(12.dp))
                     Text(stringResource(R.string.app_name), color = Color.White, style = MaterialTheme.typography.titleLarge)
+                    Spacer(Modifier.weight(1f))
+                    // Sprache wie in der Browser-App: Knopf oben rechts zeigt die andere Sprache
+                    val activity = context as? android.app.Activity
+                    Row(
+                        Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.1f)).border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
+                            .clickable { activity?.let { at.skitag.android.ui.Sprache.umschalten(it) } }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Symbol(R.drawable.ic_js_globe, null, Modifier.size(20.dp), Color.White)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.lang_other), color = Color.White, fontWeight = FontWeight.Bold)
+                    }
                 }
                 Spacer(Modifier.height(170.dp))
                 Surface(color = Color.White.copy(alpha = 0.08f), shape = CircleShape) {

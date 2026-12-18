@@ -542,4 +542,7 @@
     <string name="lastlift_missed">%1$s (zu um %2$s) schaffen Sie nicht mehr</string>
     <string name="lastlift_none_hint">Fragen Sie an der nächsten Station nach dem Weg ins Tal oder dem Skibus.</string>
     <string name="lastlift_toast">Noch %1$d min: Fahren Sie jetzt Richtung Tal. Die %2$s schließt bald.</string>
+    <string name="lang_other">English</string>
+    <string name="group_filter_all">Alle</string>
+    <string name="group_filter_kids">Kinder</string>
 </resources>

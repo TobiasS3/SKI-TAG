@@ -109,7 +109,7 @@ fun GruppenTab(
         LazyColumn(contentPadding = innen, modifier = Modifier.fillMaxSize()) {
             item {
                 at.skitag.android.ui.VerbundeneWahl(
-                    optionen = listOf(at.skitag.android.ui.Wahl("Alle", R.drawable.ic_group), at.skitag.android.ui.Wahl("Kinder")),
+                    optionen = listOf(at.skitag.android.ui.Wahl(stringResource(R.string.group_filter_all), R.drawable.ic_group), at.skitag.android.ui.Wahl(stringResource(R.string.group_filter_kids))),
                     gewaehlt = if (filter == "kinder") 1 else 0,
                     onWahl = { filter = if (it == 1) "kinder" else "alle" },
                     modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 6.dp).fillMaxWidth(0.62f),

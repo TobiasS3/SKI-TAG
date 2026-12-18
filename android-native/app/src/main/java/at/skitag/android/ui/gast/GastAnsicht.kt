@@ -632,6 +632,16 @@ private fun ChipMenue(
                             if (an) Symbol(R.drawable.ic_check, null, Modifier.size(26.dp), GastFarben.sun)
                         }
                     }
+                    // Sprache
+                    val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).clickable { activity?.let { at.skitag.android.ui.Sprache.umschalten(it) } }.padding(horizontal = 14.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Symbol(R.drawable.ic_js_globe, null, Modifier.size(22.dp), Color.White.copy(alpha = 0.8f))
+                        Spacer(Modifier.width(14.dp))
+                        Text(stringResource(R.string.lang_other), color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    }
                     // Abmelden
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).clickable { abmeldenFragen = true }.padding(horizontal = 14.dp, vertical = 14.dp),
