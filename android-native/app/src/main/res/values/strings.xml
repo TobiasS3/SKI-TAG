@@ -642,4 +642,13 @@
     <string name="fam_title">Familien-Ziel</string>
     <string name="fam_text">20 Abfahrten gemeinsam, jede Fahrt aus der Gruppe zählt.</string>
     <string name="fam_done">Geschafft, starke Leistung der ganzen Gruppe.</string>
+    <string name="group_radar">Radar</string>
+    <string name="weather_today">Heute</string>
+    <string name="race_title">Rangliste</string>
+    <string name="race_today">Heute, ganzer Tag</string>
+    <string name="race_cat_descent">Höhenmeter</string>
+    <string name="race_cat_km">Pisten-km</string>
+    <string name="race_cat_runs">Abfahrten</string>
+    <string name="race_record">Gruppen-Rekord:</string>
+    <string name="race_start_day">Ihre Werte zählen, sobald Sie bei „Mein Tag“ die Aufzeichnung starten.</string>
 </resources>

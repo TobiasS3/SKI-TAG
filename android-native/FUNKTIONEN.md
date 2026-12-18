@@ -30,10 +30,10 @@ Was die Browser-App (`views/`, `js/`) kann und wie weit die native App ist.
 | Drei Ansichten + Umschalten im Chip-Menü (`guest-mode.js`) | ✓ | |
 | Tracking starten / Tag beenden, Hinweis mit Pfeil (`day-coach.js`) | ✓ | |
 | Mein Tag: Zahlen, Höhenprofil, Abfahrten (`tracking.js`, `day-stats.js`) | ✓ | |
-| Abzeichen, Challenges, Hüttenpass (`day-challenges.js`) | ✓ | `Erlebnisse.kt`, `GastErlebnisse.kt`; Familien-Ziel fehlt noch (braucht Zahlen der anderen) |
+| Abzeichen, Challenges, Hüttenpass (`day-challenges.js`) | ✓ | `Erlebnisse.kt`, `GastErlebnisse.kt` |
 | Gruppe: Karten, Vibrieren, Ganze Gruppe rufen (`group-panel.js`) | ✓ | |
-| Radar (`group-panel.js`) | ✗ | |
-| Rangliste der Gruppe (`group-race.js`) | ✗ | |
+| Radar (`group-panel.js`) | ✓ | `GastGruppeExtra.kt`, antippen zeigt die Person |
+| Rangliste der Gruppe (`group-race.js`) | ✓ | mit Gruppen-Rekord, Familien-Ziel in Mein Tag |
 | Wetter + Lawinenbericht (`weather-panel.js`) | ✓ | Lawinenstufe live vom Lawinenwarndienst Tirol |
 | Route-Tab mit Wegbeschreibung (`slopes-panel.js`) | ✓ | `RouteSuche.kt`, `GastRoute.kt`, vier Routenarten |
 | Lift- und Pistenstatus oben (`lifts-panel.js`) | ✓ | `LiftBlatt.kt` |

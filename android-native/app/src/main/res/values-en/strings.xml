@@ -613,4 +613,13 @@
     <string name="fam_title">Family goal</string>
     <string name="fam_text">20 runs together, every run in the group counts.</string>
     <string name="fam_done">Done, great effort by the whole group.</string>
+    <string name="group_radar">Radar</string>
+    <string name="weather_today">today</string>
+    <string name="race_title">Leaderboard</string>
+    <string name="race_today">Today, whole day</string>
+    <string name="race_cat_descent">Vertical</string>
+    <string name="race_cat_km">Slope km</string>
+    <string name="race_cat_runs">Runs</string>
+    <string name="race_record">Group record:</string>
+    <string name="race_start_day">Your numbers count as soon as you start recording in “My day”.</string>
 </resources>

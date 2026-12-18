@@ -97,6 +97,8 @@ fun GruppenTab(
     onChip: () -> Unit,
     reichweite: Reichweite = Reichweite(),
     onReichweite: (Reichweite) -> Unit = {},
+    eigen: TagStand = TagStand(),
+    andereStand: Map<String, TagStand> = emptyMap(),
 ) {
     var frage by remember { mutableStateOf<Pair<String?, String>?>(null) }
     var filter by remember { mutableStateOf("alle") }
@@ -169,7 +171,9 @@ fun GruppenTab(
                 Text(stringResource(R.string.group_signal_explain), style = MaterialTheme.typography.bodyMedium, color = at.skitag.android.ui.GastFarben.ink3,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 10.dp))
             }
+            item { RadarKarte(sitzung, gruppe, positionen, reichweite, onZeigen) }
             item { ReichweitenKarte(reichweite, andere, onReichweite) }
+            item { RanglisteKarte(sitzung, gruppe, eigen, andereStand) }
         }
     }
     frage?.let { (chip, name) ->
@@ -188,7 +192,7 @@ fun GruppenTab(
 
 @Composable
 fun MeinTagTab(tag: TagStand, karte: SkiKarte?, onStart: () -> Unit, onChip: () -> Unit, restMinuten: Long = 0,
-    ich: at.skitag.android.data.Position? = null, onHuette: (String, Double, Double) -> Unit = { _, _, _ -> }) {
+    ich: at.skitag.android.data.Position? = null, onHuette: (String, Double, Double) -> Unit = { _, _, _ -> }, familie: Int? = null) {
     TabSeite(null, onChip) { innen ->
         LazyColumn(contentPadding = innen, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
@@ -268,6 +272,7 @@ fun MeinTagTab(tag: TagStand, karte: SkiKarte?, onStart: () -> Unit, onChip: () 
                     item { EntdeckerKarte(tag, karte) }
                 }
                 item { AbzeichenKarte(tag) }
+                familie?.let { n -> item { FamilienKarte(n) } }
                 if (tag.laeufe.isNotEmpty()) {
                     item { at.skitag.android.ui.BlockTitel(stringResource(R.string.day_run_list)) }
                     val liste = tag.laeufe.reversed()

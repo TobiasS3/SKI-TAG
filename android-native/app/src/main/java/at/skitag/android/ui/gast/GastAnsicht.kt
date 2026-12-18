@@ -235,6 +235,7 @@ private fun GastKarte(sitzung: Sitzung, modell: GastModell, modus: Modus, onModu
     val sheet = rememberBottomSheetScaffoldState()
     var liftBlatt by remember { mutableStateOf(false) }
     val suchIndex by modell.suchIndex.collectAsState()
+    val gruppenStand by modell.gruppenStand.collectAsState()
     val routeZiel by modell.routeZiel.collectAsState()
     val routeArt by modell.routeArt.collectAsState()
     val routeErgebnis by modell.route.collectAsState()
@@ -299,7 +300,7 @@ private fun GastKarte(sitzung: Sitzung, modell: GastModell, modus: Modus, onModu
                         when (aktuell) {
                             Tab.GRUPPE -> GruppenTab(
                                 sitzung, gruppe, positionen,
-                                reichweite = reichweite, onReichweite = modell::reichweiteSetzen,
+                                reichweite = reichweite, onReichweite = modell::reichweiteSetzen, eigen = tag, andereStand = gruppenStand,
                                 onZeigen = { p -> kameraZiel = KameraZiel(p.lat, p.lng, 15.0); scope.launch { sheet.bottomSheetState.partialExpand() } },
                                 onVibrieren = { chip, name ->
                                     scope.launch {
@@ -315,6 +316,7 @@ private fun GastKarte(sitzung: Sitzung, modell: GastModell, modus: Modus, onModu
                             )
                             Tab.TAG -> MeinTagTab(tag, karte, onStart = modell::trackingStarten, onChip = { chipMenue = true },
                                 restMinuten = Duration.between(modell.uhr.zeit(), LIFTE_ZU).toMinutes(), ich = ich,
+                                familie = gruppe?.let { tag.abfahrten + gruppenStand.values.sumOf { it.abfahrten } },
                                 onHuette = { n, _, _ ->
                                     suchIndex.firstOrNull { it.typ == "hut" && it.name == n }?.let { z ->
                                         modell.routeZu(z); tabs.indexOf(Tab.ROUTE).takeIf { i -> i >= 0 }?.let { i -> tab = i }

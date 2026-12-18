@@ -190,6 +190,22 @@ class GastModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(app)
         }
     }
 
+    // --- Tageswerte der anderen (für Rangliste und Familien-Ziel), aus ihren Chip-Signalen ---------
+    private val andereZaehler = HashMap<String, TagZaehler>()
+    private val _gruppenStand = MutableStateFlow<Map<String, TagStand>>(emptyMap())
+    val gruppenStand: StateFlow<Map<String, TagStand>> = _gruppenStand.asStateFlow()
+
+    private fun andereZaehlen(m: Map<String, Position>) {
+        val k = _karte.value ?: return
+        var neu = false
+        m.forEach { (chip, p) ->
+            if (chip == sitzung.chip || chip.isEmpty()) return@forEach
+            val z = andereZaehler.getOrPut(chip) { TagZaehler(k).also { it.starten(p.time) } }
+            if (z.stand.value.jetztZeit != p.time) { z.neu(p); neu = true }
+        }
+        if (neu) _gruppenStand.value = andereZaehler.mapValues { it.value.stand.value }
+    }
+
     /** Talstation, an der der Tag begonnen hat (Knoten) */
     var heim: Int? = prefs.getInt(heimKey, -1).takeIf { it >= 0 }; private set
 
@@ -280,7 +296,7 @@ class GastModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(app)
             }
             val l = GastLive(app, k, sitzung, viewModelScope).also { live = it }
             l.beiEigenerPosition = z::neu
-            launch { l.positionen.collect { _positionen.value = it; pruefen(it); letzterLiftRechnen() } }
+            launch { l.positionen.collect { _positionen.value = it; pruefen(it); letzterLiftRechnen(); andereZaehlen(it) } }
             liftDatei = at.skitag.android.data.liftStatusLaden(app)
             launch(Dispatchers.Default) { _suchIndex.value = with(k) { suchIndex() } }
             lifteRechnen()
