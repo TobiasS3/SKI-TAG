@@ -535,4 +535,11 @@
     <string name="range_nobody">Haken Sie an, auf wen Sie aufpassen möchten.</string>
     <string name="range_out">%1$s ist außer Reichweite, %2$s entfernt. Ihr Chip vibriert.</string>
     <string name="range_back">%1$s ist wieder in Reichweite</string>
+    <string name="lastlift_closes">%1$s schließt um %2$s</string>
+    <string name="lastlift_leave_by">Spätestens %1$s los Richtung Tal · noch %2$d min</string>
+    <string name="lastlift_start">Route zeigen</string>
+    <string name="lastlift_none">Kein Rückweg mehr mit Liften</string>
+    <string name="lastlift_missed">%1$s (zu um %2$s) schaffen Sie nicht mehr</string>
+    <string name="lastlift_none_hint">Fragen Sie an der nächsten Station nach dem Weg ins Tal oder dem Skibus.</string>
+    <string name="lastlift_toast">Noch %1$d min: Fahren Sie jetzt Richtung Tal. Die %2$s schließt bald.</string>
 </resources>

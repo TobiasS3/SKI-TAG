@@ -117,7 +117,7 @@ enum class Modus(
         R.drawable.ic_js_layers, GastFarben.alles, listOf(Tab.TAG, Tab.GRUPPE, Tab.WETTER)),
 }
 
-private val LIFTE_ZU: LocalTime = LocalTime.of(16, 30)
+internal val LIFTE_ZU: LocalTime = LocalTime.of(16, 30)
 
 @Composable
 fun GastAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
@@ -229,6 +229,7 @@ private fun GastKarte(sitzung: Sitzung, modell: GastModell, modus: Modus, onModu
     var kameraZiel by remember { mutableStateOf<KameraZiel?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val reichweite by modell.reichweite.collectAsState()
+    val letzterLift by modell.letzterLift.collectAsState()
     LaunchedEffect(Unit) { modell.meldung.collect { snackbar.showSnackbar(it) } }
     val scope = rememberCoroutineScope()
     val sheet = rememberBottomSheetScaffoldState()
@@ -333,6 +334,7 @@ private fun GastKarte(sitzung: Sitzung, modell: GastModell, modus: Modus, onModu
                         onWetter = { tabs.indexOf(Tab.WETTER).takeIf { it >= 0 }?.let { tab = it }; scope.launch { sheet.bottomSheetState.expand() } },
                         onChip = { chipMenue = true },
                     )
+                    letzterLift?.let { LetzterLiftHinweis(it, onWeg = modell::letzterLiftWeg) }
                     AnimatedVisibility(hinweis && !tag.laeuft && !tag.beendet && !chipMenue, enter = slideInVertically() + fadeIn(), exit = fadeOut()) {
                         TrackingHinweis(
                             onStart = { modell.trackingStarten(); scope.launch { snackbar.showSnackbar(context.getString(R.string.day_stop_where)) } },
@@ -687,5 +689,38 @@ private fun MenueGross(titel: String, unter: String?, @DrawableRes symbol: Int, 
             unter?.let { Text(it, color = farbe.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyMedium) }
         }
         Symbol(R.drawable.ic_chevron_right, null, Modifier.size(22.dp), farbe)
+    }
+}
+
+/** Hinweis „Letzter Lift“ unter der Kopfleiste (wie .lastlift in der Browser-App) */
+@Composable
+private fun LetzterLiftHinweis(l: LetzterLift, onWeg: () -> Unit) {
+    val gf = at.skitag.android.ui.GastFarben
+    val form = RoundedCornerShape(24.dp)
+    Row(
+        Modifier.fillMaxWidth().padding(top = 10.dp).schatten2(form).clip(form).background(Color.White)
+            .border(2.dp, if (l.zuSpaet) gf.sun else gf.navy, form).padding(start = 12.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(48.dp).background(if (l.zuSpaet) gf.sun else gf.navy, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+            Symbol(R.drawable.ic_js_clock, null, Modifier.size(26.dp), Color.White)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                when {
+                    l.keinWeg -> stringResource(R.string.lastlift_none)
+                    l.zuSpaet -> stringResource(R.string.lastlift_missed, l.lift, l.zu)
+                    else -> stringResource(R.string.lastlift_closes, l.lift, l.zu)
+                },
+                fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = gf.navy,
+            )
+            Text(
+                if (l.zuSpaet) stringResource(R.string.lastlift_none_hint)
+                else stringResource(R.string.lastlift_leave_by, l.spaetestens?.toString()?.take(5) ?: "", l.minuten.coerceAtLeast(1).toInt()),
+                style = MaterialTheme.typography.bodyMedium, color = gf.ink3,
+            )
+        }
+        androidx.compose.material3.IconButton(onClick = onWeg) { Symbol(R.drawable.ic_close, null, Modifier.size(22.dp), gf.navy) }
     }
 }

@@ -40,6 +40,18 @@ data class Reichweite(val an: Boolean = true, val meter: Int = 500, val chips: S
 val REICHWEITE_STUFEN = listOf(100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000)
 private const val ZURUECK = 0.85 // erst unter 85 % wieder „in Reichweite“, kein Dauer-Brummen an der Grenze
 
+/**
+ * Letzter Lift (wie last-lift.js): Weg zur Talstation, an der der Tag begonnen hat. Für jeden Lift auf dem Weg
+ * Schließzeit minus Fahrzeit bis dorthin = späteste Abfahrt; die früheste zählt. keinWeg = gar kein Rückweg.
+ */
+data class LetzterLift(val lift: String, val zu: String, val spaetestens: java.time.LocalTime?, val minuten: Long, val keinWeg: Boolean = false) {
+    val zuSpaet: Boolean get() = keinWeg || minuten <= 0
+}
+
+private const val LETZTER_LIFT_AB = 45L        // ab so vielen Minuten vorher zeigen
+private val LETZTER_LIFT_MELDUNG = listOf(30L, 15L, 5L)
+private const val TAL_HOEHE = 1000             // Talstationen liegen tiefer
+
 /** Notruf: aus → Countdown (noch abbrechbar) → aktiv. Fehler = Server nicht erreichbar. */
 sealed interface Notruf {
     data object Aus : Notruf
@@ -116,6 +128,65 @@ class GastModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(app)
         }
     }
 
+    private val _letzterLift = MutableStateFlow<LetzterLift?>(null)
+    val letzterLift: StateFlow<LetzterLift?> = _letzterLift.asStateFlow()
+    private var letzterLiftWeg = false
+    private var letzterLiftZeit = 0L
+    private val letzterLiftGemeldet = mutableSetOf<Long>()
+    private var liftDatei: at.skitag.android.data.LiftStatusDatei? = null
+    private val heimKey = "heim_${java.time.LocalDate.now()}"
+    /** Talstation, an der der Tag begonnen hat (Knoten) */
+    var heim: Int? = prefs.getInt(heimKey, -1).takeIf { it >= 0 }; private set
+
+    fun letzterLiftWeg() { letzterLiftWeg = true; _letzterLift.value = null }
+
+    private fun letzterLiftRechnen(erzwingen: Boolean = false) {
+        val jetzt = System.currentTimeMillis()
+        if (!erzwingen && jetzt - letzterLiftZeit < 15_000) return
+        letzterLiftZeit = jetzt
+        val k = _karte.value ?: return
+        val datei = liftDatei ?: return
+        val ich = ich ?: return
+        val d = k.daten
+        val taeler = d.edges.filter { it.kind == "lift" && d.ele[it.a] <= TAL_HOEHE && it.a in k.coreSet }.distinctBy { it.ref }
+        if (taeler.isEmpty()) return
+        val h = heim ?: taeler.minBy { at.skitag.android.data.abstand(ich.lat, ich.lng, k.nodes[it.a][0], k.nodes[it.a][1]) }.a
+            .also { heim = it; prefs.edit().putInt(heimKey, it).apply() }
+        if (at.skitag.android.data.abstand(ich.lat, ich.lng, k.nodes[h][0], k.nodes[h][1]) < 300) { _letzterLift.value = null; return }
+        val uhrzeit = uhr.zeit()
+        val eingriffe = at.skitag.android.data.FakeEinsaetze.stand.value?.lifte.orEmpty()
+        val weg = k.wegFinden(k.naechsterKnoten(ich.lat, ich.lng), h)
+        val app = getApplication<Application>()
+        val bisLiftsZu = java.time.Duration.between(uhrzeit, LIFTE_ZU).toMinutes()
+        val ergebnis: LetzterLift? = if (weg == null) {
+            if (bisLiftsZu <= LETZTER_LIFT_AB) LetzterLift("", "", null, 0, keinWeg = true) else null
+        } else {
+            var t0 = 0.0
+            var best: LetzterLift? = null
+            for (ei in weg) {
+                val e = k.edges[ei]
+                if (e.kind == "lift") {
+                    val name = k.nameVon(e) ?: continue
+                    val z = at.skitag.android.data.liftZustand(datei, eingriffe, name, uhrzeit)
+                    val spaet = java.time.LocalTime.parse(z.close).minusSeconds(t0.toLong())
+                    val min = java.time.Duration.between(uhrzeit, spaet).toMinutes()
+                    if (best == null || min < best.minuten) best = LetzterLift(name, z.close, spaet, min)
+                }
+                t0 += k.kantenZeit(e)
+            }
+            best
+        }
+        if (ergebnis != null && !ergebnis.keinWeg) {
+            for (m in LETZTER_LIFT_MELDUNG) if (ergebnis.minuten in (m - 4)..m && letzterLiftGemeldet.add(m)) {
+                letzterLiftWeg = false
+                _meldung.tryEmit(app.getString(at.skitag.android.R.string.lastlift_toast, m.toInt(), ergebnis.lift))
+                runCatching { app.getSystemService(android.os.Vibrator::class.java)?.vibrate(android.os.VibrationEffect.createWaveform(longArrayOf(0, 80, 60, 80), -1)) }
+            }
+        }
+        val zeigen = ergebnis != null && !letzterLiftWeg && (ergebnis.keinWeg || (ergebnis.minuten <= LETZTER_LIFT_AB && ergebnis.minuten > -10))
+        _letzterLift.value = if (zeigen) ergebnis else null
+    }
+
     private var live: GastLive? = null
     private var zaehler: TagZaehler? = null
     private var countdown: Job? = null
@@ -146,7 +217,9 @@ class GastModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(app)
             }
             val l = GastLive(app, k, sitzung, viewModelScope).also { live = it }
             l.beiEigenerPosition = z::neu
-            launch { l.positionen.collect { _positionen.value = it; pruefen(it) } }
+            launch { l.positionen.collect { _positionen.value = it; pruefen(it); letzterLiftRechnen() } }
+            liftDatei = at.skitag.android.data.liftStatusLaden(app)
+            launch { while (true) { delay(60_000); letzterLiftRechnen(erzwingen = true) } }
             launch { l.gruppe.collect { _gruppe.value = it } }
             l.starten()
         }
