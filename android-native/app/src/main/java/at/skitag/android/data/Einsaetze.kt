@@ -33,7 +33,7 @@ data class Mitarbeiter(
 data class MietChip(val id: String, val rental: String, val kind: String, val point: String, val since: String)
 
 @Serializable
-data class LogEintrag(val at: Long, val key: String, val name: String? = null, val outcome: String? = null)
+data class LogEintrag(val at: Long, val key: String, val name: String? = null, val outcome: String? = null, val text: String? = null)
 
 @Serializable
 data class Einsatz(
@@ -135,6 +135,9 @@ object FakeEinsaetze {
             eta = m?.let { eta(it, b.pos[0], b.pos[1]) }, log = log,
         )
     }
+
+    /** Testgelände: Team und Chips kommen vom Server (GET /staff, GET /chips) */
+    fun vomServer(t: List<Mitarbeiter>, c: List<MietChip>) { team = t; chips = c }
 
     fun mitarbeiter(id: String?) = team.firstOrNull { it.id == id }
     fun name(id: String?) = mitarbeiter(id)?.name ?: "–"

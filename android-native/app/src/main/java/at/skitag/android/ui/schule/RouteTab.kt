@@ -47,7 +47,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import at.skitag.android.R
-import at.skitag.android.data.FakeRouten
 import at.skitag.android.data.SchulRoute
 import at.skitag.android.data.Wertung
 import at.skitag.android.data.abstand
@@ -96,7 +95,7 @@ fun RouteTab(
     // Karte: Linie der Route (während der Aufnahme die bisherige Spur)
     LaunchedEffect(route?.id, route?.status, sekunde, spurVon) {
         if (route == null) { onAnzeige(null); return@LaunchedEffect }
-        val linie = if (route.status == "recording") FakeRouten.bisher(route).map { it.lat to it.lng } else route.line.map { it[0] to it[1] }
+        val linie = if (route.status == "recording") modell.bisher(route) else route.line.map { it[0] to it[1] }
         val w = rang.firstOrNull { it.student == spurVon }
         onAnzeige(RouteAnzeige(linie, route.status == "recording", w?.path?.map { it[0] to it[1] }, w?.let { farbe(it.color) }))
     }
@@ -121,9 +120,10 @@ fun RouteTab(
                         placeholder = { Text(stringResource(R.string.route_name_placeholder)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     Button(
                         onClick = {
-                            val a = modell.routeStarten(name)
-                            if (a.ok) { gewaehlteId = a.text; neu = false; name = ""; onEinklappen(); onMelden(context.getString(R.string.route_recording_started)) }
-                            else onMelden(a.fehler ?: "")
+                            modell.routeStarten(name) { a ->
+                                if (a.ok) { gewaehlteId = a.text; neu = false; name = ""; onEinklappen(); onMelden(context.getString(R.string.route_recording_started)) }
+                                else onMelden(a.fehler ?: "")
+                            }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = FARBE_ROUTE), modifier = Modifier.fillMaxWidth(),
                     ) {
@@ -204,15 +204,14 @@ private fun RouteKopf(modell: SchulModell, r: SchulRoute, rang: List<Wertung>, s
             }
             when {
                 r.status == "recording" -> {
-                    val spur = FakeRouten.bisher(r)
+                    val spur = modell.bisher(r)
                     var m = 0.0
-                    for (i in 1 until spur.size) m += abstand(spur[i - 1].lat, spur[i - 1].lng, spur[i].lat, spur[i].lng)
+                    for (i in 1 until spur.size) m += abstand(spur[i - 1].first, spur[i - 1].second, spur[i].first, spur[i].second)
                     val s = ((System.currentTimeMillis() - r.startAt) / 1000).toInt()
                     Text(stringResource(R.string.route_recording_live, sek(s), meterText(m)), fontWeight = FontWeight.Bold, color = FARBE_ROUTE)
                     Text(stringResource(R.string.route_recording_hint), style = MaterialTheme.typography.bodyMedium)
                     Button(onClick = {
-                        val a = modell.routeBeenden(r.id)
-                        onMelden(if (a.ok) context.getString(R.string.route_recording_done) else a.fehler ?: "")
+                        modell.routeBeenden(r.id) { a -> onMelden(if (a.ok) context.getString(R.string.route_recording_done) else a.fehler ?: "") }
                     }, colors = ButtonDefaults.buttonColors(containerColor = FARBE_ROUTE), modifier = Modifier.fillMaxWidth()) {
                         Symbol(R.drawable.ic_stop, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.route_recording_stop))
@@ -223,8 +222,7 @@ private fun RouteKopf(modell: SchulModell, r: SchulRoute, rang: List<Wertung>, s
                     Text(stringResource(R.string.route_run_live, fertig, rang.size), fontWeight = FontWeight.Bold, color = FARBE_ROUTE)
                     androidx.compose.material3.LinearWavyProgressIndicator(progress = { if (rang.isEmpty()) 0f else fertig.toFloat() / rang.size }, modifier = Modifier.fillMaxWidth(), color = FARBE_ROUTE)
                     OutlinedButton(onClick = {
-                        val a = modell.laufBeenden(r.id)
-                        onMelden(if (a.ok) context.getString(R.string.route_run_done) else a.fehler ?: "")
+                        modell.laufBeenden(r.id) { a -> onMelden(if (a.ok) context.getString(R.string.route_run_done) else a.fehler ?: "") }
                     }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.route_run_stop)) }
                 }
                 else -> {
@@ -232,8 +230,7 @@ private fun RouteKopf(modell: SchulModell, r: SchulRoute, rang: List<Wertung>, s
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (lauf == null) Text(stringResource(R.string.route_run_hint), style = MaterialTheme.typography.bodyMedium)
                     Button(onClick = {
-                        val a = modell.laufStarten(r.id)
-                        onMelden(if (a.ok) context.getString(R.string.route_run_started) else a.fehler ?: "")
+                        modell.laufStarten(r.id) { a -> onMelden(if (a.ok) context.getString(R.string.route_run_started) else a.fehler ?: "") }
                     }, colors = ButtonDefaults.buttonColors(containerColor = FARBE_ROUTE), modifier = Modifier.fillMaxWidth()) {
                         Symbol(R.drawable.ic_play_arrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
                         Text(stringResource(if (lauf == null) R.string.route_run_start else R.string.route_run_again))

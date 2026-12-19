@@ -43,6 +43,9 @@ Was die Browser-App (`views/`, `js/`) kann und wie weit die native App ist.
 | Rückfrage „Tag beenden?“ mit Zahlen (`day-stop.js`) | ✓ | `TagBeendenFrage`: Navy-Kopf mit Zahlen, oranger Knopf |
 | Tagesende-Seite (`day-end.js`, `day-summary.js`) | ✓ | `TagesEnde.kt`: Intro, Zahlen, Chip-Rückgabe, Profil, Abzeichen, Abfahrten |
 | Tagesfilm als MP4 + Teilen (`day-film.js`, `film-report.js`) | ✓ | `TagesFilm.kt`: MediaCodec H.264, 20 s, Galerie (Filme/SkiTag) und Teilen-Menü |
+| Freund mit 4-stelligem Code dazuholen (`group-panel.js`) | ✓ | `FreundKarte` im Gruppen-Tab, eigener Code oben |
+| Treffpunkt der Gruppe mit Uhrzeit (`group-panel.js`, `slopes-panel.js`) | ✓ | „Hier treffen“ bei Hütte/Lift, Karte im Gruppen-Tab mit Ankunft je Person |
+| Testgelände-Codes (echter Server) | ✓ | Gruppe/Positionen per SSE, SOS und Zurücknehmen, Lifte, Freund, Treffpunkt |
 
 ## Bergbahn-Leitstand (`views/staff`)
 | Funktion | Nativ | Anmerkung |
@@ -53,7 +56,7 @@ Was die Browser-App (`views/`, `js/`) kann und wie weit die native App ist.
 | Team: Dienst/Pause | ✓ | |
 | Lifte umschalten | ✓ | |
 | Chips suchen, anpiepsen, Suche starten | ✓ | |
-| Echter Server per SSE | ✓ | `GastLive`, `Daten` |
+| Testgelände-Codes (echter Server) | ✓ | `/alarms/stream` und `/chips/stream` per SSE, Aktionen, Pause, Lifte, Suche (`EinsaetzeServer.kt`) |
 
 ## Skischule, Privatlehrer, Büro
 | Funktion | Nativ | Anmerkung |
@@ -64,6 +67,7 @@ Was die Browser-App (`views/`, `js/`) kann und wie weit die native App ist.
 | Skischule-Tab, Ausleihe | ✓ | |
 | Route vorfahren und Rangliste | ✓ | |
 | Büro: Gruppen, Schüler, Chips | ✓ | |
+| Testgelände-Codes (echter Server) | ✓ | Schule, Bestand, Ausleihe, Gruppen-Strom, Routen, Gruppenwechsel, Nachricht (`SchulServer.kt`) |
 
 ## Allgemein
 | Funktion | Nativ | Anmerkung |

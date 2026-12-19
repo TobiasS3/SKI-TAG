@@ -545,6 +545,7 @@ private fun Verlauf(a: Einsatz, uhr: at.skitag.android.data.Uhr) {
                 "passed" -> stringResource(R.string.ops_log_passed, e.name ?: "–")
                 "timeout" -> stringResource(R.string.ops_log_timeout, e.name ?: "–")
                 "onsite" -> stringResource(R.string.ops_log_onsite, e.name ?: "–")
+                "note" -> e.text ?: ""
                 else -> stringResource(R.string.ops_log_done, stringResource(ausgangText(e.outcome)))
             }
             Row(Modifier.padding(vertical = 2.dp)) {

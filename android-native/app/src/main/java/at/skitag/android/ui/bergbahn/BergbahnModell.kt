@@ -20,6 +20,8 @@ import at.skitag.android.data.SkiKarte
 import at.skitag.android.data.Uhr
 import at.skitag.android.data.Wetter
 import at.skitag.android.data.liftStatusLaden
+import at.skitag.android.data.json
+import at.skitag.android.data.server
 import at.skitag.android.data.textHash
 import at.skitag.android.data.wetterLaden
 import kotlinx.coroutines.delay
@@ -38,6 +40,8 @@ sealed interface Meldung {
     data class VorOrt(val wer: String, val id: String) : Meldung
     data class Beendet(val id: String) : Meldung
     data object Angekommen : Meldung
+    /** Server hat die Aktion nicht angenommen oder ist nicht erreichbar */
+    data object Fehler : Meldung
 }
 
 class BergbahnModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(app) {
@@ -47,7 +51,12 @@ class BergbahnModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(
 
     private val _karte = MutableStateFlow<SkiKarte?>(null)
     val karte: StateFlow<SkiKarte?> = _karte.asStateFlow()
-    val stand: StateFlow<OpsStand?> = FakeEinsaetze.stand
+    /** Testgelände: Einsätze, Team und Chips kommen vom Server, sonst aus FakeEinsaetze */
+    private val server = sitzung.server
+    private val _serverStand = MutableStateFlow<OpsStand?>(null)
+    val stand: StateFlow<OpsStand?> = if (server != null) _serverStand.asStateFlow() else FakeEinsaetze.stand
+    private var serverHelfer: Map<String, at.skitag.android.data.HelferOrt> = emptyMap()
+    private val stopps = mutableListOf<() -> Unit>()
 
     private val _flotte = MutableStateFlow<Map<String, Position>>(emptyMap())
     val flotte: StateFlow<Map<String, Position>> = _flotte.asStateFlow()
@@ -76,6 +85,7 @@ class BergbahnModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(
         viewModelScope.launch {
             val k = Daten.karte(app)
             _karte.value = k
+            if (server != null) { vomServer(app, server); return@launch }
             FakeEinsaetze.bereit(app)
             team = FakeEinsaetze.team
             chips = FakeEinsaetze.chips
@@ -92,6 +102,43 @@ class BergbahnModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(
             }
         }
         viewModelScope.launch { _wetter.value = wetterLaden(app) }
+    }
+
+    /** Testgelände: alles vom Server (watchAlarms, watchFleet, getStaff, getChips in api.js) */
+    private suspend fun vomServer(app: Application, s: at.skitag.android.data.Server) {
+        team = s.holenAls<List<at.skitag.android.data.Mitarbeiter>>("/staff").orEmpty()
+        chips = s.holenAls<List<at.skitag.android.data.MietChip>>("/chips").orEmpty()
+        FakeEinsaetze.vomServer(team, chips)
+        _liftDatei.value = liftStatusLaden(app, s)
+        stopps += s.strom("/alarms/stream", viewModelScope) { text ->
+            val neu = at.skitag.android.data.opsVomServer(text) ?: return@strom
+            val vorher = _serverStand.value
+            serverHelfer = neu.helfer
+            _serverStand.value = neu.stand
+            if (vorher != null) aenderungenMelden(vorher, neu.stand)
+        }
+        stopps += s.strom("/chips/stream", viewModelScope) { text ->
+            runCatching { json.decodeFromString<List<at.skitag.android.data.Position>>(text) }.getOrNull()
+                ?.let { liste -> _flotte.value = liste.associateBy { it.chip } }
+        }
+        var takt = 0
+        while (viewModelScope.isActive) {
+            _sekunde.value++
+            if (++takt % 60 == 0) {
+                // Neu ausgegebene Chips und umgeschaltete Lifte nachladen
+                s.holenAls<List<at.skitag.android.data.MietChip>>("/chips")?.let { chips = it; FakeEinsaetze.vomServer(team, it) }
+                _liftDatei.value = liftStatusLaden(app, s)
+            }
+            delay(1000)
+        }
+    }
+
+    override fun onCleared() { stopps.forEach { it() } }
+
+    /** Aktion an den Server schicken (POST /alarms/:id/:action) */
+    private fun aktion(a: Einsatz, was: String, body: String = "{}") = viewModelScope.launch {
+        val s = server ?: return@launch
+        if (!s.post("/alarms/${a.id}/$was", body).ok) _meldungen.tryEmit(Meldung.Fehler)
     }
 
     /** Alle Miet-Chips fahren über die Pisten (wie watchFleet in fake-ops.js) */
@@ -125,21 +172,43 @@ class BergbahnModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(
         if (meiner != null && helfer(ichId).f >= 1 && angekommen.add(meiner.id)) _meldungen.tryEmit(Meldung.Angekommen)
     }
 
-    fun helfer(id: String): HelferOrt = FakeEinsaetze.stand.value?.let { FakeEinsaetze.helferOrt(it, id) } ?: HelferOrt(0.0, 0.0, 0.0)
+    fun helfer(id: String): HelferOrt = if (server != null) {
+        serverHelfer[id] ?: FakeEinsaetze.mitarbeiter(id)?.let { HelferOrt(it.lat, it.lng, 0.0) } ?: HelferOrt(0.0, 0.0, 0.0)
+    } else FakeEinsaetze.stand.value?.let { FakeEinsaetze.helferOrt(it, id) } ?: HelferOrt(0.0, 0.0, 0.0)
     fun meinOrt(): Pair<Double, Double> = helfer(ichId).let { if (it.lat == 0.0) (ich?.lat ?: 47.42) to (ich?.lng ?: 12.37) else it.lat to it.lng }
 
     /** Ein neuer Alarm wartet auf mich (für das Vollbild) */
     fun fuerMich(s: OpsStand?): Einsatz? = s?.alarme?.firstOrNull { it.status == "new" && it.staff == ichId }
 
-    fun annehmen(a: Einsatz) = viewModelScope.launch { FakeEinsaetze.aktion(a.id, "accept", staff = ichId) }
-    fun weitergeben(a: Einsatz) = viewModelScope.launch { FakeEinsaetze.aktion(a.id, "pass") }
-    fun vorOrt(a: Einsatz) = viewModelScope.launch { FakeEinsaetze.aktion(a.id, "onsite") }
-    fun abschliessen(a: Einsatz, ausgang: String) = viewModelScope.launch { FakeEinsaetze.aktion(a.id, "done", outcome = ausgang) }
-    fun pause(an: Boolean) = viewModelScope.launch { FakeEinsaetze.setzePause(ichId, an) }
-    fun lift(name: String, eingriff: LiftEingriff?) = viewModelScope.launch { FakeEinsaetze.setzeLift(name, eingriff) }
+    fun annehmen(a: Einsatz) = if (server != null) aktion(a, "accept") else viewModelScope.launch { FakeEinsaetze.aktion(a.id, "accept", staff = ichId) }
+    fun weitergeben(a: Einsatz) = if (server != null) aktion(a, "pass") else viewModelScope.launch { FakeEinsaetze.aktion(a.id, "pass") }
+    fun vorOrt(a: Einsatz) = if (server != null) aktion(a, "onsite") else viewModelScope.launch { FakeEinsaetze.aktion(a.id, "onsite") }
+    fun abschliessen(a: Einsatz, ausgang: String) =
+        if (server != null) aktion(a, "done", "{\"outcome\":\"$ausgang\"}") else viewModelScope.launch { FakeEinsaetze.aktion(a.id, "done", outcome = ausgang) }
+
+    fun pause(an: Boolean) = viewModelScope.launch {
+        val s = server ?: return@launch FakeEinsaetze.setzePause(ichId, an).let { }
+        // Wie setStaffState in api.js: der Wert als reiner Text
+        if (s.put("/staff/$ichId/state", if (an) "break" else "free").ok) {
+            _serverStand.value = _serverStand.value?.let { st -> st.copy(pause = if (an) st.pause + ichId else st.pause - ichId) }
+        } else _meldungen.tryEmit(Meldung.Fehler)
+    }
+
+    fun lift(name: String, eingriff: LiftEingriff?) = viewModelScope.launch {
+        val s = server ?: return@launch FakeEinsaetze.setzeLift(name, eingriff).let { }
+        val body = eingriff?.let { "{\"status\":\"${it.status}\",\"reason\":\"${it.reason}\"}" } ?: "null"
+        if (s.put("/lifts/" + java.net.URLEncoder.encode(name, "UTF-8").replace("+", "%20"), body).ok) _liftDatei.value = liftStatusLaden(getApplication(), s)
+        else _meldungen.tryEmit(Meldung.Fehler)
+    }
 
     fun sucheStarten(chip: String) = viewModelScope.launch {
         val p = _flotte.value[chip] ?: return@launch
+        val s = server
+        if (s != null) {
+            val body = "{\"type\":\"search\",\"chip\":\"$chip\",\"pos\":[${p.lat},${p.lng}],\"name\":\"$chip\"}"
+            if (!s.post("/alarms", body).ok) _meldungen.tryEmit(Meldung.Fehler)
+            return@launch
+        }
         FakeEinsaetze.neu(getApplication(), "search", "chip", chip, p.lat, p.lng, p.battery, name = chip, by = ich?.name)
     }
 

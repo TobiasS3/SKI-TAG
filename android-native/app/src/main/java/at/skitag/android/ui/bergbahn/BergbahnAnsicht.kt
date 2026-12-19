@@ -129,6 +129,7 @@ fun BergbahnAnsicht(sitzung: Sitzung, onAbmelden: () -> Unit) {
                     is Meldung.VorOrt -> text(R.string.ops_toast_onsite, m.wer, m.id)
                     is Meldung.Beendet -> text(R.string.ops_toast_cancelled, m.id)
                     Meldung.Angekommen -> text(R.string.ops_arrived_toast)
+                    Meldung.Fehler -> text(R.string.login_error_offline)
                 },
             )
         }

@@ -21,7 +21,22 @@ import at.skitag.android.data.SkiKarte
 import at.skitag.android.data.Skischule
 import at.skitag.android.data.Uhr
 import at.skitag.android.data.abstand
+import at.skitag.android.data.Elternnachricht
+import at.skitag.android.data.Server
+import at.skitag.android.data.fehler
+import at.skitag.android.data.json
+import at.skitag.android.data.kursLiveAus
+import at.skitag.android.data.routeAus
+import at.skitag.android.data.schulLiveAus
+import at.skitag.android.data.schuleVomServer
+import at.skitag.android.data.server
 import kotlinx.coroutines.delay
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -55,8 +70,15 @@ class SchulModell(app: Application, val sitzung: Sitzung, val buero: Boolean) : 
     val karte: StateFlow<SkiKarte?> = _karte.asStateFlow()
     private val _schule = MutableStateFlow<Skischule?>(null)
     val schule: StateFlow<Skischule?> = _schule.asStateFlow()
-    val live: StateFlow<Map<String, KursLive>> = FakeSkikurs.live
-    val routen: StateFlow<Map<String, SchulRoute>> = FakeRouten.routen
+    /** Testgelände: Schule, Live-Positionen und Routen kommen vom Server (wie api.js), sonst Fake */
+    private val server: Server? = sitzung.server
+    private val _serverLive = MutableStateFlow<Map<String, KursLive>>(emptyMap())
+    private val _serverRouten = MutableStateFlow<Map<String, SchulRoute>>(emptyMap())
+    private val bisherSpur = HashMap<String, List<Pair<Double, Double>>>()
+    private var nachrichten: Map<String, List<Elternnachricht>> = emptyMap()
+    private val stopps = mutableListOf<() -> Unit>()
+    val live: StateFlow<Map<String, KursLive>> = if (server != null) _serverLive.asStateFlow() else FakeSkikurs.live
+    val routen: StateFlow<Map<String, SchulRoute>> = if (server != null) _serverRouten.asStateFlow() else FakeRouten.routen
 
     private val _sekunde = MutableStateFlow(0L)
     val sekunde: StateFlow<Long> = _sekunde.asStateFlow()
@@ -85,6 +107,7 @@ class SchulModell(app: Application, val sitzung: Sitzung, val buero: Boolean) : 
         viewModelScope.launch {
             val k = Daten.karte(app)
             _karte.value = k
+            if (server != null) { vomServer(server); return@launch }
             FakeSchule.bereit(app)
             FakeRouten.bereit(app)
             var vorher: List<Schueler>? = null
@@ -101,6 +124,79 @@ class SchulModell(app: Application, val sitzung: Sitzung, val buero: Boolean) : 
                 delay(1000)
             }
         }
+    }
+
+    // --- Testgelände ------------------------------------------------------------------------------
+
+    private suspend fun vomServer(s: Server) {
+        schuleLaden(s)
+        val g = gruppeId
+        val pfad = if (buero || g == null) "/schools/$schulId/stream" else "/schools/groups/$g/stream"
+        stopps += s.strom(pfad, viewModelScope) { text ->
+            val l = schulLiveAus(text, if (buero) null else g) ?: return@strom
+            _serverLive.value = l.gruppen
+            l.alarme?.let { a -> alarmeSetzen(a) }
+        }
+        var vorher: List<Schueler>? = gruppe?.kids
+        var takt = 0
+        while (viewModelScope.isActive) {
+            if (takt > 0 && takt % 15 == 0) {
+                schuleLaden(s)
+                _schule.value?.let { vorher = rosterPruefen(vorher, it) }
+            }
+            if (takt % 5 == 0) routenLaden(s)
+            wegPruefen()
+            _sekunde.value++
+            takt++
+            delay(1000)
+        }
+    }
+
+    override fun onCleared() { stopps.forEach { it() } }
+
+    private suspend fun schuleLaden(s: Server) {
+        val o = s.holen("/schools/$schulId") as? JsonObject ?: return
+        val verwaltet = sitzung.rolle == "office" || sitzung.rolle == "private"
+        val chips = if (verwaltet) s.holen("/schools/$schulId/chips") else null
+        val stationen = if (verwaltet && sitzung.rolle == "office") s.holen("/schools/$schulId/stations") else null
+        val leihen = if (verwaltet) s.holen("/loans") else null
+        val neu = schuleVomServer(o, chips, stationen, leihen, sitzung.chip) ?: return
+        _schule.value = neu.schule
+        nachrichten = neu.nachrichten
+        alarmeSetzen(neu.alarme)
+    }
+
+    private fun alarmeSetzen(liste: List<Einsatz>) {
+        val chips = _schule.value?.alleSchueler?.mapNotNull { it.chip }?.toSet().orEmpty()
+        _alarme.value = liste.filter { it.offen && it.chip in chips }.associateBy { it.chip }
+    }
+
+    private suspend fun routenLaden(s: Server) {
+        val gruppen = if (buero) _schule.value?.groups?.keys.orEmpty() else listOfNotNull(gruppeId)
+        val neu = HashMap<String, SchulRoute>()
+        for (g in gruppen) {
+            val liste = s.holen("/schools/groups/$g/routes") as? JsonArray ?: continue
+            for (e in liste) {
+                val (r, _) = routeAus(e) ?: continue
+                val alt = _serverRouten.value[r.id]
+                val fertig = alt != null && alt.status == "ready" && alt.line.isNotEmpty() && alt.runs.size == r.runs.size &&
+                    r.runs.lastOrNull()?.offen != true && r.status == "ready"
+                neu[r.id] = if (fertig) alt!! else routeHolen(s, r.id) ?: r
+            }
+        }
+        _serverRouten.value = neu
+    }
+
+    private suspend fun routeHolen(s: Server, id: String): SchulRoute? {
+        val (r, bisher) = routeAus(s.holen("/routes/$id")) ?: return null
+        bisherSpur[id] = bisher
+        return r
+    }
+
+    /** Antwort vom Server → Antwort für die Oberfläche, danach neu laden */
+    private suspend fun antwort(a: Server.Antwort, s: Server, text: String? = null): Antwort {
+        if (a.ok) schuleLaden(s)
+        return Antwort(a.ok, if (a.ok) null else a.fehler() ?: "Server nicht erreichbar", text)
     }
 
     // --- Lehrer: Kreis, wer hängt hinten --------------------------------------------------------
@@ -154,7 +250,10 @@ class SchulModell(app: Application, val sitzung: Sitzung, val buero: Boolean) : 
 
     // --- Aktionen -------------------------------------------------------------------------------
 
-    fun anpiepsen(chips: List<String?>) = FakeSkikurs.anpiepsen(chips.filterNotNull())
+    fun anpiepsen(chips: List<String?>) {
+        val s = server ?: return FakeSkikurs.anpiepsen(chips.filterNotNull())
+        viewModelScope.launch { s.post("/chips/signal", buildJsonObject { putJsonArray("chips") { chips.filterNotNull().forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) } } }.toString()) }
+    }
 
     fun zaehlen(): Zaehlung {
         val g = gruppe
@@ -165,37 +264,100 @@ class SchulModell(app: Application, val sitzung: Sitzung, val buero: Boolean) : 
     /** Bergbahn um Suche bitten (kein Notruf) */
     fun sucheAnfordern(kind: Schueler) = viewModelScope.launch {
         val p = pos(kind.chip) ?: return@launch
+        val s = server
+        if (s != null) {
+            s.post("/alarms", buildJsonObject {
+                put("type", "search"); put("chip", kind.chip); put("name", kind.name)
+                putJsonArray("pos") { add(kotlinx.serialization.json.JsonPrimitive(p.lat)); add(kotlinx.serialization.json.JsonPrimitive(p.lng)) }
+                put("by", sitzung.name); put("phone", gruppe?.phone ?: ""); put("group", gruppeId ?: "")
+            }.toString())
+            return@launch
+        }
         FakeEinsaetze.neu(
             getApplication(), "search", "school", kind.chip!!, p.lat, p.lng, p.battery,
             name = kind.name, by = "${sitzung.name} (${gruppe?.name ?: ""})",
         )
     }
 
-    suspend fun gruppeWechseln(kind: Schueler, nach: String): Antwort = FakeSchule.gruppeWechseln(schulId, kind.student, nach).also { aktualisieren() }
+    suspend fun gruppeWechseln(kind: Schueler, nach: String): Antwort = server?.let { s ->
+        antwort(s.post("/students/${kind.student}/move", buildJsonObject { put("group", nach) }.toString()), s)
+    } ?: FakeSchule.gruppeWechseln(schulId, kind.student, nach).also { aktualisieren() }
 
-    suspend fun schuelerNeu(gruppe: String, name: String, alter: Int?, koennen: String, eltern: Eltern, chip: String?, hinweis: String?) =
-        FakeSchule.schuelerNeu(schulId, gruppe, name, alter, koennen, eltern, chip, hinweis).also { aktualisieren() }
+    suspend fun schuelerNeu(gruppe: String, name: String, alter: Int?, koennen: String, eltern: Eltern, chip: String?, hinweis: String?): Antwort =
+        server?.let { s ->
+            val body = buildJsonObject {
+                put("name", name); put("age", alter); put("level", koennen); put("group", gruppe); put("chip", chip); put("note", hinweis)
+                putJsonObject("parent") { put("name", eltern.name); put("phone", eltern.phone) }
+            }
+            antwort(s.post("/schools/$schulId/students", body.toString()), s, name)
+        } ?: FakeSchule.schuelerNeu(schulId, gruppe, name, alter, koennen, eltern, chip, hinweis).also { aktualisieren() }
 
-    suspend fun chipSetzen(kind: Schueler, chip: String?) = FakeSchule.chipSetzen(schulId, kind.student, chip).also { aktualisieren() }
+    suspend fun chipSetzen(kind: Schueler, chip: String?): Antwort = server?.let { s ->
+        antwort(s.put("/students/${kind.student}/chip", buildJsonObject { put("chip", chip) }.toString()), s)
+    } ?: FakeSchule.chipSetzen(schulId, kind.student, chip).also { aktualisieren() }
 
-    suspend fun zurueckgeben(leihId: String, chips: List<String>) = FakeSchule.zurueckgeben(schulId, leihId, chips, uhr.zeit()).also { aktualisieren() }
+    suspend fun zurueckgeben(leihId: String, chips: List<String>): Antwort = server?.let { s ->
+        val a = s.post("/loans/$leihId/return", buildJsonObject { putJsonArray("chips") { chips.forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) } } }.toString())
+        val o = a.json as? JsonObject
+        val status = (o?.get("status") as? kotlinx.serialization.json.JsonPrimitive)?.content
+        val offen = (o?.get("chips") as? JsonArray)?.count { (it as? JsonObject)?.get("back").let { b -> b == null || b is kotlinx.serialization.json.JsonNull } } ?: 0
+        antwort(a, s, if (status == "returned") "alle" else offen.toString())
+    } ?: FakeSchule.zurueckgeben(schulId, leihId, chips, uhr.zeit()).also { aktualisieren() }
 
-    suspend fun nachricht(text: String) = FakeSchule.nachricht(gruppeId ?: "", text, "${sitzung.name} (${gruppe?.name ?: ""})")
+    suspend fun nachricht(text: String): Antwort = server?.let { s ->
+        antwort(s.post("/schools/groups/${gruppeId ?: ""}/message", buildJsonObject { put("text", text) }.toString()), s)
+    } ?: FakeSchule.nachricht(gruppeId ?: "", text, "${sitzung.name} (${gruppe?.name ?: ""})")
 
-    fun letzteNachricht() = FakeSchule.stand.value?.nachrichten?.get(gruppeId)?.lastOrNull()
+    fun letzteNachricht(): Elternnachricht? =
+        if (server != null) nachrichten[gruppeId]?.lastOrNull() else FakeSchule.stand.value?.nachrichten?.get(gruppeId)?.lastOrNull()
 
-    fun zuruecksetzen() = viewModelScope.launch { FakeSchule.zuruecksetzen(getApplication()); aktualisieren() }
+    fun zuruecksetzen() = viewModelScope.launch {
+        if (server != null) return@launch   // Testgelände: zurücksetzen nur am Server
+        FakeSchule.zuruecksetzen(getApplication()); aktualisieren()
+    }
 
     private fun aktualisieren() { _schule.value = FakeSchule.schule(schulId) }
 
     // --- Route nachfahren ------------------------------------------------------------------------
 
-    fun routenListe(gruppe: String = gruppeId ?: "") = FakeRouten.liste(gruppe)
-    fun routeStarten(name: String) = FakeRouten.starten(gruppeId ?: "", name, gruppe?.teacher ?: sitzung.name)
-    fun routeBeenden(id: String) = FakeRouten.beenden(id)
-    fun laufStarten(id: String) = FakeRouten.laufStarten(id, kinder)
-    fun laufBeenden(id: String) = FakeRouten.laufBeenden(id, kinder)
-    fun routeLoeschen(id: String) = FakeRouten.loeschen(id)
-    fun ergebnisse(r: SchulRoute, gruppe: String = r.group) =
-        r.runs.lastOrNull()?.let { FakeRouten.ergebnisse(r, it, _schule.value?.groups?.get(gruppe)?.kids.orEmpty()) }.orEmpty()
+    fun routenListe(gruppe: String = gruppeId ?: ""): List<SchulRoute> =
+        if (server != null) _serverRouten.value.values.filter { it.group == gruppe && it.archived == null }.sortedByDescending { it.startAt }
+        else FakeRouten.liste(gruppe)
+
+    /** Bisherige Lehrer-Spur während der Aufnahme */
+    fun bisher(r: SchulRoute): List<Pair<Double, Double>> =
+        if (server != null) bisherSpur[r.id].orEmpty() else FakeRouten.bisher(r).map { it.lat to it.lng }
+
+    /** Testgelände: Anfrage schicken, Route neu holen, Ergebnis an die Oberfläche */
+    private fun routeAnServer(s: Server, id: String?, anfrage: suspend () -> Server.Antwort, fertig: (Antwort) -> Unit) = viewModelScope.launch {
+        val a = anfrage()
+        val neueId = id ?: (a.json as? JsonObject)?.get("id")?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
+        if (a.ok && neueId != null) routeHolen(s, neueId)?.let { r -> _serverRouten.value = _serverRouten.value + (r.id to r) }
+        fertig(Antwort(a.ok, if (a.ok) null else a.fehler() ?: "Server nicht erreichbar", neueId))
+    }
+
+    fun routeStarten(name: String, fertig: (Antwort) -> Unit) {
+        val s = server ?: return fertig(FakeRouten.starten(gruppeId ?: "", name, gruppe?.teacher ?: sitzung.name))
+        routeAnServer(s, null, { s.post("/schools/groups/${gruppeId ?: ""}/routes", buildJsonObject { put("name", name) }.toString()) }, fertig)
+    }
+    fun routeBeenden(id: String, fertig: (Antwort) -> Unit) {
+        val s = server ?: return fertig(FakeRouten.beenden(id))
+        routeAnServer(s, id, { s.post("/routes/$id/stop") }, fertig)
+    }
+    fun laufStarten(id: String, fertig: (Antwort) -> Unit) {
+        val s = server ?: return fertig(FakeRouten.laufStarten(id, kinder))
+        routeAnServer(s, id, { s.post("/routes/$id/runs") }, fertig)
+    }
+    fun laufBeenden(id: String, fertig: (Antwort) -> Unit) {
+        val s = server ?: return fertig(FakeRouten.laufBeenden(id, kinder))
+        val lauf = _serverRouten.value[id]?.runs?.lastOrNull()?.id ?: return fertig(Antwort(false, "–"))
+        routeAnServer(s, id, { s.post("/routes/$id/runs/$lauf/stop") }, fertig)
+    }
+    fun routeLoeschen(id: String) {
+        val s = server ?: return FakeRouten.loeschen(id)
+        viewModelScope.launch { if (s.delete("/routes/$id").ok) _serverRouten.value = _serverRouten.value - id }
+    }
+    fun ergebnisse(r: SchulRoute, gruppe: String = r.group): List<at.skitag.android.data.Wertung> =
+        if (server != null) r.runs.lastOrNull()?.results.orEmpty()
+        else r.runs.lastOrNull()?.let { FakeRouten.ergebnisse(r, it, _schule.value?.groups?.get(gruppe)?.kids.orEmpty()) }.orEmpty()
 }
