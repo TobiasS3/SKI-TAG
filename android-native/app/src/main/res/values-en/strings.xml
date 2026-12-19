@@ -74,6 +74,7 @@
     <string name="day_not_now">Not now</string>
     <string name="group_title">Your group</string>
     <string name="group_lead">%1$d people, live on the map</string>
+    <string name="group_lead_one">Just you, live on the map</string>
     <string name="group_you">You</string>
     <string name="group_kid">Child</string>
     <string name="group_show">Show</string>

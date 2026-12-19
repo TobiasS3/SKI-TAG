@@ -88,6 +88,7 @@
     <!-- Gruppe -->
     <string name="group_title">Ihre Gruppe</string>
     <string name="group_lead">%1$d Personen, live auf der Karte</string>
+    <string name="group_lead_one">Nur Sie, live auf der Karte</string>
     <string name="group_you">Sie</string>
     <string name="group_kid">Kind</string>
     <string name="group_show">Zeigen</string>

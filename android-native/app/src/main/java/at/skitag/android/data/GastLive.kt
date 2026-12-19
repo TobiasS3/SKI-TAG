@@ -166,7 +166,9 @@ class GastLive(
         val g = sitzung.gruppe ?: return@withContext
         val s = sitzung.server
         _treffpunkt.value = if (s != null) {
-            s.holen("/groups/$g/meeting")?.let { runCatching { json.decodeFromJsonElement(Treffpunkt.serializer(), it) }.getOrNull() }
+            // Kein Netz: den bisherigen Treffpunkt behalten. „null“ vom Server heißt: keiner gesetzt.
+            val e = s.holen("/groups/$g/meeting") ?: return@withContext
+            runCatching { json.decodeFromJsonElement(Treffpunkt.serializer(), e) }.getOrNull()
         } else {
             prefs.getString("meet_$g", null)?.let { runCatching { json.decodeFromString<Treffpunkt>(it) }.getOrNull() }
         }

@@ -105,7 +105,7 @@ fun GruppenTab(
     var frage by remember { mutableStateOf<Pair<String?, String>?>(null) }
     var filter by remember { mutableStateOf("alle") }
     val ich = sitzung.chip?.let { positionen[it] }
-    TabSeite(stringResource(R.string.group_title), onChip, gruppe?.let { stringResource(R.string.group_lead, it.members.size) }) { innen ->
+    TabSeite(stringResource(R.string.group_title), onChip, gruppe?.let { if (it.members.size == 1) stringResource(R.string.group_lead_one) else stringResource(R.string.group_lead, it.members.size) }) { innen ->
         if (gruppe == null) {
             Text(stringResource(R.string.group_none), Modifier.padding(innen).padding(24.dp), style = MaterialTheme.typography.bodyLarge)
             return@TabSeite

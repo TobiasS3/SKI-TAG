@@ -5,7 +5,8 @@ import kotlinx.serialization.Serializable
 /** Treffpunkt der Gruppe wie in api.js getMeeting/setMeeting: Hütte oder Lift, Uhrzeit "12:30" oder null */
 @Serializable
 data class Treffpunkt(
-    val type: String,
+    /** Der Server speichert die Art nicht mit, darum mit Vorgabe */
+    val type: String = "hut",
     val name: String,
     val pos: List<Double>,
     val node: Int? = null,
