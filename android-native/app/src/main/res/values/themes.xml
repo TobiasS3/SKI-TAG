@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Nur für den Start: danach zeichnet Compose alles selbst (Theme.kt) -->
+    <style name="Theme.SkiTag" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/skitag_snow</item>
+    </style>
+</resources>
