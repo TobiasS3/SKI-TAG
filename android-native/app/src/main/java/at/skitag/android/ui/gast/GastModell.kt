@@ -8,6 +8,10 @@ import at.skitag.android.data.GastLive
 import at.skitag.android.data.Gruppe
 import at.skitag.android.data.Position
 import at.skitag.android.data.SERVER_URL
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import at.skitag.android.data.server
 import at.skitag.android.data.Sitzung
 import at.skitag.android.data.SkiKarte
 import at.skitag.android.data.TagSpeicher
@@ -297,15 +301,28 @@ class GastModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(app)
             val l = GastLive(app, k, sitzung, viewModelScope).also { live = it }
             l.beiEigenerPosition = z::neu
             launch { l.positionen.collect { _positionen.value = it; pruefen(it); letzterLiftRechnen(); andereZaehlen(it) } }
-            liftDatei = at.skitag.android.data.liftStatusLaden(app)
+            liftDatei = at.skitag.android.data.liftStatusLaden(app, sitzung.server)
             launch(Dispatchers.Default) { _suchIndex.value = with(k) { suchIndex() } }
             lifteRechnen()
-            launch { while (true) { delay(60_000); letzterLiftRechnen(erzwingen = true); lifteRechnen() } }
+            launch {
+                while (true) {
+                    delay(60_000)
+                    // Testgelände: Lifte, die die Bergbahn umschaltet, kommen vom Server
+                    sitzung.server?.let { s -> at.skitag.android.data.liftStatusLaden(app, s).let { liftDatei = it } }
+                    letzterLiftRechnen(erzwingen = true); lifteRechnen()
+                }
+            }
             if (sitzung.istFake) launch {
                 at.skitag.android.data.FakeEinsaetze.bereit(app)
                 at.skitag.android.data.FakeEinsaetze.stand.collect { lifteRechnen() }
             }
             launch { l.gruppe.collect { _gruppe.value = it } }
+            launch { l.treffpunkt.collect { _treffpunkt.value = it } }
+            launch { _freundesCode.value = l.freundesCode() }
+            launch {
+                // Den Treffpunkt kann jeder in der Gruppe ändern: beim Server alle 30 s nachsehen
+                while (true) { l.treffpunktLaden(); if (sitzung.istFake) break; delay(30_000) }
+            }
             l.starten()
         }
         wetterNeu()
@@ -318,6 +335,29 @@ class GastModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(app)
     val ich: Position? get() = sitzung.chip?.let { _positionen.value[it] }
 
     fun hinweisWeg() { _hinweis.value = false }
+
+    // --- Freund dazuholen, Treffpunkt -------------------------------------------------------
+
+    private val _treffpunkt = MutableStateFlow<at.skitag.android.data.Treffpunkt?>(null)
+    val treffpunkt: StateFlow<at.skitag.android.data.Treffpunkt?> = _treffpunkt.asStateFlow()
+    private val _freundesCode = MutableStateFlow<String?>(null)
+    val freundesCode: StateFlow<String?> = _freundesCode.asStateFlow()
+
+    suspend fun freundDazu(code: String): at.skitag.android.data.FreundErgebnis =
+        live?.freundDazu(code) ?: at.skitag.android.data.FreundErgebnis.Offline
+
+    /** Treffpunkt an einer Hütte oder einem Lift, Uhrzeit "12:30" oder null. null = aufheben */
+    suspend fun treffpunktSetzen(ziel: at.skitag.android.data.Ziel?, zeit: String?): Boolean {
+        val t = ziel?.let { at.skitag.android.data.Treffpunkt(it.typ, it.name, listOf(it.lat, it.lng), it.knoten, it.unter, zeit, sitzung.name) }
+        return live?.treffpunktSetzen(t) ?: false
+    }
+
+    /** Den gespeicherten Treffpunkt wieder als Routen-Ziel */
+    fun treffpunktZiel(): at.skitag.android.data.Ziel? {
+        val t = _treffpunkt.value ?: return null
+        return _suchIndex.value.firstOrNull { it.typ == t.type && it.name == t.name }
+            ?: at.skitag.android.data.Ziel(t.type, t.name, t.sub, t.lat, t.lng, t.node ?: return null)
+    }
 
     fun trackingStarten() {
         _hinweis.value = false
@@ -372,19 +412,26 @@ class GastModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(app)
             _notruf.value = Notruf.Aktiv(abstandMeter = helfer?.let { at.skitag.android.data.abstand(lat, lng, it.lat, it.lng) })
             return
         }
-        val ok = withContext(Dispatchers.IO) {
-            senden("/sos", buildJsonObject { put("chip", sitzung.chip); put("lat", p?.lat); put("lng", p?.lng) }.toString())
-        }
-        _notruf.value = if (ok) Notruf.Aktiv(null) else Notruf.Fehler
+        val antwort = sitzung.server!!.post("/sos", buildJsonObject { put("chip", sitzung.chip); put("lat", p?.lat); put("lng", p?.lng) }.toString())
+        val o = antwort.json as? kotlinx.serialization.json.JsonObject
+        serverNotruf = o?.get("id")?.jsonPrimitive?.contentOrNull
+        val meter = o?.get("distance")?.jsonPrimitive?.doubleOrNull
+        _notruf.value = if (antwort.ok) Notruf.Aktiv(abstandMeter = meter) else Notruf.Fehler
     }
 
     private var fakeEinsatz: String? = null
+    /** ID des Notrufs beim Server (POST /sos), damit „Mir geht's gut“ ihn dort zurücknimmt */
+    private var serverNotruf: String? = null
 
     fun notrufBeenden() {
         _notruf.value = Notruf.Aus
         // Leitstand sieht: Gast hat den Notruf selbst beendet
         fakeEinsatz?.let { id -> viewModelScope.launch { at.skitag.android.data.FakeEinsaetze.aktion(id, "done", outcome = "cancelled") } }
         fakeEinsatz = null
+        // Testgelände: Notruf beim Server zurücknehmen (DELETE /sos/:id wie cancelSOS in api.js),
+        // sonst bleibt er im Leitstand offen
+        serverNotruf?.let { id -> viewModelScope.launch { sitzung.server?.delete("/sos/$id") } }
+        serverNotruf = null
     }
 
     private fun senden(pfad: String, body: String): Boolean = runCatching {

@@ -26,7 +26,9 @@ data class LiftZustand(val state: String, val open: String, val close: String, v
     val laeuft: Boolean get() = state == "open" || state == "closing"
 }
 
-suspend fun liftStatusLaden(context: Context): LiftStatusDatei = withContext(Dispatchers.IO) {
+/** Mit Server (Testgelände): GET /lifts, dort stehen auch die Umschaltungen der Bergbahn drin. Sonst die Fake-Datei. */
+suspend fun liftStatusLaden(context: Context, server: Server? = null): LiftStatusDatei = withContext(Dispatchers.IO) {
+    server?.holenAls<LiftStatusDatei>("/lifts")?.let { return@withContext it }
     runCatching { json.decodeFromString<LiftStatusDatei>(context.assets.open("fake/lift-status.json").bufferedReader().readText()) }
         .getOrDefault(LiftStatusDatei())
 }

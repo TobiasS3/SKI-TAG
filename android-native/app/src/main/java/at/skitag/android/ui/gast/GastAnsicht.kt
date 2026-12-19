@@ -268,6 +268,8 @@ private fun GastKarte(sitzung: Sitzung, modell: GastModell, modus: Modus, onModu
     val routeZiel by modell.routeZiel.collectAsState()
     val routeArt by modell.routeArt.collectAsState()
     val routeErgebnis by modell.route.collectAsState()
+    val treffpunkt by modell.treffpunkt.collectAsState()
+    val freundesCode by modell.freundesCode.collectAsState()
     val routeLinien = (routeErgebnis as? at.skitag.android.data.RoutenErgebnis.Ok)?.let { listOf(routenLinie(it.route)) } ?: emptyList()
     // Neue Route: Karte zeigt sie kurz (3 s), dann kommt das Blatt mit der Beschreibung zurück
     LaunchedEffect(routeErgebnis) {
@@ -330,6 +332,15 @@ private fun GastKarte(sitzung: Sitzung, modell: GastModell, modus: Modus, onModu
                             Tab.GRUPPE -> GruppenTab(
                                 sitzung, gruppe, positionen,
                                 reichweite = reichweite, onReichweite = modell::reichweiteSetzen, eigen = tag, andereStand = gruppenStand,
+                                oben = {
+                                    TreffpunktKarte(treffpunkt, gruppe ?: return@GruppenTab, sitzung.chip, positionen, modell.uhr.zeit(),
+                                        onRoute = { modell.treffpunktZiel()?.let { modell.routeZu(it); tabs.indexOf(Tab.ROUTE).takeIf { i -> i >= 0 }?.let { i -> tab = i } } },
+                                        onWeg = { scope.launch { if (modell.treffpunktSetzen(null, null)) snackbar.showSnackbar(context.getString(R.string.meet_cleared)) } })
+                                },
+                                unten = {
+                                    FreundKarte(gruppe ?: return@GruppenTab, freundesCode, onDazu = modell::freundDazu,
+                                        onFertig = { text -> scope.launch { snackbar.showSnackbar(text) } })
+                                },
                                 onZeigen = { p -> kameraZiel = KameraZiel(p.lat, p.lng, 15.0); scope.launch { sheet.bottomSheetState.partialExpand() } },
                                 onVibrieren = { chip, name ->
                                     scope.launch {
@@ -356,6 +367,11 @@ private fun GastKarte(sitzung: Sitzung, modell: GastModell, modus: Modus, onModu
                                 jetzt = modell.uhr.zeit(), tal = remember(ich != null, karte) { modell.talZiel() },
                                 onZiel = modell::routeZu, onArt = modell::routeArtSetzen,
                                 onZeigen = { z -> kameraZiel = KameraZiel(z.lat, z.lng, 15.0); scope.launch { sheet.bottomSheetState.partialExpand() } },
+                                treffen = if (sitzung.gruppe == null || modus == Modus.SOLO) null else { z ->
+                                    TreffenZeile(z, treffpunkt, modell.uhr.zeit(),
+                                        onSetzen = { zeit -> scope.launch { if (modell.treffpunktSetzen(z, zeit)) snackbar.showSnackbar(context.getString(R.string.meet_set, z.name)) } },
+                                        onWeg = { scope.launch { if (modell.treffpunktSetzen(null, null)) snackbar.showSnackbar(context.getString(R.string.meet_cleared)) } })
+                                },
                             )
                             Tab.WETTER -> WetterTab(wetter, onNeu = modell::wetterNeu, onChip = { chipMenue = true })
                         }
@@ -369,7 +385,8 @@ private fun GastKarte(sitzung: Sitzung, modell: GastModell, modus: Modus, onModu
                         karte = k, markierungen = markierungen, kameraZiel = kameraZiel,
                         modifier = Modifier.fillMaxSize(),
                         obenFrei = with(dichte) { 140.dp.roundToPx() }, untenFrei = with(dichte) { peek.roundToPx() },
-                        extra = at.skitag.android.ui.karte.KartenExtra(linien = routeLinien),
+                        extra = at.skitag.android.ui.karte.KartenExtra(linien = routeLinien,
+                            treffpunkt = treffpunkt?.takeIf { modus != Modus.SOLO }?.let { it.lat to it.lng }),
                     )
                 } ?: Box(Modifier.fillMaxSize().background(GastFarben.snow), contentAlignment = Alignment.Center) { at.skitag.android.ui.Laden() }
 

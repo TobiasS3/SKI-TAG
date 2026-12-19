@@ -11,6 +11,7 @@ const xml=fs.readFileSync('android-native/app/src/main/res/values/strings.xml','
 const unx=s=>s.replace(/\\'/g,"'").replace(/\\"/g,'"').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,"\\'").replace(/"/g,'\\"').replace(/\n/g,'\\n');
 const hand={
+meet_hint:'Find a hut or lift in the Route tab and tap “Meet here”.',
 ops_exported:'Log created as CSV', school_msg_as_sms:'Open as SMS to %1$d parents instead', school_msg_no_sms:'There is no SMS app on this device.',
 recap_making:'Creating video … %1$d %%', film_failed:'The video could not be created.',
 route_lead:'Search for a hut, a lift or a piste. The app shows you the way with lift names and piste numbers.', search_sg_down_via:'To %1$s',

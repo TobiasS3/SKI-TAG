@@ -81,9 +81,10 @@ fun RouteTab(
     onZiel: (Ziel?) -> Unit,
     onArt: (RoutenArt) -> Unit,
     onZeigen: (Ziel) -> Unit,
+    treffen: (@Composable (Ziel) -> Unit)? = null,
 ) {
     if (ziel == null) ZielWahl(index, ich, tal, onZiel, onZeigen)
-    else RoutenAnsicht(ziel, art, ergebnis, rechnet, jetzt, onZurueck = { onZiel(null) }, onArt = onArt)
+    else RoutenAnsicht(ziel, art, ergebnis, rechnet, jetzt, onZurueck = { onZiel(null) }, onArt = onArt, treffen = treffen)
 }
 
 @Composable
@@ -198,7 +199,8 @@ private fun ZielZeile(z: Ziel, weg: Double?, onClick: () -> Unit, onZeigen: (() 
 }
 
 @Composable
-private fun RoutenAnsicht(ziel: Ziel, art: RoutenArt, ergebnis: RoutenErgebnis?, rechnet: Boolean, jetzt: LocalTime, onZurueck: () -> Unit, onArt: (RoutenArt) -> Unit) {
+private fun RoutenAnsicht(ziel: Ziel, art: RoutenArt, ergebnis: RoutenErgebnis?, rechnet: Boolean, jetzt: LocalTime, onZurueck: () -> Unit, onArt: (RoutenArt) -> Unit,
+    treffen: (@Composable (Ziel) -> Unit)? = null) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -214,6 +216,8 @@ private fun RoutenAnsicht(ziel: Ziel, art: RoutenArt, ergebnis: RoutenErgebnis?,
                     .forEach { (a, t) -> Chip(stringResource(t), art == a) { onArt(a) } }
             }
         }
+        // Treffpunkt nur an Hütten und Liften, und nur mit Gruppe (wie meetRow in slopes-panel.js)
+        if (treffen != null && (ziel.typ == "hut" || ziel.typ == "lift")) item { treffen(ziel) }
         when {
             rechnet || ergebnis == null -> item { at.skitag.android.ui.Laden(Modifier.padding(32.dp).size(36.dp)) }
             ergebnis is RoutenErgebnis.Keine -> item { Hinweis(stringResource(R.string.route_none)) }

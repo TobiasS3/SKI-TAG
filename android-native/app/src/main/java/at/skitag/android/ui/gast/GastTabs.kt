@@ -99,6 +99,8 @@ fun GruppenTab(
     onReichweite: (Reichweite) -> Unit = {},
     eigen: TagStand = TagStand(),
     andereStand: Map<String, TagStand> = emptyMap(),
+    oben: (@Composable () -> Unit)? = null,
+    unten: (@Composable () -> Unit)? = null,
 ) {
     var frage by remember { mutableStateOf<Pair<String?, String>?>(null) }
     var filter by remember { mutableStateOf("alle") }
@@ -119,6 +121,7 @@ fun GruppenTab(
                     modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 6.dp).fillMaxWidth(0.62f),
                 )
             }
+            oben?.let { item { it() } }
             itemsIndexed(gezeigt, key = { _, m -> m.chip }) { i, m ->
                 val p = positionen[m.chip]
                 val weg = if (p != null && ich != null) abstand(ich.lat, ich.lng, p.lat, p.lng) else null
@@ -171,6 +174,7 @@ fun GruppenTab(
                 Text(stringResource(R.string.group_signal_explain), style = MaterialTheme.typography.bodyMedium, color = at.skitag.android.ui.GastFarben.ink3,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 10.dp))
             }
+            unten?.let { item { it() } }
             item { RadarKarte(sitzung, gruppe, positionen, reichweite, onZeigen) }
             item { ReichweitenKarte(reichweite, andere, onReichweite) }
             item { RanglisteKarte(sitzung, gruppe, eigen, andereStand) }

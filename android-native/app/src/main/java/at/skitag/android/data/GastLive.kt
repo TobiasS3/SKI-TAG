@@ -61,6 +61,12 @@ class GastLive(
 
     private var job: Job? = null
     private val quellen = mutableListOf<EventSource>()
+    private val prefs = context.getSharedPreferences("gast", Context.MODE_PRIVATE)
+    /** Simulierte Fahrer (Test-Codes), damit dazugeholte Freunde gleich mitfahren */
+    private val simFahrer = java.util.concurrent.ConcurrentHashMap<String, ChipSimulation>()
+
+    private val _treffpunkt = MutableStateFlow<Treffpunkt?>(null)
+    val treffpunkt: StateFlow<Treffpunkt?> = _treffpunkt.asStateFlow()
 
     /** Wird bei jeder neuen eigenen Position aufgerufen (für „Mein Tag“). */
     var beiEigenerPosition: ((Position) -> Unit)? = null
@@ -88,12 +94,15 @@ class GastLive(
         val gruppen = json.decodeFromString<Map<String, Gruppe>>(
             context.assets.open("fake/groups.json").bufferedReader().readText(),
         )
-        val g = sitzung.gruppe?.let { gruppen[it] }
+        val grund = sitzung.gruppe?.let { gruppen[it] }
+        // Unterwegs dazugeholte Freunde (im Gerät gespeichert, wie gextra-<gruppe> im Browser)
+        val g = grund?.let { it.copy(members = it.members + extraFreunde()) }
         _gruppe.value = g
         val mitglieder = g?.members ?: listOfNotNull(sitzung.chip?.let { Mitglied(it, sitzung.name, "#2f6dff") })
         val start = uhr.jetzt()
-        val fahrer = mitglieder.filter { it.fake?.follows == null }
-            .associate { it.chip to ChipSimulation(karte, textHash(it.chip), startZeit = start) }
+        mitglieder.filter { it.fake?.follows == null }
+            .forEach { simFahrer[it.chip] = ChipSimulation(karte, textHash(it.chip), startZeit = start) }
+        val fahrer = simFahrer
         val folger = mitglieder.filter { it.fake?.follows != null }
             .associate { it.chip to (it.fake!!.follows!! to FolgerSimulation(karte, textHash(it.chip))) }
         val tick = 1.0 * SIM_TEMPO
@@ -106,6 +115,76 @@ class GastLive(
                 neu(paar.second.takt(chip, fuehrung, tick))
             }
         }
+    }
+
+    // --- Freunde und Treffpunkt (group-panel.js, guest-view.js) ----------------------------
+
+    private fun extraFreunde(): List<Mitglied> = sitzung.gruppe?.let { g ->
+        prefs.getString("gextra_$g", null)?.let { runCatching { json.decodeFromString<List<Mitglied>>(it) }.getOrNull() }
+    }.orEmpty()
+
+    /** Eigener Freundes-Code (4 Ziffern), den man Freunden am Berg sagt */
+    suspend fun freundesCode(): String? = withContext(Dispatchers.IO) {
+        val chip = sitzung.chip ?: return@withContext null
+        sitzung.server?.let { s ->
+            return@withContext s.holen("/chips/$chip/friend-code")?.jsonObject?.get("code")?.jsonPrimitive?.content
+        }
+        val codes = json.decodeFromString<Map<String, Mitglied>>(context.assets.open("fake/friends.json").bufferedReader().readText())
+        codes.entries.firstOrNull { it.value.chip == chip }?.key ?: (1000 + Math.floorMod(textHash(chip), 9000)).toString()
+    }
+
+    /** Freund mit seinem Code in die Gruppe holen. Danach fährt er auf der Karte mit. */
+    suspend fun freundDazu(code: String): FreundErgebnis = withContext(Dispatchers.IO) {
+        val g = sitzung.gruppe ?: return@withContext FreundErgebnis.Unbekannt
+        val dabei = _gruppe.value?.members.orEmpty()
+        val s = sitzung.server
+        val neu: Mitglied = if (s != null) {
+            val a = s.post("/groups/$g/members", "{\"code\":\"$code\"}")
+            when {
+                a.status == 0 -> return@withContext FreundErgebnis.Offline
+                a.status == 409 -> return@withContext FreundErgebnis.Schon
+                !a.ok -> return@withContext FreundErgebnis.Unbekannt
+            }
+            a.json?.let { runCatching { json.decodeFromJsonElement(Mitglied.serializer(), it) }.getOrNull() } ?: return@withContext FreundErgebnis.Unbekannt
+        } else {
+            delay(900)
+            val codes = json.decodeFromString<Map<String, Mitglied>>(context.assets.open("fake/friends.json").bufferedReader().readText())
+            val m = codes[code] ?: return@withContext FreundErgebnis.Unbekannt
+            if (dabei.any { it.chip == m.chip }) return@withContext FreundErgebnis.Schon
+            prefs.edit().putString("gextra_$g", json.encodeToString(kotlinx.serialization.builtins.ListSerializer(Mitglied.serializer()), extraFreunde() + m)).apply()
+            m
+        }
+        if (dabei.any { it.chip == neu.chip }) return@withContext FreundErgebnis.Schon
+        _gruppe.update { it?.copy(members = it.members + neu) ?: Gruppe("", listOf(neu)) }
+        if (s != null) strom(neu.chip)
+        else simFahrer[neu.chip] = ChipSimulation(karte, textHash(neu.chip), startZeit = uhr.jetzt())
+        FreundErgebnis.Ok(neu)
+    }
+
+    /** Treffpunkt laden (Server: GET /groups/:id/meeting, sonst im Gerät) */
+    suspend fun treffpunktLaden() = withContext(Dispatchers.IO) {
+        val g = sitzung.gruppe ?: return@withContext
+        val s = sitzung.server
+        _treffpunkt.value = if (s != null) {
+            s.holen("/groups/$g/meeting")?.let { runCatching { json.decodeFromJsonElement(Treffpunkt.serializer(), it) }.getOrNull() }
+        } else {
+            prefs.getString("meet_$g", null)?.let { runCatching { json.decodeFromString<Treffpunkt>(it) }.getOrNull() }
+        }
+    }
+
+    /** Treffpunkt setzen oder mit null aufheben. true = hat geklappt */
+    suspend fun treffpunktSetzen(t: Treffpunkt?): Boolean = withContext(Dispatchers.IO) {
+        val g = sitzung.gruppe ?: return@withContext false
+        val s = sitzung.server
+        val ok = if (s != null) {
+            if (t != null) s.put("/groups/$g/meeting", json.encodeToString(Treffpunkt.serializer(), t)).ok
+            else s.delete("/groups/$g/meeting").ok
+        } else {
+            prefs.edit().apply { if (t != null) putString("meet_$g", json.encodeToString(Treffpunkt.serializer(), t)) else remove("meet_$g") }.apply()
+            true
+        }
+        if (ok) _treffpunkt.value = t
+        ok
     }
 
     // --- Echter Server ----------------------------------------------------------------------

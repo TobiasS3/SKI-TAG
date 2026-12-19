@@ -58,6 +58,8 @@ data class KartenExtra(
     val flotte: List<FlottenPunkt> = emptyList(),
     val alarme: List<AlarmPunkt> = emptyList(),
     val linien: List<KartenLinie> = emptyList(),
+    /** Treffpunkt der Gruppe (lat, lng) */
+    val treffpunkt: Pair<Double, Double>? = null,
 )
 
 /** Ein Wunsch an die Kamera: „Zeig mir diesen Punkt“. nr ändert sich bei jedem neuen Wunsch. */
@@ -142,6 +144,7 @@ fun WinterKarte(
                             PropertyFactory.symbolSortKey(Expression.get("reihe")),
                         ),
                     )
+                    treffpunktEbene(s)
                     alarmEbenen(s)
                     stil = s
                 }
@@ -211,6 +214,9 @@ fun WinterKarte(
                 addBooleanProperty("neu", a.neu); addBooleanProperty("gewaehlt", a.ausgewaehlt)
             }
         }))
+        (s.getSource("treffpunkt") as? GeoJsonSource)?.setGeoJson(FeatureCollection.fromFeatures(listOfNotNull(extra.treffpunkt?.let { (la, ln) ->
+            Feature.fromGeometry(Point.fromLngLat(ln, la))
+        })))
         (s.getSource("linien") as? GeoJsonSource)?.setGeoJson(FeatureCollection.fromFeatures(extra.linien.map { l ->
             Feature.fromGeometry(LineString.fromLngLats(l.punkte.map { Point.fromLngLat(it.second, it.first) })).apply {
                 addStringProperty("farbe", farbHex(l.farbe)); addBooleanProperty("strich", l.gestrichelt)
@@ -233,6 +239,7 @@ private fun extraEbenen(s: Style) {
     s.addSource(GeoJsonSource("flotte"))
     s.addSource(GeoJsonSource("linien"))
     s.addSource(GeoJsonSource("alarme"))
+    s.addSource(GeoJsonSource("treffpunkt"))
     s.addLayer(
         LineLayer("linien-voll", "linien").withFilter(Expression.eq(Expression.get("strich"), false)).withProperties(
             PropertyFactory.lineColor(Expression.get("farbe")), PropertyFactory.lineWidth(5f), PropertyFactory.lineOpacity(0.85f),
@@ -252,6 +259,15 @@ private fun extraEbenen(s: Style) {
             PropertyFactory.circleStrokeColor("#ffffff"), PropertyFactory.circleStrokeWidth(1.5f),
         ),
     )
+}
+
+/** Treffpunkt: navy Punkt mit weißem Ring und hellem Hof (keine Signalfarbe, Rot bleibt für Notrufe) */
+private fun treffpunktEbene(s: Style) {
+    s.addLayer(org.maplibre.android.style.layers.CircleLayer("treffpunkt-hof", "treffpunkt").withProperties(
+        PropertyFactory.circleColor("#0b1226"), PropertyFactory.circleOpacity(0.18f), PropertyFactory.circleRadius(22f)))
+    s.addLayer(org.maplibre.android.style.layers.CircleLayer("treffpunkt", "treffpunkt").withProperties(
+        PropertyFactory.circleColor("#0b1226"), PropertyFactory.circleRadius(11f),
+        PropertyFactory.circleStrokeColor("#ffffff"), PropertyFactory.circleStrokeWidth(4f)))
 }
 
 /** Einsätze liegen ganz oben, auch über einem Helfer, der schon vor Ort ist */
