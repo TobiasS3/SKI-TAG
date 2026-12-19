@@ -71,7 +71,7 @@ fun LiftKachel(offen: Int, gesamt: Int, onClick: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LiftBlatt(zeilen: List<LiftZeile>, onZeigen: (LiftEintrag) -> Unit, onZu: () -> Unit) {
+fun LiftBlatt(zeilen: List<LiftZeile>, onZeigen: (LiftEintrag) -> Unit, onZu: () -> Unit, beispiel: Boolean = true) {
     var filter by remember { mutableStateOf(0) } // 0 alle, 1 offen, 2 zu
     val offen = zeilen.count { it.zustand.laeuft }
     val sichtbar = zeilen.filter { filter == 0 || (filter == 1) == it.zustand.laeuft }
@@ -81,7 +81,7 @@ fun LiftBlatt(zeilen: List<LiftZeile>, onZeigen: (LiftEintrag) -> Unit, onZu: ()
             Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.lifts_title), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = GastFarben.navy)
-                    Text(stringResource(R.string.lifts_source), style = MaterialTheme.typography.bodySmall, color = GastFarben.ink3)
+                    if (beispiel) Text(stringResource(R.string.lifts_source), style = MaterialTheme.typography.bodySmall, color = GastFarben.ink3)
                 }
                 Text("$offen", fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, color = GastFarben.navy, fontFamily = SkiSchrift.anzeige)
                 Text(" " + stringResource(R.string.lifts_of_open, zeilen.size), color = GastFarben.ink3, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))

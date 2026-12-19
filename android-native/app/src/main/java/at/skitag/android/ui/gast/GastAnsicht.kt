@@ -428,7 +428,7 @@ private fun GastKarte(sitzung: Sitzung, modell: GastModell, modus: Modus, onModu
         }
     }
 
-    if (liftBlatt) LiftBlatt(liftZeilen, onZeigen = { e ->
+    if (liftBlatt) LiftBlatt(liftZeilen, beispiel = sitzung.istFake, onZeigen = { e ->
         liftBlatt = false
         val k = modell.karte.value ?: return@LiftBlatt
         kameraZiel = KameraZiel(k.nodes[e.knoten][0], k.nodes[e.knoten][1], 15.0)

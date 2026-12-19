@@ -327,7 +327,8 @@ fun EinsaetzeTab(
                 Text(stringResource(R.string.ops_export))
             }
         }
-        item {
+        // Nur bei Test-Codes: mit echtem Code kommt alles vom Server
+        if (modell.sitzung.istFake) item {
             Text(stringResource(R.string.ops_sample_data), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
         }
