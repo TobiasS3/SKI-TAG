@@ -416,6 +416,7 @@ class GastModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(app)
         val o = antwort.json as? kotlinx.serialization.json.JsonObject
         serverNotruf = o?.get("id")?.jsonPrimitive?.contentOrNull
         val meter = o?.get("distance")?.jsonPrimitive?.doubleOrNull
+        android.util.Log.i("SkiTag", "Notruf gesendet: ${antwort.status} $serverNotruf")
         _notruf.value = if (antwort.ok) Notruf.Aktiv(abstandMeter = meter) else Notruf.Fehler
     }
 
@@ -430,7 +431,9 @@ class GastModell(app: Application, val sitzung: Sitzung) : AndroidViewModel(app)
         fakeEinsatz = null
         // Testgelände: Notruf beim Server zurücknehmen (DELETE /sos/:id wie cancelSOS in api.js),
         // sonst bleibt er im Leitstand offen
-        serverNotruf?.let { id -> viewModelScope.launch { sitzung.server?.delete("/sos/$id") } }
+        serverNotruf?.let { id ->
+            viewModelScope.launch { android.util.Log.i("SkiTag", "Notruf zurückgenommen: ${sitzung.server?.delete("/sos/$id")?.status} $id") }
+        }
         serverNotruf = null
     }
 
